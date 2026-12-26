@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="looking">Hinahanap ang HouseLights sa network na ito…</string>
+    <string name="found">Narito ang HouseLights:</string>
+    <string name="none">Hindi nakita ang HouseLights. Tiyaking nasa Wi-Fi ng simbahan ang teleponong ito, naka-on ang Mac, at naka-on ang mga telepono sa HouseLights sa ilalim ng Remote.</string>
+    <string name="no_wifi">Wala sa Wi-Fi ang teleponong ito. Ikonekta muna sa Wi-Fi ng simbahan.</string>
+    <string name="lost">Tumigil sa pagsagot ang HouseLights.</string>
+    <string name="again">Hanapin ulit</string>
+    <string name="scan">I-scan ang QR code</string>
+    <string name="scan_hint">Itutok ang camera sa QR code na nasa Mac, sa HouseLights sa ilalim ng Remote.</string>
+    <string name="scan_wrong">Hindi iyan ang code mula sa HouseLights.</string>
+    <string name="no_camera">Hindi magamit ang camera. Payagan ito para sa HouseLights sa settings ng teleponong ito, o i-type ang address.</string>
+    <string name="old_browser">Masyadong luma ang built-in na browser ng teleponong ito para sa HouseLights. I-update ang Android System WebView at Chrome sa Play Store, pagkatapos ay buksan muli ang HouseLights.</string>
+    <string name="practice">Subukan nang walang Mac</string>
+    <string name="privacy">Privacy</string>
+    <string name="type">I-type ang address…</string>
+    <string name="type_hint">Nasa Mac ang address, sa HouseLights sa ilalim ng Remote. Halimbawa 192.168.1.20:7701</string>
+    <string name="bad_address">Hindi iyan address sa network na ito.</string>
+    <string name="open">Buksan</string>
+    <string name="cancel">Kanselahin</string>
+    <string name="other">Ibang Mac</string>
+    <string name="close">Isara ang app</string>
+    <string name="back_title">Umalis sa remote?</string>
+    <string name="back_note">Mananatili ang mga ilaw gaya ng dati.</string>
+</resources>

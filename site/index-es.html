@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="img/logo.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="HouseLights controla las luces del escenario y de la sala de una iglesia desde una Mac, paneles táctiles y teléfonos. Gratis, de código abierto, hecha para voluntarios.">
+<link rel="canonical" href="https://houselights.theokun.com/index-es.html">
+<link rel="alternate" hreflang="en" href="https://houselights.theokun.com/">
+<link rel="alternate" hreflang="es" href="https://houselights.theokun.com/index-es.html">
+<meta property="og:title" content="HouseLights · iluminación de escenario para Mac">
+<meta property="og:description" content="HouseLights controla las luces del escenario y de la sala de una iglesia desde una Mac, paneles táctiles y teléfonos. Gratis, de código abierto, hecha para voluntarios.">
+<meta property="og:image" content="https://houselights.theokun.com/img/banner.jpg">
+<title>HouseLights · iluminación de escenario para Mac</title>
+<style>
+  :root {
+    --bg: #111317; --panel: #191c21; --raised: #22262c; --line: #2f343c; --text: #eceef1; --muted: #a2a9b3;
+    --accent: #ffb84d; --good: #4ccb8a; --blue: #5b8cff;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 20px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 28px 18px; border-right: 1px solid var(--line); }
+  nav .brand { font-weight: 700; font-size: 19px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  nav .brand img { margin: -6px -2px -6px -6px; }
+  nav h4 { margin: 18px 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  nav a { display: block; padding: 4px 8px; margin: 0 -8px; border-radius: 6px; color: var(--text); text-decoration: none; font-size: 14px; }
+  nav a:hover { background: var(--raised); }
+  main { padding: 40px 48px 80px; min-width: 0; }
+  section { padding-bottom: 28px; margin-bottom: 36px; border-bottom: 1px solid var(--line); }
+  section:last-child { border-bottom: none; }
+  h1 { font-size: 40px; line-height: 1.15; margin: 0 0 10px; }
+  h2 { font-size: 26px; margin: 0 0 12px; }
+  h3 { font-size: 18px; margin: 26px 0 8px; }
+  p, li { color: #cfd4da; }
+  .lead { font-size: 19px; color: #c9ced6; max-width: 520px; }
+  /* The banner sits behind the headline: dark on the left, the lit stage on the right. */
+  .hero { position: relative; margin: -40px -48px 28px; padding: 64px 48px 40px; min-height: 380px;
+          background: linear-gradient(90deg, #111317 0%, #111317cc 30%, #11131700 62%), url("img/banner.jpg") right center / cover no-repeat;
+          border-bottom: 1px solid var(--line); }
+  /* A picture above each tutorial (art by ChatGPT); it fades into the page at its edges. */
+  .tut-art { display: block; width: 100%; height: auto; max-height: 280px; object-fit: cover; border-radius: 12px; margin: 8px 0 18px; }
+  .hero h1 { max-width: 560px; text-shadow: 0 2px 18px #000c; }
+  @media (max-width: 860px) { .hero { margin: -28px -18px 24px; padding: 40px 18px 28px; min-height: 300px; } }
+  .boards { width: 100%; border-collapse: collapse; margin: 10px 0 8px; font-size: 15px; }
+  .boards th, .boards td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .boards thead th { color: var(--text); }
+  .boards tbody th { color: var(--muted); font-weight: 500; width: 120px; }
+  .version { margin: 4px 0 14px; color: var(--muted); font-size: 14px; }
+  #whats-new h3 { margin-top: 18px; }
+  #whats-new h4 { margin: 14px 0 4px; color: var(--accent); }
+  .give { display: inline-flex; align-items: center; gap: 8px; margin: 20px 0 6px; padding: 12px 20px; border-radius: 10px; border: 2px solid var(--accent); color: var(--accent); font-weight: 700; text-decoration: none; font-size: 16px; }
+  .give:hover, .give:focus-visible { background: var(--accent); color: #1b1405; }
+  .get { display: inline-flex; align-items: center; gap: 10px; margin: 20px 12px 6px 0; padding: 14px 24px; border-radius: 10px; background: var(--accent); color: #1b1405; font-weight: 700; text-decoration: none; font-size: 17px; }
+  .small { font-size: 13px; color: var(--muted); }
+  figure { margin: 18px 0; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: start; }
+  .shots img { background: #000; }
+  .phone { max-width: 260px; }
+  .features { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-top: 16px; }
+  .feature { padding: 16px 18px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+  .feature > b { display: block; margin-bottom: 4px; color: var(--text); }
+  .feature span b { color: var(--text); font-weight: 600; }
+  .feature span { color: var(--muted); font-size: 14px; }
+  ol, ul { padding-left: 22px; }
+  li { margin: 4px 0; }
+  .note { padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 8px 8px 0; margin: 14px 0; }
+  .note.safe { border-color: var(--good); }
+  kbd, code { font: 13.5px ui-monospace, Menlo, monospace; background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; color: var(--text); }
+  b.ui { color: var(--text); font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
+  td, th { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+    main { padding: 28px 18px 60px; }
+    h1 { font-size: 30px; }
+  }
+  /* English / Español: a small switch under the name, on every page (beside it, Firefox cut it off). */
+  nav .lang { display: inline-block; margin: 0 0 14px; padding: 2px 10px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); font-size: 12px; font-weight: 600; text-decoration: none; }
+  nav .lang:hover { background: var(--accent); color: #1b1405; }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <div class="brand"><img src="img/logo.png" alt="" width="34" height="34"> HouseLights</div>
+  <a class="lang" href="index.html" lang="en" hreflang="en">English</a>
+  <a href="#overview">Inicio</a>
+  <a href="#features">Funciones</a>
+  <a href="#download">Descargar e instalar</a>
+  <h4>Para empezar</h4>
+  <a href="#first-test">La primera vez en la iglesia</a>
+  <a href="#from-lightkey">Pasarse desde otra app</a>
+  <a href="#set-up-lights">Configurar las luces</a>
+  <h4>Tutoriales</h4>
+  <a href="tutorial-es.html"><b>Tutorial paso a paso</b></a>
+  <a href="#scenes">Escenas y presets</a>
+  <a href="#cues">Lista de cues y macros</a>
+  <a href="#panels">Paneles táctiles</a>
+  <a href="#compatible-panels">Paneles compatibles</a>
+  <a href="#phone">Control desde el teléfono</a>
+  <a href="#propresenter">Seguir a ProPresenter</a>
+  <a href="#midi">MIDI desde ProPresenter</a>
+  <h4>Ayuda</h4>
+  <a href="#service">Durante un servicio</a>
+  <a href="#shows">Archivos de show</a>
+  <a href="#whats-new">Novedades</a>
+  <a href="#trouble">Solución de problemas</a>
+</nav>
+
+<main>
+<section id="overview">
+  <div class="hero">
+  <h1>Iluminación de escenario, lista para el servicio</h1>
+  <p class="lead">Hecha para voluntarios de iglesia, HouseLights controla las luces del escenario y de la sala desde una Mac, paneles táctiles o teléfonos. Mantiene el ambiente aunque cambies de show o se pierda la conexión, para que puedas llevar el servicio con confianza.</p>
+  <a class="get" href="HouseLights.zip" download>Descargar HouseLights</a>
+  <a class="give" href="https://www.somosnuevavida.com/donar" target="_blank" rel="noopener">Donar</a>
+  <p class="small">Para Macs con Apple Silicon, desde la primera M1 con 8 GB, y macOS 13.3 o posterior. El zip trae la app, shows de ejemplo y el README completo. HouseLights es gratis; las donaciones van a la iglesia donde se hizo.</p>
+  <p class="small"><b>HouseLights está en español</b> cuando la Mac está en español, o al elegir <b class="ui">HouseLights › Idioma › Español</b>. En esta página, los nombres de botones, menús y pantallas aparecen tal como se ven en español, por ejemplo <b class="ui">Archivo › Abrir show…</b> o <b class="ui">Patch</b>. Con el programa 37, los paneles táctiles también muestran sus palabras en español. Las imágenes de esta página muestran la app en español; las del tutorial, en inglés.</p>
+  </div>
+  <figure><img src="img/live-es.jpg" alt="La pantalla En vivo: botones de escena con franjas de color, y la lista de cues con GO" loading="lazy">
+    <figcaption>En vivo: cada escena es un botón, con una franja que muestra los colores que pone en el escenario. La lista de cues de la derecha avanza por el servicio con <kbd>Space</kbd>: el cue encendido se ve en ámbar, el siguiente dice <b class="ui">Siguiente</b>, y un cue que avanza solo muestra una cuenta regresiva. Encima de <b class="ui">GO</b> aparecen completos el cue actual y el siguiente, y <b class="ui">Controlar desde ProPresenter…</b> abre la configuración MIDI.</figcaption></figure>
+</section>
+
+<section id="features">
+  <h2>Funciones</h2>
+  <h3>Durante el servicio</h3>
+  <div class="features">
+    <div class="feature"><b>Escenas y presets</b><span>Haz una escena para cada parte del servicio y ármala con presets de color o brillo reutilizables. Cambia un preset una vez y se actualizan las escenas que lo usan.</span></div>
+    <div class="feature"><b class="ui">GO</b><span>Avanza por la lista de cues con transiciones suaves; siempre se ve cuál sigue, y los cues automáticos muestran una cuenta regresiva con <b class="ui">Detener auto</b> al lado.</span></div>
+    <div class="feature"><b>Macros</b><span>Haz varios pasos con un solo botón, como bajar la luz de la sala y empezar una escena.</span></div>
+    <div class="feature"><b class="ui">Desde una canción…</b><span>Elige una canción, las luces, los colores y los efectos (y humo, si tienes una máquina): HouseLights escucha la canción (un archivo, un enlace a uno, o reproducida al micrófono de la Mac) y crea un show de luces que sigue sus partes suaves y fuertes, en un botón para presionar cuando empieza.</span></div>
+    <div class="feature"><b>Efectos de luz</b><span>Rainbow, Chase, Pulse, Flicker, Strobe y Circle, en cualquier grupo de luces. Agrega uno a una escena, o dale su propio botón para encenderlo encima de cualquier escena.</span></div>
+    <div class="feature"><b>ProPresenter y OSC</b><span>Las escenas pueden seguir lo que muestra ProPresenter, o empezar con notas MIDI en sus diapositivas, y una consola de faders MIDI puede manejar el master o un grupo. Por OSC también se puede controlar HouseLights desde otra herramienta en la red de la iglesia.</span></div>
+  </div>
+  <h3>Paneles táctiles y teléfonos</h3>
+  <div class="features">
+    <div class="feature"><b>Paneles táctiles</b><span>Los paneles muestran las escenas del show abierto y al encender te saludan con su nombre y versión. Una clave protege la configuración y las actualizaciones por Wi-Fi; si cambia el Wi-Fi de la iglesia, el panel abre su propia red de rescate.</span></div>
+    <div class="feature"><b>Control desde el teléfono</b><span>En el Wi-Fi de la iglesia, un teléfono o tableta puede presionar escenas, ajustar el master y usar <b class="ui">Blackout</b> después de ingresar el PIN.</span></div>
+  </div>
+  <h3>Configurar las luces</h3>
+  <div class="features">
+    <div class="feature"><b class="ui">Importar luces…</b><span>Trae otro show de HouseLights, un patch en hoja de cálculo, un archivo de proyecto de QLC+, un archivo MVR o un archivo de Lightkey. Marca qué traer: luces y universos, ubicaciones en el escenario, y de shows y proyectos de Lightkey también presets, escenas, la lista de cues, macros y MIDI.</span></div>
+    <div class="feature"><b>Biblioteca de equipos</b><span>Encuentra luces en la biblioteca incluida sin internet, o agrega tus propios tipos de equipo. Colócalas en un plano del escenario para ver el ambiente.</span></div>
+    <div class="feature"><b class="ui">Enviar también a</b><span>Envía los mismos canales a un adaptador Art-Net o sACN junto al DMXking, como segunda salida. Una instalación de luces más grande puede usar hasta cuatro universos (2.048 canales) por la red.</span></div>
+  </div>
+  <h3>Seguridad</h3>
+  <div class="features">
+    <div class="feature"><b class="ui">Blackout</b><span>Apaga las luces hasta que lo vuelvas a presionar. <b class="ui">Pánico</b> detiene todo y enciende las luces de la sala.</span></div>
+    <div class="feature"><b>Mantener el ambiente</b><span>Abrir un show no envía nada hasta que actúes. Si la app o la conexión se detienen, el DMXking mantiene el último ambiente.</span></div>
+    <div class="feature"><b>Diez idiomas</b><span>La ventana, los menús y el control desde el teléfono vienen en inglés, español, portugués, francés, alemán, coreano, chino, indonesio, filipino y vietnamita; <b class="ui">HouseLights › Idioma</b> cambia al instante. Cualquiera puede agregar un idioma con un paquete de idioma.</span></div>
+    <div class="feature"><b>Guardado y copias de seguridad</b><span>Los cambios se guardan mientras trabajas, y HouseLights guarda copias de recuperación. Importar un show hace una copia del que reemplaza.</span></div>
+  </div>
+</section>
+
+<section id="download">
+  <h2>Descargar e instalar</h2>
+  <a class="get" href="HouseLights.zip" download>Descargar HouseLights.zip</a>
+  <p class="version">Versión 0.73.1 Beta, 26 de diciembre de 2026. <a href="#whats-new">Novedades</a></p>
+  <ol>
+    <li>Haz doble clic en <code>HouseLights.zip</code>. Se abre una carpeta con la app, el README y shows de ejemplo. Para explorar antes de conectar nada, abre <code>Worship Service.json</code> con <b class="ui">Archivo › Abrir show…</b>: un servicio completo de una iglesia inventada, el mismo que aparece en estas imágenes. ¿Nuevo en iluminación? El <a href="tutorial-es.html">tutorial paso a paso</a> arma un show más pequeño desde cero, con un show para descargar en cada paso (también están en la carpeta <code>Tutorial</code> del zip).</li>
+    <li>Arrastra <b class="ui">HouseLights</b> a <b class="ui">Applications</b> (Aplicaciones).</li>
+    <li>Ábrela. La app no está registrada con Apple, así que la primera vez macOS puede negarse: abre <b class="ui">System Settings › Privacy &amp; Security</b> (Configuración del Sistema › Privacidad y seguridad), baja y presiona <b class="ui">Open Anyway</b> (Abrir igualmente). Solo se hace una vez por Mac.</li>
+    <li>Sal por completo de Lightkey antes de abrir HouseLights: solo un programa puede usar la interfaz DMX a la vez. Si HouseLights sigue diciendo que otra app la está usando, reinicia la Mac (Lightkey deja un ayudante funcionando).</li>
+  </ol>
+  <div class="note"><b>Instalar en varias Macs:</b> copia el zip y tus archivos de show a una memoria USB. En cada Mac instala la app como arriba, y luego usa <b class="ui">Archivo › Abrir show…</b> para abrir tu show.</div>
+  <div class="note"><b>Actualizar:</b> HouseLights busca una versión nueva por sí sola cada pocas horas (o elige <b class="ui">HouseLights › Buscar actualizaciones…</b>). Cuando hay una, aparecen <b class="ui">Actualizar</b> y el número nuevo en la barra de arriba: presiónalo para ver qué hay de nuevo, y luego <b class="ui">Instalar ahora</b>. Nunca se instala sola, así que nunca a mitad de un servicio; reinicia HouseLights en unos segundos, y tus shows y configuración se quedan. También sirve descargar el zip más nuevo y arrastrar la app nueva sobre la vieja.</div>
+</section>
+
+<section id="first-test">
+  <img class="tut-art" src="img/tutorial-first-time.jpg" alt="" width="1200" height="500" loading="lazy">
+  <h2>La primera vez en la iglesia: una prueba de cinco minutos</h2>
+  <p>Hazla cuando nadie necesite las luces.</p>
+  <ol>
+    <li>Sal por completo de Lightkey, conecta el DMXking y abre HouseLights. Antes del primer comando, arriba en la ventana puede decir <b class="ui">Aún no se envía nada</b> (todavía no se ha enviado nada). Nada cambia en el escenario hasta que presiones algo. Si dice <b class="ui">Sin interfaz DMX</b>, haz clic ahí y elige la interfaz a mano.</li>
+    <li>Abre <b class="ui">Monitor</b>, elige un canal que use una luz y presiona <b class="ui">Mantener al máximo</b> (mantener el canal al máximo). Esa luz debería reaccionar, y el estado se pone verde: <b class="ui">DMX en marcha</b>. Desde ese momento HouseLights controla los 512 canales, así que las luces que no hayas ajustado pueden apagarse. Presiona <b class="ui">Volver al show</b> al terminar.</li>
+    <li>Enciende una escena y revisa que cada luz muestre el color correcto.</li>
+    <li>Desconecta el DMXking cinco segundos y vuelve a conectarlo: las luces deberían mantenerse, y el estado vuelve a verde.</li>
+    <li>Cierra la ventana, pon ProPresenter en pantalla completa y presiona botones en un panel.</li>
+    <li>Presiona <b class="ui">Pánico</b>: las luces de la sala deberían encenderse. Si ninguna está marcada como <b class="ui">Sala</b> en <b class="ui">Patch</b>, se encienden todas las luces.</li>
+  </ol>
+  <figure><img src="img/monitor-es.jpg" alt="La pantalla Monitor: la configuración de salida, la segunda salida, y los 512 canales con sus niveles" loading="lazy">
+    <figcaption>Monitor: la interfaz DMX (y, en <b class="ui">Enviar también a</b>, una caja Art-Net o sACN al lado), cómo va la salida, y el nivel de cada canal. Elige un canal y usa <b class="ui">Mantener al máximo</b> para encontrar su luz; presiona <b class="ui">Volver al show</b> al terminar.</figcaption></figure>
+  <p class="small">Si algo no está bien, sal de HouseLights y vuelve a abrir Lightkey. HouseLights no cambia nada en Lightkey ni en el DMXking.</p>
+</section>
+
+<section id="from-lightkey">
+  <h2>Pasarse desde otra app</h2>
+  <p>En <b class="ui">Patch</b>, presiona <b class="ui">Importar luces…</b>. HouseLights solo lee el archivo de origen. Revisa los tipos de equipo, los nombres, las direcciones y la vista previa del escenario, y luego agrega las luces al show actual. Se conservan los universos 1 a 4; las luces que no se pueden leer aparecen en una lista con el motivo.</p>
+  <ul>
+    <li><b>Hoja de cálculo (.csv, .tsv, .txt):</b> nombres, universos, direcciones, fabricante/modelo/modo y, si quieres, ubicaciones X/Y en el escenario. Sin escenas ni cues.</li>
+    <li><b>Archivo de proyecto de QLC+ (.qxw):</b> luces, sugerencias de equipo, direcciones y ubicaciones del monitor 2D. Sin funciones, escenas ni cues. <b>SIN PROBAR con archivos reales.</b></li>
+    <li><b>MVR (.mvr):</b> luces, sugerencias de equipo GDTF, direcciones y ubicaciones en el plano, incluidos grupos anidados. Sin escenas ni cues. <b>SIN PROBAR con archivos reales.</b></li>
+    <li><b>Lightkey:</b> un CSV/TSV del Fixture Manager lee el patch; un .lightkeyproj también lee tipos de equipo, presets, cues y MIDI, con los pasos de abajo.</li>
+  </ul>
+  <p class="small">Para probar primero: descarga las siete luces de la iglesia del tutorial como <a href="examples/tutorial-church.csv" download>hoja de cálculo</a>, <a href="examples/tutorial-church.qxw" download>proyecto de QLC+</a> o <a href="examples/tutorial-church.mvr" download>archivo MVR</a> (también en la carpeta <code>Import examples</code> de la descarga), elige <b class="ui">Archivo › Nuevo show</b> e importa uno.</p>
+  <p>Las columnas de la hoja de cálculo pueden ir en cualquier orden: <b>Name, Universe, Address, Manufacturer, Model, Mode, X, Y</b> (nombre, universo, dirección, fabricante, modelo, modo, X, Y). Solo se necesitan Address y Model. Una dirección como <code>2.101</code> o <code>2/101</code> indica el universo 2 y el canal 101. Revisa cada tipo de equipo y modo; QLC+ y MVR sugieren tipos existentes en vez de crear nuevos. Las luces MVR con varios cortes DMX hay que patchearlas a mano.</p>
+  <h3>Otro show de HouseLights</h3>
+  <p>¿Vas a preparar las luces en otra iglesia para un evento? Elige <b class="ui">Archivo › Nuevo show</b>, y luego en <b class="ui">Patch</b> presiona <b class="ui">Importar luces…</b> y elige uno de tus shows (<code>.json</code>). Marca las partes que quieres traer (luces, ubicaciones, plano del escenario, grupos, presets, efectos, escenas, lista de cues, macros, MIDI) y presiona <b class="ui">Traerlos</b>. Por ejemplo, trae solo las escenas y la lista de cues, y luego patchea las luces de esa iglesia. El PIN del teléfono y la configuración de paneles del otro show nunca vienen.</p>
+  <h3>Proyectos de Lightkey</h3>
+  <ol>
+    <li>Copia el archivo del proyecto de Lightkey (<code>.lightkeyproj</code>) a la Mac. Para un show nuevo, elige primero <b class="ui">Archivo › Nuevo show</b>.</li>
+    <li>En <b class="ui">Patch</b>, presiona <b class="ui">Importar luces…</b> y elige el archivo. HouseLights muestra lo que encontró, con una casilla para cada parte: <b class="ui">Luces y universos</b>, <b class="ui">Lugares en el escenario</b>, <b class="ui">Presets</b>, <b class="ui">Escenas</b> (cada cue de Lightkey se vuelve una escena con el mismo nombre, transiciones y presets) y <b class="ui">MIDI</b>.</li>
+    <li>Desmarca lo que no quieras y presiona <b class="ui">Traerlos</b>. Lo que no marques se queda como está, así que puedes traer primero las luces, acomodar el escenario y traer las escenas después. El show anterior se guarda como copia de seguridad, y Undo lo trae de vuelta.</li>
+    <li>Elige <b class="ui">Archivo › Guardar como…</b> para darle su propio archivo, por ejemplo <code>Default.json</code>.</li>
+  </ol>
+  <p>Hazlo una vez por cada proyecto de Lightkey (el semanal, Navidad…), y cambia entre ellos con <b class="ui">Archivo › Abrir recientes</b>. Las notas MIDI importadas conservan sus escenas; prueba las diapositivas de ProPresenter antes de un servicio.</p>
+</section>
+
+<section id="set-up-lights">
+  <img class="tut-art" src="img/tutorial-stage.jpg" alt="" width="1200" height="500" loading="lazy">
+  <h2>Configurar las luces</h2>
+  <h3>Patch</h3>
+  <p>Elige el tipo de equipo (busca por fabricante o modelo, y elige el modo configurado en la luz misma), escribe su dirección DMX y presiona <b class="ui">Agregar</b>. Arrastra luces en la cuadrícula de direcciones para moverlas; marca varias y arrastra una para moverlas juntas. Ponles a las luces una descripción corta, como "Luz del púlpito", cuando sus nombres vienen de una numeración vieja.</p>
+  <p class="small">Más de 512 canales: presiona <b class="ui">Universos…</b> y asígnales a las luces un universo del 1 al 4. El DMXking envía el universo 1; Art-Net o sACN pueden enviar los universos que tengan luces. Configura la salida de red en <b class="ui">Monitor</b>, en <b class="ui">Configuración de salida</b>. Monitor muestra botones para elegir un universo.</p>
+  <h3>Escenario</h3>
+  <p>Presiona <b class="ui">Organizar escenario</b> y arrastra las luces a donde están colgadas. Selecciona luces para elegir su símbolo: PAR, foco pequeño, barra, tira, cabeza móvil o foco de perfil. Cada símbolo se ilumina con el color y brillo que la luz tiene en ese momento. Mientras acomodas, <b class="ui">Plataforma</b>, <b class="ui">Pantalla</b>, <b class="ui">Púlpito</b> y <b class="ui">Asientos</b> agregan áreas con nombre al plano (plataforma, pantalla, púlpito, asientos); arrástralas a su lugar y dale a cada una su nombre y tamaño, para que cualquiera encuentre la luz sobre el piano o las últimas filas.</p>
+  <ul>
+    <li><b>Puntos:</b> elige la forma Dots y cuántos a lo ancho y a lo alto, para mostrar el área que cubre una luz, como una luz de sala sobre los asientos.</li>
+    <li><b class="ui">Dibujar otra vez</b> pone una segunda copia de una luz en otro lugar del plano (por ejemplo, una barra que cruza el escenario); las copias se encienden juntas. Selecciona varias con un recuadro o con Shift para arrastrarlas todas a la vez.</li>
+    <li><b class="ui">En vivo</b> muestra el plano del escenario encima de los botones de escena, para que veas qué hace cada botón.</li>
+  </ul>
+  <figure><img src="img/stage-es.jpg" alt="La pantalla Escenario con luces brillando en el plano y la lista de presets" loading="lazy">
+    <figcaption>Escenario: haz clic en las luces o arrastra un recuadro alrededor de ellas, y ajusta brillo, color y posición en los controles debajo del plano. Los botones de arriba eligen un grupo entero (aquí Washes, Front light y House), y las áreas con nombre, como los asientos y el púlpito, muestran dónde cuelga cada luz.</figcaption></figure>
+</section>
+
+<section id="scenes">
+  <img class="tut-art" src="img/tutorial-scenes.jpg" alt="" width="1200" height="500" loading="lazy">
+  <h2>Tutorial: escenas y presets</h2>
+  <h3>Grabar una escena</h3>
+  <ol>
+    <li>En <b class="ui">Escenario</b>, selecciona luces y ajusta brillo y color.</li>
+    <li>Presiona <b class="ui">Grabar escena…</b>, ponle nombre, y elige su transición de entrada y de salida (en segundos). Graba solo las luces seleccionadas si la escena no debe tocar las demás.</li>
+    <li>Aparece como un botón en la pantalla <b class="ui">En vivo</b>.</li>
+  </ol>
+  <h3>Presets</h3>
+  <p>Un preset es una parte de un ambiente: "Azul", "Frente al 80%", "Sala al 20%". Ajusta algunas luces, presiona <b class="ui">Guardar preset…</b> y elige qué guarda: brillo, color, posición, o todo lo demás.</p>
+  <ul>
+    <li>En la pantalla <b class="ui">En vivo</b>, presiona <b class="ui">Editar botones</b> y arrastra un preset sobre una escena para agregarlo. Si dos presets ajustan la misma luz, gana el que va después.</li>
+    <li><b class="ui">Editar…</b> abre el modo de edición de presets en la parte de abajo de <b class="ui">Escenario</b>, con un fader, un cuadro de color y un joystick para luces móviles. Cada escena que usa el preset cambia con él.</li>
+    <li><b class="ui">Actualizar escena</b> conserva los presets de una escena y guarda solo lo que cambiaste encima. Muestra qué luces va a guardar y pregunta antes de sobrescribir la escena.</li>
+  </ul>
+</section>
+
+<section id="cues">
+  <img class="tut-art" src="img/tutorial-cues.jpg" alt="" width="1200" height="500" loading="lazy">
+  <h2>Tutorial: lista de cues y macros</h2>
+  <h3>Lista de cues</h3>
+  <ol>
+    <li>En la pantalla <b class="ui">En vivo</b>, usa <b class="ui">Agregar una escena a la lista…</b> debajo de la lista de cues, una vez por cada parte del servicio.</li>
+    <li>Presiona <b class="ui">Editar botones</b> para renombrar cues, darle a uno su propia transición, o poner segundos en <b class="ui">Avanzar solo después de</b> para que avance solo. Presionar cualquier escena, o su <b class="ui">Apagar</b>, detiene esa cuenta regresiva. Mientras editas, al hacer clic en una escena o macro se abre; cada una tiene un pequeño <b class="ui">Ejecutar</b> para probarla en las luces.</li>
+    <li>Durante el servicio, <b class="ui">GO</b> (o <kbd>Space</kbd> cuando no estás escribiendo ni editando botones) va al siguiente cue, y <b class="ui">Atrás</b> al anterior. Haz clic en cualquier cue para saltar a él. En el último cue, <b class="ui">GO</b> dice <b class="ui">Fin de la lista</b>.</li>
+  </ol>
+  <h3>Macros</h3>
+  <p><b class="ui">Nueva macro</b> crea un botón que hace varias cosas en orden, como bajar la luz de la sala, esperar cuatro segundos y luego empezar la escena de alabanza. Una macro que se repite hace una secuencia de colores sencilla.</p>
+  <h3>Efectos de luz</h3>
+  <ol>
+    <li>En la pantalla <b class="ui">En vivo</b>, presiona <b class="ui">Editar botones</b> y luego <b class="ui">Nuevo efecto…</b>.</li>
+    <li>Elige qué hace: <b>Arcoíris</b> (los colores se desplazan por las luces), <b>Persecución</b> (una luz tras otra), <b>Pulso</b> (el brillo respira), <b>Parpadeo</b> (como velas), <b>Estrobo</b> (destellos rápidos, nunca más de 10 por segundo) o <b>Círculo</b> (las cabezas móviles trazan un círculo).</li>
+    <li>Elige qué luces (todas, un grupo, o las seleccionadas en <b class="ui">Escenario</b>), qué tan rápido, cómo se distribuye entre las luces y qué tan fuerte.</li>
+    <li>Arrastra su ficha sobre una escena: el efecto se ejecuta mientras la escena está activa, y se desvanece con ella. O marca <b class="ui">Crear un botón</b> para encenderlo y apagarlo encima de cualquier escena.</li>
+  </ol>
+  <p class="small">Master y Blackout actúan encima de los efectos, y <b class="ui">Pánico</b> detiene todos los efectos a la vez. Strobe trae una advertencia: las luces intermitentes pueden provocar convulsiones en personas con epilepsia fotosensible, así que avisa a la congregación antes de usarlo.</p>
+</section>
+
+<section id="panels">
+  <img class="tut-art" src="img/tutorial-panels.jpg" alt="" width="1200" height="500" loading="lazy">
+  <h2>Tutorial: paneles táctiles</h2>
+  <p>Los paneles muestran hasta 36 botones elegidos del show abierto, 12 por página. <b class="ui">Automático</b> pone primero Blackout y Pánico, seguidos de hasta 6 escenas en los paneles de la sala o 10 en los de la cabina. En <b class="ui">Remotos › Paneles táctiles › Elegir botones</b>, marca o desmarca cualquiera de las dos acciones y las escenas; las dos acciones cuentan dentro de los 36. Ahí también puedes agregar <b class="ui">GO</b> para el siguiente cue, o <b class="ui">Luces de la sala</b>: un toque abre 0, 25, 50, 75 y 100. Desliza de lado para cambiar de página. Los paneles iluminan la escena encendida y cambian solos cuando se abre otro show. Los programas anteriores al 36 muestran solo escenas; los anteriores al 32, como máximo 12. Cada botón de escena lleva la misma franja de color que en la app.</p>
+  <p><b>Mensaje a un panel (programa 47):</b> desde <b class="ui">En vivo</b>, envía unas palabras a un panel, como «Se necesita a un padre o madre en la guardería». Llenan su pantalla hasta que alguien allí las toque, y <b class="ui">En vivo</b> dice cuándo se vieron, para que nadie tenga que salir del servicio.</p>
+  <p><b>Programa 36 y posteriores:</b> para encender Blackout y para Pánico hay que tocar dos veces el mismo botón, en el mismo panel, en menos de 3 segundos. El botón muestra <b class="ui">Toca otra vez</b> en ámbar (<b class="ui">Tap again</b> antes del programa 37). Apagar Blackout es un solo toque. Blackout se ve encendido mientras está activo, y Pánico también hasta que cambien las luces (programa 44: los dos laten en rojo; Pánico otra vez, pasados dos segundos, vuelve a como estaban).</p>
+  <div class="shots">
+    <figure><img src="img/panel-4in.png" alt="Un panel de 4 pulgadas con doce botones de escena" loading="lazy"><figcaption>Panel de 4", en un escritorio.</figcaption></figure>
+    <figure><img src="img/panel-portrait.png" alt="Un panel de 4 pulgadas en vertical" loading="lazy"><figcaption>En vertical, para una pared.</figcaption></figure>
+    <figure><img src="img/panel-28in.png" alt="Un panel de 2,8 pulgadas" loading="lazy"><figcaption>Panel de 2,8".</figcaption></figure>
+    <figure><img src="img/panel-house.png" alt="Una hoja con las luces de la sala al 50% y cinco niveles para elegir" loading="lazy"><figcaption>Luces de la sala: un toque abre cinco niveles.</figcaption></figure>
+    <figure><img src="img/panel-message.png" alt="Un panel con un mensaje de la cabina" loading="lazy"><figcaption>Mensaje a un panel: se queda hasta que alguien lo toque.</figcaption></figure>
+  </div>
+  <p class="small">¿Todavía usas Lightkey? Los mismos paneles funcionan con él, por USB o por Wi-Fi: mira <a href="lightkey-panel-es.html">Touch Panel for Lightkey</a>, un pequeño proyecto gratuito aparte.</p>
+  <h3 id="compatible-panels">Paneles compatibles</h3>
+  <p>HouseLights funciona en estas dos placas. Otras con el mismo chip pueden verse parecidas pero tener otra pantalla y otro táctil,
+    así que compra exactamente estas. Las dos cuestan poco y no hay que soldar: conecta una por USB y HouseLights instala su programa.</p>
+  <table class="boards">
+    <thead><tr><th></th><th>Panel de 4"</th><th>Panel de 2,8"</th></tr></thead>
+    <tbody>
+      <tr><th>Busca</th><td><b>ES3C40P</b> (LCDwiki), pantalla táctil ESP32-S3 de 4,0"</td><td><b>ESP32-2432S028R</b>, la "Cheap Yellow Display" (CYD), de 2,8"</td></tr>
+      <tr><th>Pantalla</th><td>480 x 320, IPS, táctil capacitiva (un toque suave)</td><td>320 x 240, táctil resistiva (presiona firme; sirve una uña)</td></tr>
+      <tr><th>Actualizaciones</th><td>Por Wi-Fi o USB</td><td>Por Wi-Fi o USB</td></tr>
+      <tr><th>Cable</th><td>USB-C, uno que transmita datos</td><td><b>USB-A a USB-C</b> que transmita datos (un cable C a C no funciona con esta placa)</td></tr>
+      <tr><th>Sirve para</th><td>La cabina de sonido, un escritorio, una pared en vertical</td><td>Un panel pequeño de pared: House on, Blackout, unas cuantas escenas</td></tr>
+      <tr><th>Dónde comprar</th><td><a href="https://www.amazon.com/dp/B0H9S4LQKG" target="_blank" rel="noopener">Amazon</a> <span class="small">(el que usamos)</span></td><td><a href="https://www.amazon.com/gp/product/B0CLR7MQ91" target="_blank" rel="noopener">Amazon</a> <span class="small">(el que usamos)</span></td></tr>
+    </tbody>
+  </table>
+  <p class="small">También funciona: la <b>ESP32-2432S024R</b> de 2,4" (de la misma familia que la de 2,8", 320 x 240, táctil resistiva, el mismo
+    cable USB-A a USB-C). Aparece como panel de 2,8 pulgadas hasta que tiene el programa: presiona <b class="ui">Instalar para 2.4 pulgadas</b> en su fila.</p>
+  <p class="small">La de 2,8" viene en dos lotes con distintos chips de pantalla. Si una nueva muestra la imagen distorsionada después de
+    instalar, presiona <b class="ui">Instalar para el otro chip de pantalla</b> en su fila. Un cable que solo carga es la razón más común
+    de que un panel no aparezca: prueba primero con otro cable.</p>
+
+  <h3>Configurar un panel nuevo</h3>
+  <ol>
+    <li>Conéctalo a la Mac por USB. En <b class="ui">Remotos › Paneles táctiles</b> aparece como <b class="ui">panel de 4 pulgadas nuevo</b> (o <b class="ui">panel de 2.8 pulgadas nuevo</b>).</li>
+    <li>Presiona <b class="ui">Instalar el programa del panel</b> y luego <b class="ui">Instalar</b>. Tarda un minuto o dos; no hace falta la Terminal. Un panel de 2,8" con la imagen distorsionada tiene <b class="ui">Instalar para el otro chip de pantalla</b>.</li>
+    <li>Cuando diga <b class="ui">Instalado</b>, desconecta el panel y vuelve a conectarlo. Aparecen en él los botones de tu show.</li>
+    <li>Activa el <a href="#phone">control desde el teléfono</a> con un PIN. En la fila del panel, presiona <b class="ui">Configurar Wi-Fi…</b>, escribe la red y la contraseña, y presiona <b class="ui">Enviar al panel</b>.</li>
+    <li>Ponle un nombre y una descripción (por ejemplo "Cabina izquierda", "En la mesa de sonido"). Luego desconéctalo: sigue funcionando por Wi-Fi.</li>
+  </ol>
+  <figure><img src="img/remote-es.jpg" alt="La pantalla Remotos: el control desde el teléfono con su código QR, y la lista de paneles táctiles con Revisar actualizaciones" loading="lazy">
+    <figcaption>Cada panel tiene una fila: conexión, versión, nombre, PIN de bloqueo, Wi-Fi y actualizaciones. <b class="ui">Revisar actualizaciones</b>, en el encabezado de Paneles táctiles, pone todos los paneles al día con el programa más nuevo. Un panel con un problema lo dice en su propia fila, en rojo.</figcaption></figure>
+  <h3>En el panel mismo</h3>
+  <p>Desliza hacia arriba desde el borde inferior de la pantalla, o mantén un dedo un segundo en la barra de arriba, para abrir un menú con <b class="ui">Ajustes</b>, <b class="ui">Bloquear</b>, <b class="ui">PIN web</b>, <b class="ui">IP Mac</b> (programa 49) y <b class="ui">Cerrar</b> (en inglés antes del programa 37).</p>
+  <div class="shots">
+    <figure><img src="img/panel-settings.png" alt="La pantalla de configuración del panel" loading="lazy"><figcaption><b class="ui">Ajustes</b> (<b class="ui">Settings</b> antes del programa 37): horizontal o vertical, al revés, bloqueo con PIN, y cuándo bloquear.</figcaption></figure>
+    <figure><img src="img/panel-clock.png" alt="Un panel bloqueado mostrando un reloj atenuado" loading="lazy"><figcaption>Bloqueado: un reloj atenuado y lo que está encendido.</figcaption></figure>
+  </div>
+  <ul>
+    <li><b class="ui">Con PIN</b> (<b class="ui">PIN lock</b> antes del programa 37): un PIN de 4 dígitos elegido en el panel. Los paneles bloqueados lo piden. HouseLights puede poner o quitar el PIN de un panel desde su fila, por si alguien lo cambia sin avisar.</li>
+    <li>Sin PIN de bloqueo, un panel bloqueado se despierta con un toque, e ignora los toques durante 2 segundos para que el toque que lo despierta no active nada.</li>
+    <li>Cuando los paneles necesitan un programa más nuevo, aparece <b class="ui">Revisar actualizaciones</b> en el encabezado de Paneles táctiles: los muestra, actualiza los que marques, y muestra cada uno hasta que muestre <b class="ui">De vuelta en la versión</b> seguido del número de la versión nueva. Cada panel se apaga hasta dos minutos, así que no durante un servicio.</li>
+    <li>La fila de un panel muestra <b class="ui">actualizar</b> cuando HouseLights tiene un programa de panel más nuevo. Usa el botón de actualizar de su fila; dice si ese panel se puede actualizar por Wi-Fi o necesita USB. Las actualizaciones conservan sus botones, su Wi-Fi y su configuración.</li>
+    <li>Si un panel se congela, se reinicia solo a los 20 segundos y se vuelve a conectar (programa de panel 35 o más nuevo). No guarda ningún estado de las luces, así que las luces no cambian; <b class="ui">Mensajes recibidos</b> en la pantalla <b class="ui">Remotos</b> dice que el panel se congeló y se reinició.</li>
+  </ul>
+</section>
+
+<section id="phone">
+  <img class="tut-art" src="img/tutorial-phone.jpg" alt="" width="1200" height="500" loading="lazy">
+  <h2>Tutorial: control desde el teléfono</h2>
+  <div class="shots">
+    <div>
+      <ol>
+        <li>En <b class="ui">Remotos</b>, en <b class="ui">Teléfonos y tablets</b>, escribe un PIN de 4 a 8 dígitos y marca <b class="ui">Encendido</b>. Los PIN fáciles, como 1234, 4321, 0000 o 1212, no se aceptan.</li>
+        <li>Apunta la cámara de un teléfono al código QR que aparece ahí, o escribe la dirección que muestra (como <code>http://192.168.1.20:7701</code>), en un teléfono o tableta conectado al mismo Wi-Fi, e ingresa el PIN una vez. Agrégalo a la pantalla de inicio para abrirlo como una app.</li>
+        <li>Toca una escena para encenderla; <b class="ui">Apagar</b> en una escena encendida la apaga. <b class="ui">Luces de la sala</b>, <b class="ui">Master</b> y <b class="ui">Blackout</b> también están; Blackout pregunta <b class="ui">Toca otra vez: Blackout</b> antes de encenderse. Desde un teléfono no se puede cambiar nada más.</li>
+      </ol>
+      <p class="small">Si el teléfono muestra <b class="ui">Sin conexión</b> y <b class="ui">No se puede conectar con HouseLights</b>, sus botones dejan de funcionar hasta que se vuelva a conectar. Después de cinco PIN equivocados, un dispositivo tiene que esperar un minuto. Al cambiar el PIN, el nuevo pasa primero a los paneles táctiles, para que sigan funcionando.</p>
+    </div>
+    <figure class="phone"><img src="img/phone.jpg" alt="El control desde el teléfono con botones de escena, master y Blackout" loading="lazy"><figcaption>El control desde el teléfono.</figcaption></figure>
+  </div>
+</section>
+
+<section id="propresenter">
+  <h2>Tutorial: seguir a ProPresenter</h2>
+  <p>Las escenas pueden seguir lo que muestra ProPresenter, sin notas MIDI en las diapositivas. Creas una regla una sola vez, por ejemplo "el encabezado Worship de la lista inicia la escena Worship", y funciona todas las semanas, sean cuales sean los cantos bajo ese encabezado. Necesita ProPresenter 7.9.2 o posterior.</p>
+  <ol>
+    <li>En ProPresenter, abre <b class="ui">Settings › Network</b> y activa <b class="ui">Enable Network</b>.</li>
+    <li>En HouseLights, abre <b class="ui">Remotos › ProPresenter</b> y marca <b class="ui">Seguir a ProPresenter</b>. En la misma Mac encuentra a ProPresenter solo. Si ProPresenter está en otra computadora, elige <b class="ui">otra computadora</b> y escribe la dirección y el puerto que aparecen en los ajustes de red de ProPresenter.</li>
+    <li>Aparecen los encabezados de la lista: elige una escena para cada uno. O haz clic en un nombre junto a <b class="ui">Se muestra ahora</b> para crear una regla para un canto, un grupo de diapositivas como Chorus, la etiqueta de una diapositiva o una biblioteca.</li>
+    <li>Recorre la lista en ProPresenter y mira cómo cambian las escenas.</li>
+  </ol>
+  <figure><img src="img/propresenter-es.jpg" alt="La sección ProPresenter en Remotos: lo que se muestra ahora y reglas como que el encabezado Worship encienda la escena Worship" loading="lazy">
+    <figcaption>Remotos › ProPresenter, aquí con un sustituto de ProPresenter: cuatro reglas, y la que encaja ahora está marcada.</figcaption></figure>
+  <ul>
+    <li><b>Lo que haces a mano va primero.</b> Una escena que presionas se queda hasta que ProPresenter pasa a algo que encaja con otra regla. Una línea en <b class="ui">En vivo</b> muestra lo que se está siguiendo, con un interruptor para dejar de seguir y un botón para volver a la escena de ProPresenter.</li>
+    <li><b>Si ProPresenter se cierra, las luces se quedan como están,</b> y HouseLights se vuelve a conectar solo. Abrir HouseLights a mitad de un servicio tampoco inicia nada.</li>
+    <li>Si encajan varias reglas, gana la más cercana a la diapositiva: su etiqueta, su grupo, el canto, el encabezado y, por último, la biblioteca.</li>
+    <li>HouseLights solo lee lo que se muestra. Nunca cambia nada en ProPresenter.</li>
+  </ul>
+  <p class="small">Todavía no se ha probado con un ProPresenter real: se hizo a partir de la descripción que publica ProPresenter y se probó con un sustituto. Pruébalo antes de un servicio, y cuéntanos cómo te va.</p>
+</section>
+
+<section id="midi">
+  <img class="tut-art" src="img/tutorial-midi.jpg" alt="" width="1200" height="500" loading="lazy">
+  <h2>Tutorial: MIDI desde ProPresenter</h2>
+  <p>HouseLights recibe notas MIDI igual que Lightkey. Es un destino MIDI llamado <b class="ui">HouseLights</b>, y puede escuchar otras fuentes MIDI de la Mac, incluida una sesión de red como <b class="ui">Network Lightkey</b> si hay una configurada. Las notas importadas de Lightkey conservan sus escenas; prueba las diapositivas de ProPresenter antes de un servicio.</p>
+  <ul>
+    <li><b class="ui">Remotos › ProPresenter y MIDI</b> muestra qué nota inicia qué escena. Las notas importadas de Lightkey ya están ahí.</li>
+    <li>Una nota que no está en la lista aparece en <b class="ui">Mensajes recibidos</b> con <b class="ui">Asignar esta nota</b>.</li>
+    <li>Una nota enciende su escena, nunca la apaga, así que presionar una diapositiva dos veces nunca oscurece el escenario.</li>
+  </ul>
+  <h3>Faders y pads MIDI</h3>
+  <p>También funciona un controlador MIDI (una caja de faders, perillas y pads conectada por USB). Presiona <b class="ui">Agregar una asignación</b> y luego <b class="ui">Aprender</b>, y mueve el fader o presiona el pad: HouseLights reconoce qué control es. Luego elige qué hace.</p>
+  <ul>
+    <li>Si asignas un fader o una perilla al master, al brillo de un grupo o a una luz, su nivel va de 0 al máximo.</li>
+    <li>Un pad o botón puede iniciar una escena, GO, Back o Blackout. Actúa una vez cada vez que se presiona.</li>
+    <li>Se muestra el último mensaje MIDI recibido, lo que ayuda cuando un control parece no hacer nada.</li>
+  </ul>
+  <p class="small">Todavía no se ha probado con un controlador real; cuéntanos cómo te va.</p>
+</section>
+
+<section id="service">
+  <h2>Durante un servicio</h2>
+  <p><a class="get" href="img/booth-card-es.pdf" download>Imprimir la tarjeta de la cabina (PDF, una página)</a>
+    <a class="give" href="img/booth-card-lightkey-es.pdf" download>Volver a Lightkey (PDF, una página)</a>
+    <a class="give" href="img/volunteer-guide-es.pdf" download>Guía para voluntarios (PDF)</a></p>
+  <p class="small">La tarjeta de la cabina va junto a la Mac como recordatorio, junto con la que explica cómo volver a Lightkey en medio de un servicio. La guía para voluntarios explica cada pantalla, cómo llevar un servicio, los paneles y teléfonos, ProPresenter, y qué hacer cuando algo sale mal. Todas vienen también en la carpeta <code>Guides</code> de la descarga, en inglés y en español.</p>
+  <table>
+    <tr><th>Botón</th><th>Qué hace</th></tr>
+    <tr><td><b class="ui">GO</b> / <kbd>Space</kbd></td><td>El siguiente cue de la lista. Space funciona cuando no estás escribiendo ni editando botones.</td></tr>
+    <tr><td><b class="ui">Blackout</b></td><td>Apaga las luces hasta que lo vuelvas a presionar. Las luces con <b class="ui">Master</b> desmarcado en <b class="ui">Patch</b> siguen encendidas.</td></tr>
+    <tr><td><b class="ui">Luces de la sala</b></td><td>Un control para las luces sobre los asientos (<b class="ui">Sala</b> en <b class="ui">Patch</b>): súbelas para el mensaje, bájalas para un canto. Siempre cambian con suavidad. También en los teléfonos.</td></tr>
+    <tr><td><b class="ui">Master</b></td><td>Cambia el brillo de las luces que tienen <b class="ui">Master</b> marcado en <b class="ui">Patch</b>.</td></tr>
+    <tr><td><b class="ui">Pánico</b></td><td>Detiene todo y enciende al máximo las luces de la sala. Si ninguna está marcada como <b class="ui">Sala</b>, se encienden todas las luces.</td></tr>
+  </table>
+  <div class="note safe">Cerrar la ventana no apaga las luces: HouseLights sigue en la barra de menús. Al salir, pregunta primero y ofrece apagar las luces antes de cerrarse (<b class="ui">HouseLights › Al salir</b> lo configura). Si alguna vez se detiene, el DMXking mantiene el último ambiente; vuelve a abrir HouseLights y sigue donde estaba. La Mac no entra en reposo mientras HouseLights está abierta.</div>
+</section>
+
+<section id="shows">
+  <h2>Archivos de show</h2>
+  <p>Un show pertenece a su archivo. <b class="ui">Archivo › Guardar</b> (<kbd>⌘S</kbd>) o el botón <b class="ui">Guardar</b> junto al nombre del show guardan los cambios en él; <b class="ui">Guardar como…</b> crea un archivo nuevo; <b class="ui">Abrir recientes</b> muestra los últimos diez. El título muestra "(edited)" mientras hay cambios sin guardar, y al abrir otro show te ofrece guardarlos. HouseLights también guarda cada cambio en su propia carpeta mientras trabajas, así que nada se pierde si se te olvida.</p>
+  <p class="small">Los archivos de show guardan el PIN del control desde el teléfono: compártelos por memoria USB, no por correo ni por internet.</p>
+</section>
+
+<section id="whats-new">
+  <h2>Novedades</h2>
+  <p class="small">Las notas de cada versión están en inglés.</p>
+  <!-- WHATS-NEW -->
+<p>Version numbers: <b>1.0.1, 1.0.2</b> fix things and add nothing new to learn. <b>1.1, 1.2</b> add features. <b>2.0</b> only if show files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with each release.</p>
+<h3 id="v0.73.1">0.73.1 Beta (26 de diciembre de 2026)</h3>
+<ul><li>HouseLights looks for its updates at houselights.theokun.com only. The read-me and these notes are tidied for everybody to read.</li></ul>
+<h3 id="v0.73.0">0.73.0 Beta (26 de diciembre de 2026)</h3>
+<ul><li><b>Effects in Edit scene</b>: pick the effects that run with a scene from a list, beside its presets, and take them out there. Before, an effect could only be dragged onto the scene. A new scene made from presets can have them from the start.</li></ul>
+<h3 id="v0.72.2">0.72.2 Beta (26 de diciembre de 2026)</h3>
+<ul><li><b>The phone remote fits a phone held sideways</b>: House lights, Master, Tap and Blackout stand in a column at the right, and the cues and scenes have the rest of the screen. Before, the bar at the bottom covered most of it.</li><li>HouseLights looks for its updates at its new address, houselights.theokun.com.</li></ul>
+<p><a href="releases-es.html"><b>Todas las versiones desde la primera</b></a></p>
+<!-- /WHATS-NEW -->
+</section>
+
+<section id="trouble">
+  <h2>Solución de problemas</h2>
+  <table>
+    <tr><th>Lo que ves</th><th>Qué hacer</th></tr>
+    <tr><td>"Sin interfaz DMX"</td><td>Sal por completo de Lightkey (o reinicia la Mac), revisa el cable, y luego haz clic en el estado y elige la interfaz a mano.</td></tr>
+    <tr><td>"Another app is using the interface"</td><td>El ayudante de Lightkey sigue funcionando: reinicia la Mac.</td></tr>
+    <tr><td>Un panel está conectado pero dice "not answering over USB"</td><td>Desconéctalo y vuelve a conectarlo. Su conexión USB se puede trabar después de un reinicio.</td></tr>
+    <tr><td>Un panel dice "Wrong PIN for HouseLights"</td><td>El PIN del control desde el teléfono cambió mientras el panel no estaba. Conéctalo por USB y usa <b class="ui">Cambiar Wi-Fi…</b> en su fila.</td></tr>
+    <tr><td>Un panel dice "La Mac no responde"</td><td>Comprueba que HouseLights esté abierto. Un panel con el programa 49 encuentra por sí solo una Mac con una dirección nueva, normalmente en unos diez segundos. Si no la encuentra (la Mac está en otra parte de la red, o una red de invitados separa los aparatos), desliza hacia arriba en el panel, presiona <b class="ui">IP Mac</b> y escribe la dirección que aparece en <b class="ui">Remotos › Teléfonos y tablets</b>. Un panel con un programa anterior necesita el cable USB una vez: actualiza los paneles mientras sigan conectados.</td></tr>
+    <tr><td>Al seguir a ProPresenter, dice que su red no responde</td><td>En ProPresenter, activa <b class="ui">Enable Network</b> en <b class="ui">Settings › Network</b>. Necesita la versión 7.9.2 o posterior. Si ProPresenter está en otra computadora, permite también HouseLights en Ajustes del Sistema › Privacidad y seguridad › Red local.</td></tr>
+    <tr><td>macOS pide permiso para que HouseLights use el micrófono</td><td>Solo cuando alguien presiona <b class="ui">Escuchar…</b>, <b class="ui">Seguir</b> o <b class="ui">Probar</b> (Entrada de sonido). Permítelo una vez y macOS lo recuerda, también después de las actualizaciones. Si se negó: Configuración del Sistema › Privacidad y seguridad › Micrófono (System Settings › Privacy &amp; Security › Microphone) › activa HouseLights. No hay que firmar ni configurar nada de tu lado.</td></tr>
+    <tr><td>macOS dice que la app está dañada o que no se puede abrir</td><td>Configuración del Sistema › Privacidad y seguridad › <b class="ui">Abrir igualmente</b> (System Settings › Privacy &amp; Security › <b class="ui">Open Anyway</b>).</td></tr>
+  </table>
+  <p class="small">Preguntas, problemas y sugerencias: <a href="mailto:houselights@theokun.com">houselights@theokun.com</a>.</p>
+</section>
+<footer><p class="small">HouseLights es software libre con licencia GNU GPL v3. Si le sirve a tu iglesia, puedes <a href="https://www.somosnuevavida.com/donar" target="_blank" rel="noopener">donar a la iglesia donde se hizo</a>.</p>
+<p class="small">Lightkey es una marca de Monospace GmbH; QLC+, grandMA3 y Vectorworks son marcas de sus respectivos dueños. HouseLights es independiente y no está afiliado a ninguno de ellos.</p></footer>
+</main>
+</div>
+
+</body>
+</html>

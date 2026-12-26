@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="img/logo.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Arma desde cero el show de luces de una iglesia pequeña en HouseLights, paso a paso, con el archivo de show de cada paso.">
+<link rel="canonical" href="https://houselights.theokun.com/tutorial-es.html">
+<link rel="alternate" hreflang="en" href="https://houselights.theokun.com/tutorial.html">
+<link rel="alternate" hreflang="es" href="https://houselights.theokun.com/tutorial-es.html">
+<meta property="og:title" content="HouseLights · tutorial paso a paso">
+<meta property="og:description" content="Arma desde cero el show de luces de una iglesia pequeña en HouseLights, paso a paso, con el archivo de show de cada paso.">
+<meta property="og:image" content="https://houselights.theokun.com/img/banner.jpg">
+<title>HouseLights · tutorial paso a paso</title>
+<style>
+  /* The same look as index.html. */
+  :root {
+    --bg: #111317; --panel: #191c21; --raised: #22262c; --line: #2f343c; --text: #eceef1; --muted: #a2a9b3;
+    --accent: #ffb84d; --good: #4ccb8a; --blue: #5b8cff;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 20px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 28px 18px; border-right: 1px solid var(--line); }
+  nav .brand { font-weight: 700; font-size: 19px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  nav .brand img { margin: -6px -2px -6px -6px; }
+  nav h4 { margin: 18px 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  nav a { display: block; padding: 4px 8px; margin: 0 -8px; border-radius: 6px; color: var(--text); text-decoration: none; font-size: 14px; }
+  nav a:hover { background: var(--raised); }
+  nav a .n { display: inline-block; width: 20px; color: var(--accent); font-weight: 700; }
+  main { padding: 40px 48px 80px; min-width: 0; }
+  section { padding-bottom: 28px; margin-bottom: 36px; border-bottom: 1px solid var(--line); }
+  section:last-child { border-bottom: none; }
+  h1 { font-size: 40px; line-height: 1.15; margin: 0 0 10px; }
+  h2 { font-size: 26px; margin: 0 0 12px; }
+  .get { display: inline-flex; align-items: center; margin: 8px 0 10px; padding: 14px 24px; border-radius: 10px; background: var(--accent); color: #1b1405; font-weight: 700; text-decoration: none; font-size: 17px; }
+  h2 .n { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin-right: 10px; border-radius: 50%; background: var(--accent); color: #1b1405; font-size: 20px; vertical-align: 3px; }
+  h3 { font-size: 18px; margin: 26px 0 8px; }
+  p, li { color: #cfd4da; }
+  .lead { font-size: 19px; color: #c9ced6; max-width: 640px; }
+  .small { font-size: 13px; color: var(--muted); }
+  figure { margin: 18px 0; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  figure video { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #000; }
+  .shots { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .shots { grid-template-columns: 1fr; } }
+  ol, ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+  .note { padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 8px 8px 0; margin: 14px 0; }
+  .note.safe { border-color: var(--good); }
+  .note.untested { border-color: #f2555a; }
+  kbd, code { font: 13.5px ui-monospace, Menlo, monospace; background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; color: var(--text); }
+  b.ui { color: var(--text); font-weight: 600; }
+  /* Where to start and what you end up with, at the top of each step. */
+  .files { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 16px; }
+  .files a, .files span { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); text-decoration: none; font-size: 14px; }
+  .files a:hover { border-color: var(--accent); }
+  .files .done { border-color: #ffb84d66; }
+  .files small { color: var(--muted); }
+  .learn { color: var(--muted); margin: -4px 0 12px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
+  td, th { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td code { white-space: nowrap; }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+    main { padding: 28px 18px 60px; }
+    h1 { font-size: 30px; }
+  }
+  /* English / Español: a small switch under the name, on every page (beside it, Firefox cut it off). */
+  nav .lang { display: inline-block; margin: 0 0 14px; padding: 2px 10px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); font-size: 12px; font-weight: 600; text-decoration: none; }
+  nav .lang:hover { background: var(--accent); color: #1b1405; }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <div class="brand"><img src="img/logo.png" alt="" width="34" height="34"> HouseLights</div>
+  <a class="lang" href="tutorial.html" lang="en" hreflang="en">English</a>
+  <a href="index-es.html">← Volver a la página principal</a>
+  <h4>Tutorial paso a paso</h4>
+  <a href="#start">Antes de empezar</a>
+  <a href="#step-1"><span class="n">1</span>Agrega tus luces</a>
+  <a href="#step-2"><span class="n">2</span>Dibuja el escenario</a>
+  <a href="#step-3"><span class="n">3</span>Grupos</a>
+  <a href="#step-4"><span class="n">4</span>Presets</a>
+  <a href="#step-5"><span class="n">5</span>Escenas</a>
+  <a href="#step-6"><span class="n">6</span>La lista de cues</a>
+  <a href="#step-7"><span class="n">7</span>Una macro y un efecto</a>
+  <a href="#step-8"><span class="n">8</span>Paneles y teléfonos</a>
+  <a href="#android"><span class="n">↓</span>App para Android</a>
+  <a href="#song"><span class="n">+</span>Un show desde una canción</a>
+  <a href="#after">Después del tutorial</a>
+</nav>
+
+<main>
+<section id="start">
+  <h1>Tutorial paso a paso</h1>
+  <p class="lead">Arma desde cero el show de luces de una iglesia pequeña, un paso a la vez: siete luces, un plano del
+    escenario, algunos ambientes y una lista de cues para todo un servicio. Cada paso toma unos cinco minutos.</p>
+  <p>La iglesia de este tutorial es inventada, y sus luces también. No necesitas luces, una interfaz DMX ni un panel
+    táctil para seguirlo: las pantallas <b class="ui">En vivo</b> y <b class="ui">Escenario</b> muestran lo que harían las
+    luces.</p>
+  <div class="note"><b>HouseLights está en español</b> cuando la Mac está en español, o al elegir <b class="ui">HouseLights › Idioma › Español</b>. Los nombres de botones, menús y pantallas aparecen aquí tal como
+    los verás en español, por ejemplo <b class="ui">Archivo › Abrir show…</b> o <b class="ui">Patch</b>. Con el programa 37, los paneles táctiles también hablan español, y las imágenes y los videos muestran la app en inglés. Las luces y
+    escenas de los shows de ejemplo también tienen nombres en inglés, para que coincidan con las imágenes; en tu propio
+    show puedes ponerles los nombres que quieras, en español.</div>
+  <p>Cada paso también tiene un video corto, sin sonido, de la app real haciéndolo: presiona reproducir debajo de
+    la imagen del paso.</p>
+  <h3>Empieza en cualquier paso</h3>
+  <p>Cada paso tiene dos shows para descargar. <b>Para empezar</b> es el show como estaba antes del paso;
+    <b>Terminado</b> es el mismo show con el paso hecho. Para ir directo al paso 5, por ejemplo, descarga su show
+    <b>Para empezar</b> y ábrelo. Si te pierdes a mitad de un paso, abre su show <b>Terminado</b> y compara.</p>
+  <ol>
+    <li>Descarga el show (un archivo <code>.json</code>).</li>
+    <li>En HouseLights elige <b class="ui">Archivo › Abrir show…</b> y selecciónalo. El show que tenías abierto se guarda
+      como copia de seguridad, y puedes volver a abrirlo desde <b class="ui">Archivo › Abrir recientes</b>.</li>
+    <li>Elige <b class="ui">Archivo › Guardar como…</b> y ponle un nombre propio, para que tus cambios no vayan al archivo
+      descargado.</li>
+  </ol>
+  <div class="note safe"><b>Puedes probar sin miedo:</b> abrir un show no cambia nada en el escenario. HouseLights no
+    envía nada a las luces hasta que presionas algo. Si tu Mac está conectada a las luces de la iglesia, haz el
+    tutorial cuando nadie las necesite, o desconecta primero la interfaz DMX.</div>
+  <div class="note untested"><b>SIN PROBAR con luces reales:</b> estos shows de ejemplo usan los tipos de equipo que
+    trae HouseLights, y solo se han probado en pantalla, nunca con luces reales. Tus luces tendrán sus propios tipos de
+    equipo y direcciones: en el paso 1, elige los que correspondan a tus luces.</div>
+  <h3>Las luces de la iglesia del tutorial</h3>
+  <table>
+    <thead><tr><th>Nombre</th><th>Qué ilumina</th><th>Tipo de equipo</th><th>Dirección</th></tr></thead>
+    <tbody>
+      <tr><td>Front left, Front right</td><td>A las personas en la plataforma, desde el frente</td><td>Generic: Dimmer + RGBW (5 canales)</td><td>1 y 6</td></tr>
+      <tr><td>Back left, Back right</td><td>Color desde detrás de la plataforma</td><td>Generic: RGBW (4 canales)</td><td>11 y 15</td></tr>
+      <tr><td>Pulpit</td><td>Un foco sobre el púlpito</td><td>Generic: Dimmer / bulb (1 canal)</td><td>19</td></tr>
+      <tr><td>Piano</td><td>Un foco sobre el piano</td><td>Generic: Dimmer / bulb</td><td>20</td></tr>
+      <tr><td>House</td><td>Las luces sobre los asientos</td><td>Generic: Dimmer / bulb</td><td>21</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="step-1">
+  <h2><span class="n">1</span>Agrega tus luces</h2>
+  <p class="learn">Aprenderás: qué es una dirección, y cómo agregar luces en <b class="ui">Patch</b>.</p>
+  <div class="files">
+    <span><small>Para empezar</small> un show nuevo: <b class="ui">Archivo › Nuevo show</b></span>
+    <a class="done" href="tutorial/01-lights.json" download><small>Terminado</small> 01-lights.json</a>
+  </div>
+  <p>Cada luz escucha en un canal numerado, llamado su <b>dirección</b>. Se configura en la luz misma, a menudo con
+    botones pequeños y una pantalla en la parte de atrás. Una luz con varios canales (rojo, verde, azul…) ocupa esa cantidad
+    de números seguidos, empezando en su dirección. HouseLights necesita saber el tipo y la dirección de cada luz.</p>
+  <ol>
+    <li>Elige <b class="ui">Archivo › Nuevo show</b> y luego abre <b class="ui">Patch</b> arriba en la ventana.</li>
+    <li>Haz clic en el cuadro <b class="ui">Tipo de equipo</b>. Escribe <code>dimmer rgbw</code> y elige
+      <b class="ui">Generic: Dimmer + RGBW</b>.</li>
+    <li>Escribe <code>Front left</code> en <b class="ui">Nombre</b> y <code>1</code> en
+      <b class="ui">Primera dirección</b>, y presiona <b class="ui">Agregar</b>. La luz aparece en la lista, y los canales que
+      ocupa (1–5) se iluminan con su color en la cuadrícula <b class="ui">Canales DMX</b> de la derecha.</li>
+    <li>Agrega <code>Front right</code> de la misma forma. Deja vacío <b class="ui">Primera dirección</b>: HouseLights
+      elige la primera libre, la 6.</li>
+    <li>Elige <b class="ui">Generic: RGBW</b> y agrega <code>Back left</code> (11) y <code>Back right</code> (15).
+      Luego elige <b class="ui">Generic: Dimmer / bulb</b> y agrega <code>Pulpit</code> (19), <code>Piano</code> (20)
+      y <code>House</code> (21).</li>
+    <li>En la lista, haz clic en el cuadro <b class="ui">Descripción</b> de cada luz y escribe qué ilumina, por ejemplo
+      <code>Spot on the pulpit</code> (o en español). Le ayuda al próximo voluntario.</li>
+    <li>Marca <b class="ui">Sala</b> para <b>House</b>. Ahora <b class="ui">Pánico</b> (arriba a la derecha)
+      enciende esa luz, para que la gente pueda ver por dónde salir.</li>
+  </ol>
+  <figure><img src="img/tutorial/step-1.jpg" alt="La pantalla Patch con siete luces en la lista y sus canales coloreados en la cuadrícula DMX" loading="lazy" width="1383" height="868">
+    <figcaption>Patch con las siete luces. El color de cada luz en la cuadrícula muestra qué canales ocupa; unas rayas
+      rojas significarían que dos luces comparten un canal.</figcaption></figure>
+  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-1-poster.jpg" aria-label="Video del paso 1 en HouseLights"><source src="img/tutorial/step-1.mp4" type="video/mp4">Tu navegador no puede reproducir este video; la imagen de arriba muestra el mismo paso.</video>
+    <figcaption>El paso 1 en la app real: se agregan y describen las siete luces, y se marca <b class="ui">Sala</b> para House.</figcaption></figure>
+  <p class="small">¿Una luz con la dirección equivocada? Cambia el número en su fila, o arrastra su color en la
+    cuadrícula. Eso solo cambia HouseLights, no la luz: la dirección configurada en la luz misma tiene que
+    coincidir.</p>
+</section>
+
+<section id="step-2">
+  <h2><span class="n">2</span>Dibuja el escenario</h2>
+  <p class="learn">Aprenderás: a colocar las luces en el plano del escenario, elegir sus símbolos y nombrar las
+    áreas.</p>
+  <div class="files">
+    <a href="tutorial/01-lights.json" download><small>Para empezar</small> 01-lights.json</a>
+    <a class="done" href="tutorial/02-stage.json" download><small>Terminado</small> 02-stage.json</a>
+  </div>
+  <p>Las luces nuevas aparecen en fila arriba del plano. Pon cada una donde está colgada, para que cualquiera encuentre
+    "la luz del piano" de un vistazo.</p>
+  <ol>
+    <li>Abre <b class="ui">Escenario</b> y presiona <b class="ui">Organizar escenario</b>.</li>
+    <li>Abajo, presiona <b class="ui">Plataforma</b>, <b class="ui">Pantalla</b> y <b class="ui">Asientos</b>. Cada uno
+      agrega un área con nombre. Arrastra un área desde el centro y cambia su tamaño desde la esquina.</li>
+    <li>Presiona <b class="ui">Plataforma</b> una vez más para el piano. Haz clic en la nueva área y escribe
+      <code>Piano</code> en el cuadro <b class="ui">Etiqueta</b> de abajo; ahí también puedes escribir su
+      <b class="ui">Ancho</b> (ancho) y <b class="ui">Fondo</b> (fondo). Agrega un área <b class="ui">Púlpito</b> de la
+      misma forma.</li>
+    <li>Arrastra cada luz a donde está colgada: las luces de atrás al fondo de la plataforma, los focos junto al piano y
+      al púlpito, las luces del frente delante de la plataforma, y la luz de la sala sobre los asientos.</li>
+    <li>Haz clic en una luz para elegir su símbolo a la derecha: <b class="ui">Barra</b> para las dos luces de atrás,
+      <b class="ui">Foco pequeño</b> para los focos. Para <b>House</b>, elige <b class="ui">Puntos</b> y pon
+      <b class="ui">Columnas</b> en 8 y <b class="ui">Filas</b> en 3, para mostrar el área que cubre.</li>
+    <li>Presiona <b class="ui">Listo</b>.</li>
+  </ol>
+  <figure><img src="img/tutorial/step-2.jpg" alt="La pantalla Escenario mientras se acomoda: luces colocadas en la plataforma, con los símbolos a la derecha y los botones de áreas abajo" loading="lazy" width="1383" height="868">
+    <figcaption>Acomodando el escenario, con Front right seleccionada. Los símbolos solo cambian el dibujo; nunca cambian
+      lo que se envía a la luz.</figcaption></figure>
+  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-2-poster.jpg" aria-label="Video del paso 2 en HouseLights"><source src="img/tutorial/step-2.mp4" type="video/mp4">Tu navegador no puede reproducir este video; la imagen de arriba muestra el mismo paso.</video>
+    <figcaption>El paso 2 en la app real: se agregan y ajustan las áreas, se arrastran las luces a su lugar y se eligen sus símbolos.</figcaption></figure>
+  <p class="small"><b class="ui">Descripciones</b> (arriba a la derecha) muestra debajo del nombre de cada luz lo que
+    hace.</p>
+</section>
+
+<section id="step-3">
+  <h2><span class="n">3</span>Grupos</h2>
+  <p class="learn">Aprenderás: a seleccionar varias luces con un solo botón.</p>
+  <div class="files">
+    <a href="tutorial/02-stage.json" download><small>Para empezar</small> 02-stage.json</a>
+    <a class="done" href="tutorial/03-groups.json" download><small>Terminado</small> 03-groups.json</a>
+  </div>
+  <p>Las luces que suelen trabajar juntas, como las dos luces del frente, van en un grupo.</p>
+  <ol>
+    <li>En <b class="ui">Escenario</b>, haz clic en <b>Front left</b>, y luego mantén <kbd>Shift</kbd> y haz clic en
+      <b>Front right</b>. (O arrastra un recuadro alrededor de ellas.)</li>
+    <li>Presiona <b class="ui">+ Agrupar estas 2</b> arriba, escribe <code>Front</code> y presiona
+      <b class="ui">Guardar</b>. Aparece un botón <b class="ui">Front</b> junto a <b class="ui">Todas</b>.</li>
+    <li>Haz un grupo llamado <code>Back</code> con las dos luces de atrás, y otro llamado <code>Spots</code> con
+      el púlpito y el piano.</li>
+    <li>Pruébalo: presiona <b class="ui">Back</b>, elige un color azul en <b class="ui">Color</b> y presiona
+      <b class="ui">Máximo</b>. Las dos luces de atrás se ponen azules juntas.</li>
+  </ol>
+  <figure><img src="img/tutorial/step-3.jpg" alt="La pantalla Escenario con los botones de grupo Front, Back y Spots, y las dos luces de atrás seleccionadas y encendidas en azul" loading="lazy" width="1383" height="868">
+    <figcaption>El grupo Back seleccionado y en azul al máximo. Los cambios se aplican de inmediato a las luces, pero no se guardan en el show hasta que crees un preset o una
+      escena.</figcaption></figure>
+  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-3-poster.jpg" aria-label="Video del paso 3 en HouseLights"><source src="img/tutorial/step-3.mp4" type="video/mp4">Tu navegador no puede reproducir este video; la imagen de arriba muestra el mismo paso.</video>
+    <figcaption>El paso 3 en la app real: Front, Back y Spots se crean arrastrando un recuadro alrededor de las luces; luego Back queda en azul al máximo.</figcaption></figure>
+  <p class="small">Para borrar un grupo, presiona <b class="ui">Organizar escenario</b> y haz clic en la ✕ que está a su lado.
+    Las luces en sí se quedan.</p>
+</section>
+
+<section id="step-4">
+  <h2><span class="n">4</span>Presets</h2>
+  <p class="learn">Aprenderás: a guardar partes de un ambiente, para armar escenas con ellas después.</p>
+  <div class="files">
+    <a href="tutorial/03-groups.json" download><small>Para empezar</small> 03-groups.json</a>
+    <a class="done" href="tutorial/04-presets.json" download><small>Terminado</small> 04-presets.json</a>
+  </div>
+  <p>Un preset guarda parte de un ambiente para algunas luces: "Front warm" (frente cálido), "Back blue" (fondo
+    azul), "House low" (sala baja). Las escenas se forman juntando presets. Lo mejor: cambias un preset una vez, y
+    cambian todas las escenas que lo usan.</p>
+  <ol>
+    <li>En <b class="ui">Escenario</b>, presiona <b class="ui">Front</b>. Presiona <b class="ui">Máximo</b> y elige un blanco
+      cálido o un ámbar suave.</li>
+    <li>Presiona <b class="ui">Guardar preset…</b> (a la derecha, encima de la lista de presets). Llámalo
+      <code>Front warm</code>. En <b class="ui">Qué ajusta</b> deja marcados <b class="ui">Brillo</b> y
+      <b class="ui">Color</b>. En <b class="ui">Luces</b> elige <b class="ui">Solo las luces elegidas (2)</b> y presiona
+      <b class="ui">Guardar preset</b>.</li>
+    <li>De la misma forma, haz estos:
+      <ul>
+        <li><code>Back blue</code> y <code>Back purple</code>: el grupo Back, al máximo, en azul y en morado.</li>
+        <li><code>Pulpit spot</code> y <code>Piano spot</code>: cada foco por separado, al máximo (o un poco
+          menos).</li>
+        <li><code>House full</code> y <code>House low</code>: la luz House en <b class="ui">Máximo</b>, y a más o menos
+          20%.</li>
+      </ul></li>
+    <li>Pruébalos: haz clic en un preset de la lista y se aplica a sus luces. Haz clic en <b>Front warm</b>,
+      <b>Back purple</b> y <b>Pulpit spot</b>, uno tras otro, para ver cómo se suman.</li>
+  </ol>
+  <figure><img src="img/tutorial/step-4.jpg" alt="La pantalla Escenario con siete presets en la lista de la derecha, y Front warm, Back purple y Pulpit spot iluminando el plano" loading="lazy" width="1383" height="868">
+    <figcaption>Tres presets encendidos a la vez: luz cálida al frente, morado desde atrás y el foco del
+      púlpito.</figcaption></figure>
+  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-4-poster.jpg" aria-label="Video del paso 4 en HouseLights"><source src="img/tutorial/step-4.mp4" type="video/mp4">Tu navegador no puede reproducir este video; la imagen de arriba muestra el mismo paso.</video>
+    <figcaption>El paso 4 en la app real: se guardan los siete presets y luego se prueban juntos Front warm, Back purple y Pulpit spot.</figcaption></figure>
+  <p class="small">Haz clic derecho en un preset (o presiona su <b class="ui">⋯</b>) para <b class="ui">Editar…</b>,
+    <b class="ui">Cambiar nombre</b>, <b class="ui">Duplicar</b>, <b class="ui">Actualizar con las luces seleccionadas</b> y
+    <b class="ui">Eliminar…</b>.</p>
+</section>
+
+<section id="step-5">
+  <h2><span class="n">5</span>Escenas</h2>
+  <p class="learn">Aprenderás: a hacer un botón para cada parte del servicio.</p>
+  <div class="files">
+    <a href="tutorial/04-presets.json" download><small>Para empezar</small> 04-presets.json</a>
+    <a class="done" href="tutorial/05-scenes.json" download><small>Terminado</small> 05-scenes.json</a>
+  </div>
+  <p>Una escena es un ambiente con un botón en la pantalla <b class="ui">En vivo</b>. Al presionarlo, sus luces pasan suavemente al
+    nuevo ambiente en el tiempo que elijas.</p>
+  <ol>
+    <li>Abre <b class="ui">En vivo</b>, presiona <b class="ui">Editar botones</b> y luego <b class="ui">Nueva escena</b>.</li>
+    <li>Llámala <code>Worship</code> (alabanza). En <b class="ui">Presets</b>, usa <b class="ui">Agregar un preset…</b>
+      para agregar <b>House low</b>, <b>Front warm</b> y <b>Back purple</b>. Pon <b class="ui">Entrada, en segundos</b> en
+      2, elige un <b class="ui">Color del botón</b> morado y presiona <b class="ui">Guardar</b>.</li>
+    <li>Haz cuatro más de la misma forma:
+      <ul>
+        <li><code>House up</code>: House full. Fade 3.</li>
+        <li><code>Welcome</code> (bienvenida): House full, Back blue. Fade 3.</li>
+        <li><code>Prayer</code> (oración): House low, Back blue, Piano spot. Fade 4.</li>
+        <li><code>Sermon</code> (prédica): House low, Front warm, Pulpit spot. Fade 3.</li>
+      </ul></li>
+    <li>En la primera escena, marca <b class="ui">Una a la vez</b> (solo una escena activa a la vez), para que al presionar una escena se apague la
+      anterior. Las escenas que hagas después ya vienen marcadas.</li>
+    <li>Presiona <b class="ui">Listo</b> y luego <b class="ui">Worship</b>. Mira cómo la imagen del escenario de
+      arriba cambia suavemente. <b class="ui">Apagar</b> en el botón encendido la apaga otra vez.</li>
+  </ol>
+  <figure><img src="img/tutorial/step-5.jpg" alt="La pantalla En vivo con cinco botones de escena; Worship está encendida y la imagen del escenario muestra sus colores" loading="lazy" width="1383" height="868">
+    <figcaption>En vivo con Worship encendida. La franja de cada botón muestra los colores que pone en el
+      escenario.</figcaption></figure>
+  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-5-poster.jpg" aria-label="Video del paso 5 en HouseLights"><source src="img/tutorial/step-5.mp4" type="video/mp4">Tu navegador no puede reproducir este video; la imagen de arriba muestra el mismo paso.</video>
+    <figcaption>El paso 5 en la app real: Worship se arma con tres presets. Luego el video salta al show terminado (05-scenes.json) para presionar Worship y Prayer y ver sus fundidos.</figcaption></figure>
+  <p class="small">También puedes ajustar las luces a mano en <b class="ui">Escenario</b> y presionar <b class="ui">Record
+    scene…</b>: es rápido, pero una escena hecha de presets es más fácil de cambiar después.</p>
+</section>
+
+<section id="step-6">
+  <h2><span class="n">6</span>La lista de cues</h2>
+  <p class="learn">Aprenderás: a llevar todo el servicio con un solo botón, <b class="ui">GO</b>.</p>
+  <div class="files">
+    <a href="tutorial/05-scenes.json" download><small>Para empezar</small> 05-scenes.json</a>
+    <a class="done" href="tutorial/06-cues.json" download><small>Terminado</small> 06-cues.json</a>
+  </div>
+  <p>La lista de cues es el servicio en orden. Durante el servicio solo presionas <b class="ui">GO</b> (o la barra
+    espaciadora, <kbd>Space</kbd>), y aparece el siguiente ambiente.</p>
+  <ol>
+    <li>En la pantalla <b class="ui">En vivo</b>, abre <b class="ui">Agregar una escena a la lista…</b> debajo de la lista de cues y elige
+      <b>Welcome</b>. Luego agrega <b>Worship</b>, <b>Prayer</b>, <b>Sermon</b>, <b>Worship</b> otra vez,
+      <b>Prayer</b> otra vez y <b>House up</b>.</li>
+    <li>Presiona <b class="ui">Editar botones</b>. Cada cue se abre: cámbiales el nombre a <code>Doors open</code>,
+      <code>Songs</code>, <code>Prayer</code>, <code>Message</code>, <code>Closing song</code>, <code>Blessing</code>
+      y <code>Goodbye</code>.</li>
+    <li>En <b>Closing song</b>, escribe <code>5</code> en <b class="ui">Fundido</b>: un cambio más lento, solo para este
+      cue.</li>
+    <li>En <b>Blessing</b>, escribe <code>20</code> en <b class="ui">Avanzar solo después de</b>. Veinte segundos después de
+      empezar la bendición, las luces pasan a <b>Goodbye</b> solas.</li>
+    <li>Presiona <b class="ui">Listo</b> y luego <b class="ui">GO</b> varias veces. El cue encendido se ve en
+      ámbar, el siguiente dice <b class="ui">Siguiente</b>, y <b class="ui">Atrás</b> regresa uno.</li>
+  </ol>
+  <figure><img src="img/tutorial/step-6.jpg" alt="La pantalla En vivo con siete cues; Songs está encendido y Prayer es el siguiente, con GO Prayer abajo" loading="lazy" width="1383" height="868">
+    <figcaption>Después de dos GO: Songs está encendido, y el botón GO dice qué sigue.</figcaption></figure>
+  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-6-poster.jpg" aria-label="Video del paso 6 en HouseLights"><source src="img/tutorial/step-6.mp4" type="video/mp4">Tu navegador no puede reproducir este video; la imagen de arriba muestra el mismo paso.</video>
+    <figcaption>El paso 6 en la app real: las escenas entran a la lista de cues y se renombran los dos primeros. Luego, en el show terminado (06-cues.json), se presiona GO tres veces.</figcaption></figure>
+  <p class="small">Para saltar a cualquier cue, haz clic en él y presiona <b class="ui">Ejecutar este cue ahora</b> (o haz
+    doble clic).</p>
+</section>
+
+<section id="step-7">
+  <h2><span class="n">7</span>Una macro y un efecto</h2>
+  <p class="learn">Aprenderás: a hacer varias cosas con un solo botón, y un efecto de luz que pulsa suavemente.</p>
+  <div class="files">
+    <a href="tutorial/06-cues.json" download><small>Para empezar</small> 06-cues.json</a>
+    <a class="done" href="tutorial/07-macro-effect.json" download><small>Terminado</small> 07-macro-effect.json</a>
+  </div>
+  <h3>Un efecto: un pulso suave en Worship</h3>
+  <ol>
+    <li>En la pantalla <b class="ui">En vivo</b>, presiona <b class="ui">Editar botones</b> y luego <b class="ui">Nuevo efecto…</b> (junto
+      a <b class="ui">Efectos</b>).</li>
+    <li>Llámalo <code>Gentle pulse</code>, elige <b>Pulso</b> y el grupo <b>Back</b>. Pon el
+      <b class="ui">Duración del ciclo</b> en 4 segundos y la <b class="ui">Fuerza</b> baja, más o menos 40%. Presiona
+      <b class="ui">Crearlo</b>.</li>
+    <li>Arrastra su ficha desde <b class="ui">Efectos</b> hasta la escena <b>Worship</b>. Ahora las luces de atrás
+      "respiran" despacio siempre que Worship está encendida, y paran cuando termina.</li>
+  </ol>
+  <figure><img src="img/tutorial/step-7.jpg" alt="La pantalla En vivo editando botones: presets y el efecto Gentle pulse arriba, y Worship mostrando Gentle pulse debajo de sus presets" loading="lazy" width="1383" height="868">
+    <figcaption>Editando botones: Worship ahora muestra <b>Gentle pulse</b> debajo de sus presets.</figcaption></figure>
+  <h3>Una macro: Start worship</h3>
+  <p>Una macro es un botón que hace varias cosas en orden. Esta se asegura de que nada esté en blackout, pone el master
+    al máximo y va al cue <b>Songs</b>, para quien empiece el servicio.</p>
+  <ol>
+    <li>Todavía editando botones, presiona <b class="ui">Nueva macro</b> (junto a <b class="ui">Macros</b>) y llámala
+      <code>Start worship</code>.</li>
+    <li>Presiona <b class="ui">Blackout desactivado</b> y luego <b class="ui">Master</b>: agrega un paso que pone el master en
+      100%; pon su <b class="ui">fundido</b> en 0 para que sea al instante.</li>
+    <li>Presiona <b class="ui">Otro paso</b>, cambia el nuevo paso a <b class="ui">Lista de cues: ir al cue</b> y elige
+      <b>2. Songs</b>.</li>
+    <li>Presiona <b class="ui">Guardar</b>. La macro tiene su propio botón en <b class="ui">Macros</b>.</li>
+  </ol>
+  <figure><img src="img/tutorial/step-7-macro.jpg" alt="El editor de macros con tres pasos: Blackout off, Set master 100%, Cue list go to cue 2 Songs" loading="lazy" width="1383" height="868">
+    <figcaption>La macro terminada. Puedes añadir una espera de unos segundos antes de cada paso, y
+      <b class="ui">Probar paso en las luces</b> prueba un paso por sí solo.</figcaption></figure>
+  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-7-poster.jpg" aria-label="Video del paso 7 en HouseLights"><source src="img/tutorial/step-7.mp4" type="video/mp4">Tu navegador no puede reproducir este video; la imagen de arriba muestra el mismo paso.</video>
+    <figcaption>El paso 7 en la app real: se crea Gentle pulse y se arrastra sobre Worship, y luego se arma y guarda la macro Start worship.</figcaption></figure>
+  <div class="note untested"><b>SIN PROBAR con luces reales:</b> el Gentle pulse de este tutorial solo se ha probado en
+    pantalla. Los efectos en general funcionan con luces reales, pero prueba cualquier efecto nuevo antes de un
+    servicio.</div>
+</section>
+
+<section id="step-8">
+  <h2><span class="n">8</span>Paneles táctiles y el control desde el teléfono</h2>
+  <p class="learn">Aprenderás: a elegir qué botones muestran los paneles táctiles, y a activar el control desde el
+    teléfono.</p>
+  <div class="files">
+    <a href="tutorial/07-macro-effect.json" download><small>Para empezar</small> 07-macro-effect.json</a>
+    <a class="done" href="tutorial/08-service.json" download><small>Terminado</small> 08-service.json</a>
+  </div>
+  <h3>Botones de los paneles</h3>
+  <p>Los paneles táctiles junto a las puertas o en la cabina de sonido muestran botones del show abierto. Un panel
+    pequeño junto a las puertas solo necesita unos pocos; la cabina de sonido puede tenerlos todos.</p>
+  <ol>
+    <li>Abre <b class="ui">Remotos</b>. En <b class="ui">Paneles táctiles</b>, abre <b class="ui">Botones de los paneles de la sala</b> (los paneles de la sala) y elige <b class="ui">Elegir botones</b>.</li>
+    <li>Marca <b class="ui">Blackout</b>, <b class="ui">Pánico</b>, <b>House up</b> y <b>Welcome</b>, y desmarca el
+      resto. Estos son para los paneles junto a las puertas.</li>
+    <li>Abre <b class="ui">Botones de los paneles de la cabina de sonido</b> (los paneles de la cabina de sonido), elige
+      <b class="ui">Elegir botones</b> y marca todo.</li>
+  </ol>
+  <figure><img src="img/tutorial/step-8.jpg" alt="La lista de botones de los paneles de la cabina de sonido: Blackout, Pánico y las cinco escenas marcadas, y la página 1 de los botones del panel" loading="lazy" width="1017" height="411">
+    <figcaption>Los botones de los paneles de la cabina de sonido. Debajo, <b class="ui">Orden y páginas de los botones del panel</b> muestra qué tendrá cada página del panel.</figcaption></figure>
+  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="528" poster="img/tutorial/step-8-poster.jpg" aria-label="Video del paso 8 en HouseLights"><source src="img/tutorial/step-8.mp4" type="video/mp4">Tu navegador no puede reproducir este video; la imagen de arriba muestra el mismo paso.</video>
+    <figcaption>El paso 8 en la app real: los paneles de la sala quedan con Blackout, Pánico, House up y Welcome; los de la cabina de sonido, con todo.</figcaption></figure>
+  <p class="small">¿Todavía no tienes un panel? No hay problema: la elección queda guardada en el show y se usa cuando
+    conectes uno. Mira <a href="index-es.html#panels">Paneles táctiles</a> para configurarlo.</p>
+  <div class="note untested"><b>SIN PROBAR en un panel real:</b> los botones de panel de este tutorial solo se han
+    revisado en pantalla.</div>
+  <h3>El control desde el teléfono</h3>
+  <div class="shots">
+    <div>
+      <p>Los teléfonos y tabletas conectados al Wi-Fi de la iglesia también pueden presionar escenas, si conocen el
+        PIN. El show del tutorial viene con el control desde el teléfono apagado y sin PIN: elige el tuyo.</p>
+      <ol>
+        <li>En <b class="ui">Remotos</b>, en <b class="ui">Teléfonos y tablets</b>, escribe un PIN de 4 a 8 dígitos y
+          presiona <b class="ui">Guardar PIN</b>. Los fáciles, como 1234 o 0000, no se aceptan.</li>
+        <li>Marca <b class="ui">Encendido</b>. Aparecen un código QR y una dirección.</li>
+        <li>En un teléfono conectado al mismo Wi-Fi, apunta la cámara al código QR (o escribe la dirección) e ingresa
+          el PIN. Toca <b>Worship</b> y mira la Mac.</li>
+      </ol>
+      <p class="small">Nunca pongas el PIN en un show que compartas o publiques en internet: comparte el show, y di el
+        PIN en persona. Si lo cambias después, el nuevo pasa también a los paneles táctiles.</p>
+    </div>
+    <figure><img src="img/phone.jpg" alt="El control desde el teléfono con botones de escena, Master y Blackout" loading="lazy"><figcaption>El control desde el teléfono (esta imagen es del show de ejemplo de la página principal).</figcaption></figure>
+  </div>
+  <h3 id="android">La app para Android</h3>
+  <p>El mismo control desde el teléfono, como app: encuentra HouseLights en el Wi-Fi por sí sola y se abre sin las barras del navegador. Para Android 7 o posterior.</p>
+  <p>Por ahora está en Google Play como prueba, en Estados Unidos. Usa la misma cuenta de Google en los tres pasos, la del teléfono:</p>
+  <a class="get" href="https://groups.google.com/g/houselights-remote-test-group" target="_blank" rel="noopener">1. Entrar al grupo de prueba</a>
+  <a class="get" href="https://play.google.com/apps/testing/com.theokun.houselights" target="_blank" rel="noopener">2. Ser tester</a>
+  <ol>
+    <li><b>Entra al grupo de prueba</b> con el primer botón (<b class="ui">Unirse al grupo</b>). Si la página dice que no tienes permiso, primero inicia sesión en Google. El grupo es solo la lista de quienes pueden instalar la app: los miembros no se ven entre sí y nadie puede publicar en él.</li>
+    <li><b>Hazte tester</b> con el segundo botón y acepta ahí. Si Google dice que la app no está disponible, espera unos minutos después de entrar al grupo e inténtalo otra vez.</li>
+    <li><b>Instálala</b> <a href="https://play.google.com/store/apps/details?id=com.theokun.houselights" target="_blank" rel="noopener">desde Google Play</a>. Las actualizaciones llegan solas. Por favor, quédate en la prueba al menos 14 días: Google pide 12 testers durante ese tiempo antes de abrir la app a todos.</li>
+    <li>Con el teléfono en el mismo Wi-Fi que la Mac, y los teléfonos activados en HouseLights (arriba), abre <b>HouseLights</b> en el teléfono. Busca la Mac y abre el control.</li>
+    <li>Si no encuentra la Mac, toca <b class="ui">Escanear el código QR</b> y apunta la cámara al código en la Mac, en <b class="ui">Remotos</b>.</li>
+    <li>Ingresa el PIN una vez. El teléfono lo recuerda.</li>
+  </ol>
+  <p class="small">Fuera de Estados Unidos, o sin Google Play: <a href="HouseLights-Remote.apk" download>descarga la app para Android aquí</a>, abre el archivo en el teléfono y, cuando Android lo pregunte, permite instalar desde esa fuente. Un teléfono que ya tiene esta debe quitarla antes de instalar la de Google Play.</p>
+  <p class="small">En un iPhone o iPad, abre la dirección en Safari, toca <b class="ui">Compartir</b> y luego <b class="ui">Agregar a inicio</b>. Es el mismo control y no hace falta una app.</p>
+  <div class="note untested"><b>SIN PROBAR en un teléfono real:</b> hasta ahora solo se ha usado en uno virtual.</div>
+</section>
+
+<section id="song">
+  <h2><span class="n">+</span>Extra: un show de luces desde una canción</h2>
+  <p class="learn">Aprenderás: a dejar que HouseLights escuche una canción y arme un show que la siga.</p>
+  <div class="files">
+    <a href="tutorial/08-service.json" download><small>Empieza con</small> 08-service.json</a>
+  </div>
+  <p>Para una canción que toca la banda, HouseLights puede crear las escenas y una macro que siguen sus partes suaves
+    y fuertes. Tú eliges las luces, los colores y los efectos; él se encarga de los tiempos.</p>
+  <ol>
+    <li>En la pantalla <b class="ui">En vivo</b>, presiona <b class="ui">Desde una canción…</b> (junto a
+      <b class="ui">Nueva macro</b>).</li>
+    <li>Dale la música de una de tres maneras: <b class="ui">Elegir una canción…</b> para un archivo en la Mac,
+      <b class="ui">Desde un enlace…</b> para un enlace directo a un archivo de audio, o <b class="ui">Escuchar…</b>
+      para reproducirla desde donde sea (un navegador, un teléfono, la banda) mientras HouseLights escucha por el
+      micrófono de la Mac. Muestra cuánto dura, su tempo y sus partes: azul oscuro las suaves, morado las medianas,
+      ámbar las fuertes.</li>
+    <li>Ponle de nombre <code>Closing song</code>. En <b class="ui">Luces</b> están marcadas las luces del escenario;
+      deja <b>House</b> sin marcar.</li>
+    <li>Elige hasta cuatro <b class="ui">Colores</b> en orden (azul y luego ámbar es un buen comienzo) y un par de
+      <b class="ui">Efectos</b>, como <b>Pulso</b> y <b>Persecución</b>. Presiona <b class="ui">Crear el show</b>.</li>
+  </ol>
+  <figure><img src="img/tutorial/step-9.jpg" alt="La ventana Show de luces desde una canción: una canción de 6:59 a unos 125 pulsos por minuto en 13 partes, el nombre Closing song, las luces de la iglesia del tutorial marcadas menos House, y los colores azul y ámbar" loading="lazy" width="1383" height="868">
+    <figcaption>HouseLights ya escuchó la canción: 13 partes, las fuertes en ámbar. (Las imágenes muestran la app en inglés.)</figcaption></figure>
+  <p>Aparecen escenas nuevas en <b class="ui">En vivo</b> (Closing song: quiet 1, loud 1, etc.) y una macro,
+    <b>Closing song (song)</b>. Presiona la macro cuando empiece la canción y otra vez para detenerla. La barra de
+    arriba ahora tiene <b class="ui">Tap</b> y <b class="ui">Seguir</b>: marca el pulso con la banda, o activa Seguir y
+    HouseLights va a su ritmo por el micrófono, así los cambios de estrofa a coro llegan cuando la banda llega.</p>
+  <figure><img src="img/tutorial/step-9-live.jpg" alt="La pantalla En vivo con las escenas nuevas de Closing song, la macro Closing song (song), y Tap 120 y Seguir en la barra de arriba" loading="lazy" width="1383" height="868">
+    <figcaption>Las escenas y la macro de la canción, con <b class="ui">Tap</b> y <b class="ui">Seguir</b> arriba.</figcaption></figure>
+  <div class="note untested"><b>SIN PROBAR con luces reales:</b> los shows de canciones, Tap y Seguir se han probado
+    en la pantalla y con canciones grabadas, todavía no con una banda. Pruébalo primero en un ensayo.</div>
+</section>
+
+<section id="after">
+  <h2>Después del tutorial</h2>
+  <p>Eso es un servicio completo: luces, un plano del escenario, ambientes que puedes cambiar en un solo lugar, una
+    lista de cues, una macro, un efecto, y botones en paneles y teléfonos. Para hacer el show de tu propia iglesia:</p>
+  <ul>
+    <li>Empieza con <b class="ui">Archivo › Nuevo show</b> y haz el paso 1 con tus propias luces. Elige el tipo de equipo y
+      el modo de canales que correspondan a cada luz; busca su marca y modelo.</li>
+    <li>¿Vienes de otra aplicación de iluminación? <b class="ui">Importar luces…</b> en <b class="ui">Patch</b> puede
+      traer tus luces. Mira <a href="index-es.html#from-lightkey">Pasarse desde otra app</a>.</li>
+    <li>Antes del primer servicio, haz la <a href="index-es.html#first-test">prueba de cinco minutos</a> con
+      las luces reales.</li>
+  </ul>
+  <p class="small">Los shows del tutorial también vienen en la descarga de HouseLights, en la carpeta
+    <code>Tutorial</code>. Son inventados, y ninguno tiene PIN para el teléfono.</p>
+</section>
+<!-- El mismo pie de página que index.html, con el enlace de donación en español. -->
+<footer><p class="small">HouseLights es software libre con licencia GNU GPL v3. Si le sirve a tu iglesia, puedes <a href="https://www.somosnuevavida.com/donar" target="_blank" rel="noopener">donar a la iglesia donde se hizo</a>.</p>
+<p class="small">Lightkey es una marca de Monospace GmbH; QLC+, grandMA3 y Vectorworks son marcas de sus respectivos dueños. HouseLights es independiente y no está afiliado a ninguno de ellos.</p></footer>
+</main>
+</div>
+</body>
+</html>

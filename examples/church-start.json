@@ -1,0 +1,122 @@
+{
+  "format": 1,
+  "name": "Starter",
+  "profiles": [],
+  "fixtures": [],
+  "groups": [],
+  "scenes": [
+    {
+      "id": "blackout",
+      "name": "BLACK OUT",
+      "color": "#e5383b",
+      "fade": 2.0,
+      "solo": true,
+      "look": {}
+    },
+    {
+      "id": "walk-in",
+      "name": "Walk in",
+      "color": "#9b6bff",
+      "fade": 2.0,
+      "solo": true,
+      "look": {}
+    },
+    {
+      "id": "worship",
+      "name": "Worship",
+      "color": "#1fb8a6",
+      "fade": 2.0,
+      "solo": true,
+      "look": {}
+    },
+    {
+      "id": "worship-soft",
+      "name": "Worship soft",
+      "color": "#ffb02e",
+      "fade": 2.0,
+      "solo": true,
+      "look": {}
+    },
+    {
+      "id": "prayer",
+      "name": "Prayer",
+      "color": "#e8ecf2",
+      "fade": 2.0,
+      "solo": true,
+      "look": {}
+    },
+    {
+      "id": "house-on",
+      "name": "HOUSE ON",
+      "color": "#ff7a3d",
+      "fade": 2.0,
+      "solo": true,
+      "look": {}
+    },
+    {
+      "id": "all-slow",
+      "name": "All lights slow",
+      "color": "#1fb8a6",
+      "fade": 2.0,
+      "solo": true,
+      "look": {}
+    },
+    {
+      "id": "sermon",
+      "name": "Sermon",
+      "color": "#9b6bff",
+      "fade": 2.0,
+      "solo": true,
+      "look": {}
+    },
+    {
+      "id": "video",
+      "name": "Video",
+      "color": "#35b86b",
+      "fade": 2.0,
+      "solo": true,
+      "look": {}
+    },
+    {
+      "id": "response",
+      "name": "Response",
+      "color": "#1fb8a6",
+      "fade": 2.0,
+      "solo": true,
+      "look": {}
+    },
+    {
+      "id": "communion",
+      "name": "Communion",
+      "color": "#3d8bff",
+      "fade": 2.0,
+      "solo": true,
+      "look": {}
+    },
+    {
+      "id": "solo",
+      "name": "Solo song",
+      "color": "#ffb02e",
+      "fade": 2.0,
+      "solo": true,
+      "look": {}
+    },
+    {
+      "id": "walk-out",
+      "name": "Walk out",
+      "color": "#9aa3ad",
+      "fade": 2.0,
+      "solo": true,
+      "look": {}
+    }
+  ],
+  "cues": [],
+  "macros": [],
+  "stage": [],
+  "osc": {
+    "enabled": true,
+    "port": 7700,
+    "network": false,
+    "mappings": []
+  }
+}

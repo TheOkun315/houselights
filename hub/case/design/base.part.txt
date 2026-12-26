@@ -1,0 +1,182 @@
+partdown 3
+part "Base" {
+  material "PETG"
+  color "#b3202a"
+  made by print(walls: 4, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  // why: the user found that 1.7 mm holds the jacketed wire by itself in this PETG, and 1.8 mm is loose
+  param wire_w: length = 1.7 mm in 1.5 mm..2.2 mm "Wire channel width"
+  param wire_deep: length = 2.2 mm in 1.9 mm..2.4 mm "Wire channel depth"
+  // rough: the best slot for a bare wire end beside a pin is not reported yet
+  param slot_w: length = 1 mm in 0.8 mm..1.2 mm "Pin slot width"
+  param slot_l: length = 1.35 mm in 1.2 mm..1.6 mm "Pin slot length"
+  // rough: 7 mm below the screen's board by the user's measure, less the usual 2.5 mm of plastic
+  param screen_pin: length = 4.5 mm in 3 mm..7 mm "Screen pins, bare length"
+  param xiao_pin: length = 6 mm in 5 mm..7 mm "Controller pins, bare length"
+  param plastic: length = 2.5 mm in 2 mm..3 mm "Height of the pins' plastic"
+  param floor_t: length = 1.2 mm in 0.8 mm..2 mm "Floor under the longest pins"
+  // why: lifts the screen, so that its glass sits near the front
+  param step: length = 2 mm in 1 mm..2.5 mm "Screen step"
+  param wide: length = 34 mm in 34 mm..40 mm "Case width"
+  param gap_boards: length = 4 mm in 3.5 mm..8 mm "Gap between the boards"
+  param screw_x: length = 12.3 mm in 12.3 mm..13 mm "Screws from the middle"
+  param clear_d: length = 3.4 mm in 3.2 mm..3.6 mm "Screw clearance hole"
+  param head_d: length = 6.4 mm in 6 mm..6.4 mm "Screw head recess"
+  // why: the same round hole, slot and travel as the wall cases of the touch panels, so the same screws fit
+  param key_d: length = 8 mm in 7 mm..8.4 mm "Hanging hole, round end"
+  param key_w: length = 4.2 mm in 3.4 mm..4.6 mm "Hanging hole, slot width"
+  param key_x: length = 9 mm in 8.8 mm..10 mm "Hanging holes from the middle"
+  // why: flat heads that stand 2 mm off the wall still pass behind this
+  param key_lip: length = 1 mm in 0.8 mm..1.2 mm "Hanging lip"
+
+  // Heights
+  let low = floor_t + xiao_pin + 0.4 mm
+  let deck = low + step
+  let head_deep = 3.2 mm
+  // Along the case, from the controller's USB edge
+  let board_l = 20.955 mm
+  let scr = board_l + gap_boards
+  let scr_mid = scr + 13.5 mm
+  let scr_top = scr + 27 mm
+  let y0 = -2.3 mm
+  let y1 = scr_top + 7.7 mm
+  let screws = [[-screw_x, 2.2 mm], [screw_x, 2.2 mm], [-screw_x, scr_top + 3 mm], [screw_x, scr_top + 3 mm]]
+  // Rows and pins
+  let row_x = 7.62 mm
+  let gnd_y = board_l - 15.49 mm
+  let vcc_y = board_l - 12.95 mm
+  let sda_y = board_l - 7.87 mm
+  let scl_y = board_l - 5.33 mm
+  // rough: the row's distance from the screen's edge comes from photos
+  let pin_y = scr_top - 1.3 mm
+  let pin_side = 0.37 mm
+  // Where the outer wires turn in to the screen
+  let turn_y = scr - 4.4 mm
+  let in_y = scr + 4.2 mm
+
+  // The block that lies on the desk
+  sketch block_plan on xy { block = rect(wide, y1 - y0, center: [0, (y0 + y1) / 2], corner: 3 mm) }
+  block = extrude(block_plan, low)
+  foot_edge = chamfer(edges(block.bottom, block.sides), 0.4 mm)
+
+  // The raised deck under the screen, which also centers the cover
+  sketch deck_plan on xy(low) { deck_area = rect(27 mm, scr_top - (board_l - 1.25 mm), center: [0, (scr_top + board_l - 1.25 mm) / 2]) }
+  deck_block = extrude(deck_plan, step)
+
+  // Four posts under the bare corners of the screen's board
+  // why: the user has no screws for the board's own holes, so posts carry it and the cover holds it down
+  sketch post_plan on xy(deck) {
+    post_a = rect(4.2 mm, 2.9 mm, center: [-11.3 mm, scr + 1.65 mm])
+    post_b = rect(4.2 mm, 2.9 mm, center: [11.3 mm, scr + 1.65 mm])
+    post_c = rect(5.4 mm, 2.9 mm, center: [-10.7 mm, scr_top - 1.65 mm])
+    post_d = rect(5.4 mm, 2.9 mm, center: [10.7 mm, scr_top - 1.65 mm])
+  }
+  posts = extrude(post_plan, plastic)
+
+  // A tongue that closes the case below the USB socket
+  sketch tongue_plan on xy(low) { tongue = rect(9.2 mm, 2 mm, center: [0, y0 + 1 mm]) }
+  tongue = extrude(tongue_plan, plastic + 0.8 mm)
+
+  // Channels that hold the jacketed wires: ground, power, clock, data, from left to right
+  // why: the order of the pins on both boards lets no wire cross another
+  sketch channel_plan on xy(deck) {
+    gnd = stroke([[-8.9 mm, gnd_y], [-10.4 mm, gnd_y + 1.5 mm], [-10.4 mm, turn_y], [-3.81 mm, in_y], [-3.81 mm, pin_y - 2.1 mm]], width: wire_w)
+    vcc = stroke([[-6 mm, vcc_y], [-4.5 mm, vcc_y], [-1.27 mm, vcc_y + 3.23 mm], [-1.27 mm, pin_y - 2.1 mm]], width: wire_w)
+    scl = stroke([[6 mm, scl_y], [4.5 mm, scl_y], [1.27 mm, scl_y + 3.23 mm], [1.27 mm, pin_y - 2.1 mm]], width: wire_w)
+    sda = stroke([[8.9 mm, sda_y], [10.4 mm, sda_y + 1.5 mm], [10.4 mm, turn_y], [3.81 mm, in_y], [3.81 mm, pin_y - 2.1 mm]], width: wire_w)
+  }
+  channels = cut(channel_plan, depth: wire_deep)
+
+  // The same channels go deeper beside the controller, which sits lower
+  let deep_x = 10.4 mm - 6.59 mm * (2 mm / (in_y - turn_y))
+  sketch deep_plan on xy(deck) {
+    gnd = stroke([[-8.9 mm, gnd_y], [-10.4 mm, gnd_y + 1.5 mm], [-10.4 mm, turn_y], [-deep_x, turn_y + 2 mm]], width: wire_w)
+    vcc = stroke([[-6 mm, vcc_y], [-4.5 mm, vcc_y], [-1.27 mm, vcc_y + 3.23 mm], [-1.27 mm, turn_y + 2 mm]], width: wire_w)
+    scl = stroke([[6 mm, scl_y], [4.5 mm, scl_y], [1.27 mm, scl_y + 3.23 mm], [1.27 mm, turn_y + 2 mm]], width: wire_w)
+    sda = stroke([[8.9 mm, sda_y], [10.4 mm, sda_y + 1.5 mm], [10.4 mm, turn_y], [deep_x, turn_y + 2 mm]], width: wire_w)
+  }
+  deep_channels = cut(deep_plan, depth: wire_deep + step)
+
+  // A halfway stair, so that each wire climbs to the screen's deck gently
+  let stair_x = 10.4 mm - 6.59 mm * (5.5 mm / (in_y - turn_y))
+  sketch stair_plan on xy(deck) {
+    gnd = stroke([[-deep_x, turn_y + 2 mm], [-stair_x, turn_y + 5.5 mm]], width: wire_w)
+    vcc = stroke([[-1.27 mm, turn_y + 1 mm], [-1.27 mm, turn_y + 6 mm]], width: wire_w)
+    scl = stroke([[1.27 mm, turn_y + 1 mm], [1.27 mm, turn_y + 6 mm]], width: wire_w)
+    sda = stroke([[deep_x, turn_y + 2 mm], [stair_x, turn_y + 5.5 mm]], width: wire_w)
+  }
+  stairs = cut(stair_plan, depth: wire_deep + step / 2)
+
+  // Slots where a bare wire end is pressed down beside each controller pin
+  sketch xiao_slot_plan on xy(low) {
+    gnd = rect(slot_l, slot_w, center: [-row_x + pin_side - slot_l / 2, gnd_y])
+    vcc = rect(slot_l, slot_w, center: [-row_x - pin_side + slot_l / 2, vcc_y])
+    scl = rect(slot_l, slot_w, center: [row_x + pin_side - slot_l / 2, scl_y])
+    sda = rect(slot_l, slot_w, center: [row_x - pin_side + slot_l / 2, sda_y])
+  }
+  xiao_slots = cut(xiao_slot_plan, depth: xiao_pin + 0.4 mm)
+
+  // The same at the screen's four pins
+  sketch screen_slot_plan on xy(deck) {
+    slots = repeat(rect(slot_w, slot_l), at: row(from: [-3.81 mm, pin_y + pin_side - slot_l / 2], to: [3.81 mm, pin_y + pin_side - slot_l / 2], count: 4))
+  }
+  screen_slots = cut(screen_slot_plan, depth: screen_pin + 0.3 mm)
+
+  // Narrow grooves that lead each bare end from its channel to its slot
+  sketch lead_plan on xy(deck) {
+    leads = repeat(rect(slot_w, 1.6 mm), at: row(from: [-3.81 mm, pin_y - 1.6 mm], to: [3.81 mm, pin_y - 1.6 mm], count: 4))
+  }
+  screen_leads = cut(lead_plan, depth: wire_deep)
+  sketch low_lead_plan on xy(low) {
+    gnd = rect(1.4 mm, slot_w, center: [-8.9 mm, gnd_y])
+    vcc = rect(1.4 mm, slot_w, center: [-6.4 mm, vcc_y])
+    scl = rect(1.4 mm, slot_w, center: [6.4 mm, scl_y])
+    sda = rect(1.4 mm, slot_w, center: [8.9 mm, sda_y])
+  }
+  xiao_leads = cut(low_lead_plan, depth: wire_deep)
+
+  // Blind holes for the ten controller pins that carry no wire
+  let left_free = [[-row_x, board_l - 2.79 mm], [-row_x, board_l - 5.33 mm], [-row_x, board_l - 7.87 mm], [-row_x, board_l - 10.41 mm], [-row_x, board_l - 18.03 mm]]
+  let right_free = [[row_x, board_l - 2.79 mm], [row_x, board_l - 10.41 mm], [row_x, board_l - 12.95 mm], [row_x, board_l - 15.49 mm], [row_x, board_l - 18.03 mm]]
+  sketch free_plan on xy(low) {
+    left_pins = repeat(circle(d: 1.3 mm), at: left_free)
+    right_pins = repeat(circle(d: 1.3 mm), at: right_free)
+  }
+  free_pins = cut(free_plan, depth: xiao_pin + 0.4 mm)
+
+  // Screws go in from behind, so that the front stays plain; the cone above each head prints without supports
+  sketch head_plan on block.bottom { heads = repeat(circle(d: head_d), at: [[-screw_x, -2.2 mm], [screw_x, -2.2 mm], [-screw_x, -scr_top - 3 mm], [screw_x, -scr_top - 3 mm]]) }
+  heads = cut(head_plan, depth: head_deep)
+  sketch cone_low on xy(head_deep) { ring = circle(d: head_d, center: screws[0]) }
+  sketch cone_high on xy(head_deep + (head_d - clear_d) / 2) { ring = circle(d: clear_d, center: screws[0]) }
+  cone = cut(loft: [cone_low, cone_high])
+  cone_right = repeat(cone, count: 2, by: [2 * screw_x, 0, 0])
+  cones_up = repeat(cone + cone_right, count: 2, by: [0, scr_top + 0.8 mm, 0])
+  shanks = hole(block.bottom, at: [[-screw_x, -2.2 mm], [screw_x, -2.2 mm], [-screw_x, -scr_top - 3 mm], [screw_x, -scr_top - 3 mm]], d: clear_d)
+
+  // Air openings under the controller
+  sketch vent_plan on xy(low) { vents = repeat(slot(from: [0, 1.8 mm], to: [0, 5.6 mm], width: 1.4 mm), at: [[-4.2 mm, 0], [-1.4 mm, 0], [1.4 mm, 0], [4.2 mm, 0]]) }
+  vents = cut(vent_plan)
+
+  // Two keyholes hang the case: the heads go in the round ends, then the case slides down 7 mm
+  let key_y = scr + 11 mm
+  let key_top = key_y + 7 mm
+  let key_room = key_lip + 4 mm
+  sketch key_plan on xy(key_lip) { keys = repeat(circle(d: key_d) + slot(from: [0, 0], to: [0, 7 mm], width: key_w), at: [[-key_x, key_y], [key_x, key_y]]) }
+  keyholes = cut(key_plan, depth: key_lip)
+  // Room behind the lip for the heads to slide in
+  sketch key_room_plan on xy(key_room) { rooms = repeat(slot(from: [0, 0], to: [0, 7 mm], width: key_d), at: [[-key_x, key_y], [key_x, key_y]]) }
+  key_rooms = cut(key_room_plan, depth: key_room - key_lip)
+  // Its roof closes at 45 degrees, so that it prints without supports
+  let key_rise = (key_d - 2.4 mm) / 2
+  sketch key_low on xy(key_room) { wide_end = slot(from: [-key_x, key_y], to: [-key_x, key_top], width: key_d) }
+  sketch key_high on xy(key_room + key_rise) { narrow_end = slot(from: [-key_x, key_y], to: [-key_x, key_top], width: 2.4 mm) }
+  key_roof = cut(loft: [key_low, key_high])
+  key_roof_right = repeat(key_roof, count: 2, by: [2 * key_x, 0, 0])
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(block.bottom, at: [0, 0])
+  let seat_z = head_deep + (head_d - 5.5 mm) / 2
+  frame screw_seats = axis(shanks, at: block.bottom)
+}

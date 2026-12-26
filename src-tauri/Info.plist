@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Merged into the app's Info.plist by Tauri. macOS shows it when HouseLights first asks for the microphone. -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>HouseLights listens to a song you play (Light show from a song) to find its tempo and its quiet and loud parts. Only that is kept, never the sound.</string>
+	<!-- And this one when it first reaches for something on the network. -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>HouseLights uses your network for its touch panels and phone remote, for DMX boxes, and to follow ProPresenter on another computer.</string>
+</dict>
+</plist>

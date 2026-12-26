@@ -1,0 +1,19 @@
+partdown 3
+assembly "Building hub case" {
+  use base = part("base.part")
+  use cover = part("cover.part")
+  use xiao = part("xiao.part")
+  use screen = part("screen.part")
+  use screws = part("screw.part", copies: 4)
+
+  joint cover_on = fixed(base.origin, cover.origin, same_way: true)
+  joint xiao_in = fixed(base.origin, xiao.origin, same_way: true)
+  joint screen_in = fixed(base.origin, screen.origin, same_way: true)
+
+  // Each head's rim rests on the cone above its recess
+  joint screwed = fixed(base.screw_seats, screws.seat, offset_a: place(origin: [0, 0, -base.seat_z], z: [0, 0, 1], x: [1, 0, 0]))
+
+  fit threads = threaded(screws, cover)
+  check no_collisions()
+  check clearance(screen, cover) >= 0.05 mm
+}

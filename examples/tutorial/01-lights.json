@@ -1,0 +1,165 @@
+{
+  "app": "HouseLights",
+  "appVersion": "0.15.5",
+  "format": 1,
+  "name": "Tutorial 1: Lights",
+  "profiles": [],
+  "fixtures": [
+    {
+      "id": "front-left",
+      "name": "Front left",
+      "description": "Front light, left side",
+      "profile": "generic-drgbw",
+      "address": 1,
+      "x": 0.08,
+      "y": 0.12,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "front-right",
+      "name": "Front right",
+      "description": "Front light, right side",
+      "profile": "generic-drgbw",
+      "address": 6,
+      "x": 0.173,
+      "y": 0.12,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "back-left",
+      "name": "Back left",
+      "description": "Colour from behind, left",
+      "profile": "generic-rgbw",
+      "address": 11,
+      "x": 0.266,
+      "y": 0.12,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "back-right",
+      "name": "Back right",
+      "description": "Colour from behind, right",
+      "profile": "generic-rgbw",
+      "address": 15,
+      "x": 0.359,
+      "y": 0.12,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "pulpit",
+      "name": "Pulpit",
+      "description": "Spot on the pulpit",
+      "profile": "generic-dimmer",
+      "address": 19,
+      "x": 0.452,
+      "y": 0.12,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "piano",
+      "name": "Piano",
+      "description": "Spot on the piano",
+      "profile": "generic-dimmer",
+      "address": 20,
+      "x": 0.545,
+      "y": 0.12,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "house",
+      "name": "House",
+      "description": "Lights over the seats",
+      "profile": "generic-dimmer",
+      "address": 21,
+      "x": 0.638,
+      "y": 0.12,
+      "followsMaster": true,
+      "house": true,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    }
+  ],
+  "groups": [],
+  "presets": [],
+  "effects": [],
+  "scenes": [],
+  "cues": [],
+  "macros": [],
+  "stage": [],
+  "osc": {
+    "enabled": true,
+    "port": 7700,
+    "network": false,
+    "mappings": []
+  },
+  "midi": {
+    "enabled": true,
+    "mappings": [],
+    "offSources": []
+  },
+  "web": {
+    "enabled": false,
+    "port": 7701,
+    "pin": ""
+  },
+  "panel": {
+    "enabled": true,
+    "scenes": [],
+    "booth": [],
+    "brightness": 60,
+    "upsideDown": false
+  }
+}

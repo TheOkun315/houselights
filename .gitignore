@@ -1,0 +1,46 @@
+.DS_Store
+node_modules
+/build
+/.svelte-kit
+/package
+/dist
+.env
+.env.*
+!.env.example
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# Copied from the SD card: 1.3 GB of build tools, and Lightkey's own manual
+/reference
+
+# The church shows, made from its Lightkey projects
+/shows
+# Left beside a tutorial show by scripts/sample-show.sh restore; it carries the web remote's PIN
+/examples/**/* (arranged).json
+
+# Panel program build output
+/panel/firmware/.pio
+/panel/firmware/include/wifi_secrets.h
+
+# ChatGPT job costs (a local log)
+/handoff/chatgpt-job-costs.jsonl
+# What ChatGPT writes for HouseLights through the shared queue; Claude looks it over and moves it to its place.
+/handoff/exchange/
+.private-words
+CLAUDE.local.md
+
+# Bambu Studio command-line slicer output
+/result.json
+
+# How many downloads (scripts/downloads.py).
+/downloads.json
+
+# Who testers write to, put on their page by scripts/testers-site.sh
+/testers/contact.txt
+# What testers sent (scripts/tester-mail.py)
+/tester-mail/
+/android/build/
+# The practice remote, made by scripts/practice-page.py from the phone page
+site/practice/
+android/assets/practice.html
+android/assets/privacy.txt

@@ -1,0 +1,10 @@
+# 8 MB: the same as partitions.csv, with program slots of 3 MB.
+# The hub's own memory (nvs) is at the end, where there is room: 24 set times that name 64 lights each take 14 KB, twice while
+# they are being replaced.
+otadata,    data, ota,      0xe000,   0x2000,
+app0,       app,  ota_0,    0x10000,  0x300000,
+app1,       app,  ota_1,    0x310000, 0x300000,
+zb_storage, data, fat,      0x610000, 0x4000,
+zb_fct,     data, fat,      0x614000, 0x1000,
+coredump,   data, coredump, 0x620000, 0x10000,
+nvs,        data, nvs,      0x630000, 0x20000,

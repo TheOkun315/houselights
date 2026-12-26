@@ -1,0 +1,3904 @@
+{
+  "format": 1,
+  "name": "Worship Service",
+  "example": true,
+  "profiles": [
+    {
+      "id": "lightkey-2be8c5b5-4",
+      "manufacturer": "American DJ",
+      "name": "Ultra Hex Bar 6 (18 ch)",
+      "channels": [
+        {
+          "name": "Red 1",
+          "role": "red",
+          "default": 0
+        },
+        {
+          "name": "Green 1",
+          "role": "green",
+          "default": 0
+        },
+        {
+          "name": "Blue 1",
+          "role": "blue",
+          "default": 0
+        },
+        {
+          "name": "Cold white 1",
+          "role": "coldWhite",
+          "default": 0
+        },
+        {
+          "name": "Amber 1",
+          "role": "amber",
+          "default": 0
+        },
+        {
+          "name": "UV 1",
+          "role": "uv",
+          "default": 0
+        },
+        {
+          "name": "Red 2",
+          "role": "red",
+          "default": 0
+        },
+        {
+          "name": "Green 2",
+          "role": "green",
+          "default": 0
+        },
+        {
+          "name": "Blue 2",
+          "role": "blue",
+          "default": 0
+        },
+        {
+          "name": "Cold white 2",
+          "role": "coldWhite",
+          "default": 0
+        },
+        {
+          "name": "Amber 2",
+          "role": "amber",
+          "default": 0
+        },
+        {
+          "name": "UV 2",
+          "role": "uv",
+          "default": 0
+        },
+        {
+          "name": "Red 3",
+          "role": "red",
+          "default": 0
+        },
+        {
+          "name": "Green 3",
+          "role": "green",
+          "default": 0
+        },
+        {
+          "name": "Blue 3",
+          "role": "blue",
+          "default": 0
+        },
+        {
+          "name": "Cold white 3",
+          "role": "coldWhite",
+          "default": 0
+        },
+        {
+          "name": "Amber 3",
+          "role": "amber",
+          "default": 0
+        },
+        {
+          "name": "UV 3",
+          "role": "uv",
+          "default": 0
+        }
+      ]
+    },
+    {
+      "id": "lightkey-561bf803-0",
+      "manufacturer": "Chauvet",
+      "name": "SlimPAR 64 RGBA (8 ch)",
+      "channels": [
+        {
+          "name": "Red",
+          "role": "red",
+          "default": 0
+        },
+        {
+          "name": "Green",
+          "role": "green",
+          "default": 0
+        },
+        {
+          "name": "Blue",
+          "role": "blue",
+          "default": 0
+        },
+        {
+          "name": "Amber",
+          "role": "amber",
+          "default": 0
+        },
+        {
+          "name": "Color Macro",
+          "role": "other",
+          "default": 0
+        },
+        {
+          "name": "Strobe",
+          "role": "strobe",
+          "default": 0
+        },
+        {
+          "name": "Mode",
+          "role": "other",
+          "default": 0
+        },
+        {
+          "name": "Dimmer",
+          "role": "dimmer",
+          "default": 0
+        }
+      ]
+    },
+    {
+      "id": "lightkey-8d918954-3",
+      "manufacturer": "DragonX",
+      "name": "LED PARCan 177 RGBA (7 ch)",
+      "channels": [
+        {
+          "name": "Dimmer",
+          "role": "dimmer",
+          "default": 0
+        },
+        {
+          "name": "Red",
+          "role": "red",
+          "default": 0
+        },
+        {
+          "name": "Green",
+          "role": "green",
+          "default": 0
+        },
+        {
+          "name": "Blue",
+          "role": "blue",
+          "default": 0
+        },
+        {
+          "name": "Amber",
+          "role": "amber",
+          "default": 0
+        },
+        {
+          "name": "Strobe",
+          "role": "strobe",
+          "default": 0
+        },
+        {
+          "name": "Mode",
+          "role": "other",
+          "default": 0
+        }
+      ]
+    },
+    {
+      "id": "lightkey-b1c14c15-0",
+      "manufacturer": "Generic",
+      "name": "House Lights (1 ch)",
+      "channels": [
+        {
+          "name": "Dimmer",
+          "role": "dimmer",
+          "default": 0
+        }
+      ]
+    },
+    {
+      "id": "lightkey-caefb169-2",
+      "manufacturer": "American DJ",
+      "name": "Mega Hex PAR (8 ch)",
+      "channels": [
+        {
+          "name": "Red",
+          "role": "red",
+          "default": 0
+        },
+        {
+          "name": "Green",
+          "role": "green",
+          "default": 0
+        },
+        {
+          "name": "Blue",
+          "role": "blue",
+          "default": 0
+        },
+        {
+          "name": "Cold white",
+          "role": "coldWhite",
+          "default": 0
+        },
+        {
+          "name": "Amber",
+          "role": "amber",
+          "default": 0
+        },
+        {
+          "name": "UV",
+          "role": "uv",
+          "default": 0
+        },
+        {
+          "name": "Dimmer",
+          "role": "dimmer",
+          "default": 0
+        },
+        {
+          "name": "Strobe",
+          "role": "strobe",
+          "default": 32
+        }
+      ]
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "lk-2f25828c",
+      "name": "Lectern",
+      "description": "Spot on the lectern",
+      "profile": "lightkey-b1c14c15-0",
+      "address": 1,
+      "x": 0.3,
+      "y": 0.4,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-f5a722d2",
+      "name": "Pulpit",
+      "description": "Spot on the pulpit",
+      "profile": "lightkey-b1c14c15-0",
+      "address": 2,
+      "x": 0.62,
+      "y": 0.4,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-48601174",
+      "name": "Cross",
+      "description": "Spot on the cross",
+      "profile": "lightkey-b1c14c15-0",
+      "address": 3,
+      "x": 0.5,
+      "y": 0.07,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-2c88ec0e",
+      "name": "Piano",
+      "description": "Spot on the piano",
+      "profile": "lightkey-b1c14c15-0",
+      "address": 4,
+      "x": 0.78,
+      "y": 0.4,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-8327a37c",
+      "name": "Hall 1",
+      "description": "",
+      "profile": "lightkey-b1c14c15-0",
+      "address": 5,
+      "x": 0.835,
+      "y": 0.6,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-d2651aea",
+      "name": "Hall 4",
+      "description": "",
+      "profile": "lightkey-b1c14c15-0",
+      "address": 6,
+      "x": 0.835,
+      "y": 0.7,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-cdaeb901",
+      "name": "Hall 7",
+      "description": "",
+      "profile": "lightkey-b1c14c15-0",
+      "address": 7,
+      "x": 0.835,
+      "y": 0.8,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-405025c6",
+      "name": "Hall 2",
+      "description": "",
+      "profile": "lightkey-b1c14c15-0",
+      "address": 8,
+      "x": 0.89,
+      "y": 0.6,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-beb88b96",
+      "name": "Hall 5",
+      "description": "",
+      "profile": "lightkey-b1c14c15-0",
+      "address": 9,
+      "x": 0.89,
+      "y": 0.7,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-e5d2240d",
+      "name": "Hall 8",
+      "description": "",
+      "profile": "lightkey-b1c14c15-0",
+      "address": 10,
+      "x": 0.89,
+      "y": 0.8,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-0e9498ca",
+      "name": "Hall 3",
+      "description": "",
+      "profile": "lightkey-b1c14c15-0",
+      "address": 11,
+      "x": 0.945,
+      "y": 0.6,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-b2501bf5",
+      "name": "Hall 6",
+      "description": "",
+      "profile": "lightkey-b1c14c15-0",
+      "address": 12,
+      "x": 0.945,
+      "y": 0.7,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-062669b0",
+      "name": "House 1",
+      "description": "Front rows",
+      "profile": "lightkey-b1c14c15-0",
+      "address": 13,
+      "x": 0.3,
+      "y": 0.59,
+      "followsMaster": true,
+      "house": true,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": [
+        {
+          "x": 0.37,
+          "y": 0.59
+        },
+        {
+          "x": 0.44,
+          "y": 0.59
+        },
+        {
+          "x": 0.56,
+          "y": 0.59
+        },
+        {
+          "x": 0.63,
+          "y": 0.59
+        },
+        {
+          "x": 0.7,
+          "y": 0.59
+        }
+      ]
+    },
+    {
+      "id": "lk-c02ab933",
+      "name": "Hall 9",
+      "description": "",
+      "profile": "lightkey-b1c14c15-0",
+      "address": 14,
+      "x": 0.945,
+      "y": 0.8,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-a835340f",
+      "name": "House 2",
+      "description": "Middle rows",
+      "profile": "lightkey-b1c14c15-0",
+      "address": 15,
+      "x": 0.3,
+      "y": 0.69,
+      "followsMaster": true,
+      "house": true,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": [
+        {
+          "x": 0.37,
+          "y": 0.69
+        },
+        {
+          "x": 0.44,
+          "y": 0.69
+        },
+        {
+          "x": 0.56,
+          "y": 0.69
+        },
+        {
+          "x": 0.63,
+          "y": 0.69
+        },
+        {
+          "x": 0.7,
+          "y": 0.69
+        }
+      ]
+    },
+    {
+      "id": "lk-e1581cc7",
+      "name": "House 3",
+      "description": "Back rows",
+      "profile": "lightkey-b1c14c15-0",
+      "address": 16,
+      "x": 0.3,
+      "y": 0.79,
+      "followsMaster": true,
+      "house": true,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": [
+        {
+          "x": 0.37,
+          "y": 0.79
+        },
+        {
+          "x": 0.44,
+          "y": 0.79
+        },
+        {
+          "x": 0.56,
+          "y": 0.79
+        },
+        {
+          "x": 0.63,
+          "y": 0.79
+        },
+        {
+          "x": 0.7,
+          "y": 0.79
+        }
+      ]
+    },
+    {
+      "id": "lk-e4a18458",
+      "name": "Wash 2",
+      "description": "",
+      "profile": "lightkey-caefb169-2",
+      "address": 20,
+      "x": 0.3,
+      "y": 0.21,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-1314477f",
+      "name": "Wash 3",
+      "description": "",
+      "profile": "lightkey-caefb169-2",
+      "address": 30,
+      "x": 0.36,
+      "y": 0.21,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-6c5e95de",
+      "name": "Wash 1",
+      "description": "Far left",
+      "profile": "lightkey-caefb169-2",
+      "address": 40,
+      "x": 0.18,
+      "y": 0.21,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-644b29fc",
+      "name": "Bar L",
+      "description": "Behind the band",
+      "profile": "lightkey-2be8c5b5-4",
+      "address": 50,
+      "x": 0.4,
+      "y": 0.09,
+      "followsMaster": true,
+      "house": false,
+      "shape": "bar",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-c82ebdc2",
+      "name": "Bar R",
+      "description": "Behind the choir",
+      "profile": "lightkey-2be8c5b5-4",
+      "address": 70,
+      "x": 0.6,
+      "y": 0.09,
+      "followsMaster": true,
+      "house": false,
+      "shape": "bar",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-2eb0b845",
+      "name": "Wash 4",
+      "description": "",
+      "profile": "lightkey-caefb169-2",
+      "address": 90,
+      "x": 0.49,
+      "y": 0.21,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-9ce24b53",
+      "name": "Front 6",
+      "description": "",
+      "profile": "lightkey-561bf803-0",
+      "address": 110,
+      "x": 0.66,
+      "y": 0.32,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-d4c07e02",
+      "name": "Front 4",
+      "description": "",
+      "profile": "lightkey-561bf803-0",
+      "address": 120,
+      "x": 0.54,
+      "y": 0.32,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-416849e8",
+      "name": "Front 3",
+      "description": "",
+      "profile": "lightkey-561bf803-0",
+      "address": 130,
+      "x": 0.49,
+      "y": 0.32,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-e0faa536",
+      "name": "Front 1",
+      "description": "",
+      "profile": "lightkey-561bf803-0",
+      "address": 140,
+      "x": 0.36,
+      "y": 0.32,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-5752fd42",
+      "name": "Wash 5",
+      "description": "",
+      "profile": "lightkey-caefb169-2",
+      "address": 150,
+      "x": 0.54,
+      "y": 0.21,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-4d67c681",
+      "name": "Wash 6",
+      "description": "",
+      "profile": "lightkey-caefb169-2",
+      "address": 160,
+      "x": 0.66,
+      "y": 0.21,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-551e843b",
+      "name": "Wash 7",
+      "description": "",
+      "profile": "lightkey-caefb169-2",
+      "address": 170,
+      "x": 0.72,
+      "y": 0.21,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-9e7ca4e9",
+      "name": "Wash 8",
+      "description": "Far right",
+      "profile": "lightkey-caefb169-2",
+      "address": 180,
+      "x": 0.83,
+      "y": 0.21,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-dcffe315",
+      "name": "Front 5",
+      "description": "",
+      "profile": "lightkey-8d918954-3",
+      "address": 190,
+      "x": 0.6,
+      "y": 0.32,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "lk-5c62bf18",
+      "name": "Front 2",
+      "description": "",
+      "profile": "lightkey-8d918954-3",
+      "address": 200,
+      "x": 0.43,
+      "y": 0.32,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    }
+  ],
+  "groups": [
+    {
+      "id": "grp-washes",
+      "name": "Washes",
+      "fixtures": [
+        "lk-6c5e95de",
+        "lk-e4a18458",
+        "lk-1314477f",
+        "lk-2eb0b845",
+        "lk-5752fd42",
+        "lk-4d67c681",
+        "lk-551e843b",
+        "lk-9e7ca4e9"
+      ]
+    },
+    {
+      "id": "grp-front",
+      "name": "Front light",
+      "fixtures": [
+        "lk-e0faa536",
+        "lk-5c62bf18",
+        "lk-416849e8",
+        "lk-d4c07e02",
+        "lk-dcffe315",
+        "lk-9ce24b53"
+      ]
+    },
+    {
+      "id": "grp-house",
+      "name": "House",
+      "fixtures": [
+        "lk-062669b0",
+        "lk-a835340f",
+        "lk-e1581cc7"
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "id": "preset-01",
+      "name": "Bars blue",
+      "color": "#5b8cff",
+      "look": {
+        "lk-644b29fc": {
+          "Amber 1": 0,
+          "Amber 2": 0,
+          "Amber 3": 0,
+          "Blue 1": 255,
+          "Blue 2": 255,
+          "Blue 3": 255,
+          "Cold white 1": 0,
+          "Cold white 2": 0,
+          "Cold white 3": 0,
+          "Green 1": 85,
+          "Green 2": 85,
+          "Green 3": 85,
+          "Red 1": 0,
+          "Red 2": 0,
+          "Red 3": 0,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 255
+        },
+        "lk-c82ebdc2": {
+          "Amber 1": 0,
+          "Amber 2": 0,
+          "Amber 3": 0,
+          "Blue 1": 255,
+          "Blue 2": 255,
+          "Blue 3": 255,
+          "Cold white 1": 0,
+          "Cold white 2": 0,
+          "Cold white 3": 0,
+          "Green 1": 85,
+          "Green 2": 85,
+          "Green 3": 85,
+          "Red 1": 0,
+          "Red 2": 0,
+          "Red 3": 0,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 255
+        }
+      }
+    },
+    {
+      "id": "preset-02",
+      "name": "Front blue",
+      "color": "#ffb84d",
+      "look": {
+        "lk-416849e8": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 85,
+          "Red": 0,
+          "Strobe": 0
+        },
+        "lk-9ce24b53": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 85,
+          "Red": 0,
+          "Strobe": 0
+        },
+        "lk-d4c07e02": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 85,
+          "Red": 0,
+          "Strobe": 0
+        },
+        "lk-e0faa536": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 85,
+          "Red": 0,
+          "Strobe": 0
+        }
+      }
+    },
+    {
+      "id": "preset-03",
+      "name": "White/Dark Blue",
+      "color": "#5b8cff",
+      "look": {
+        "lk-1314477f": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-2eb0b845": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-416849e8": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-4d67c681": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-551e843b": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5752fd42": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5c62bf18": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0,
+          "Strobe": 0
+        },
+        "lk-644b29fc": {
+          "Amber 1": 0,
+          "Amber 2": 0,
+          "Amber 3": 0,
+          "Blue 1": 255,
+          "Blue 2": 255,
+          "Blue 3": 255,
+          "Cold white 1": 0,
+          "Cold white 2": 0,
+          "Cold white 3": 0,
+          "Green 1": 0,
+          "Green 2": 0,
+          "Green 3": 0,
+          "Red 1": 0,
+          "Red 2": 0,
+          "Red 3": 0,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 255
+        },
+        "lk-6c5e95de": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-9ce24b53": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-9e7ca4e9": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-c82ebdc2": {
+          "Amber 1": 0,
+          "Amber 2": 0,
+          "Amber 3": 0,
+          "Blue 1": 255,
+          "Blue 2": 255,
+          "Blue 3": 255,
+          "Cold white 1": 0,
+          "Cold white 2": 0,
+          "Cold white 3": 0,
+          "Green 1": 0,
+          "Green 2": 0,
+          "Green 3": 0,
+          "Red 1": 0,
+          "Red 2": 0,
+          "Red 3": 0,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 255
+        },
+        "lk-d4c07e02": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-dcffe315": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0,
+          "Strobe": 0
+        },
+        "lk-e0faa536": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-e4a18458": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        }
+      }
+    },
+    {
+      "id": "preset-04",
+      "name": "Soloist",
+      "color": "#e665b5",
+      "look": {
+        "lk-1314477f": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-2eb0b845": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-416849e8": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 0,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-4d67c681": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-551e843b": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5752fd42": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5c62bf18": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 0,
+          "Green": 0,
+          "Red": 0,
+          "Strobe": 0
+        },
+        "lk-644b29fc": {
+          "Amber 1": 0,
+          "Amber 2": 0,
+          "Amber 3": 0,
+          "Blue 1": 255,
+          "Blue 2": 255,
+          "Blue 3": 255,
+          "Cold white 1": 0,
+          "Cold white 2": 0,
+          "Cold white 3": 0,
+          "Green 1": 0,
+          "Green 2": 0,
+          "Green 3": 0,
+          "Red 1": 0,
+          "Red 2": 0,
+          "Red 3": 0,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 0
+        },
+        "lk-6c5e95de": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-9ce24b53": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 0,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-9e7ca4e9": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-c82ebdc2": {
+          "Amber 1": 0,
+          "Amber 2": 0,
+          "Amber 3": 0,
+          "Blue 1": 255,
+          "Blue 2": 255,
+          "Blue 3": 255,
+          "Cold white 1": 0,
+          "Cold white 2": 0,
+          "Cold white 3": 0,
+          "Green 1": 0,
+          "Green 2": 0,
+          "Green 3": 0,
+          "Red 1": 0,
+          "Red 2": 0,
+          "Red 3": 0,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 0
+        },
+        "lk-d4c07e02": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 0,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-dcffe315": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 0,
+          "Green": 0,
+          "Red": 0,
+          "Strobe": 0
+        },
+        "lk-e0faa536": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 0,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-e4a18458": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        }
+      }
+    },
+    {
+      "id": "preset-05",
+      "name": "White",
+      "color": "#e665b5",
+      "look": {
+        "lk-1314477f": {
+          "Amber": 255,
+          "Blue": 145,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 217,
+          "Red": 253,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-2eb0b845": {
+          "Amber": 255,
+          "Blue": 145,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 217,
+          "Red": 253,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-416849e8": {
+          "Amber": 255,
+          "Blue": 186,
+          "Dimmer": 255,
+          "Green": 254,
+          "Red": 234
+        },
+        "lk-4d67c681": {
+          "Amber": 255,
+          "Blue": 145,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 217,
+          "Red": 253,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-551e843b": {
+          "Amber": 255,
+          "Blue": 145,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 217,
+          "Red": 253,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5752fd42": {
+          "Amber": 255,
+          "Blue": 145,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 217,
+          "Red": 253,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5c62bf18": {
+          "Amber": 255,
+          "Blue": 186,
+          "Dimmer": 255,
+          "Green": 254,
+          "Red": 234,
+          "Strobe": 0
+        },
+        "lk-644b29fc": {
+          "Amber 1": 255,
+          "Amber 2": 255,
+          "Amber 3": 255,
+          "Blue 1": 145,
+          "Blue 2": 145,
+          "Blue 3": 145,
+          "Cold white 1": 255,
+          "Cold white 2": 255,
+          "Cold white 3": 255,
+          "Green 1": 217,
+          "Green 2": 217,
+          "Green 3": 217,
+          "Red 1": 253,
+          "Red 2": 253,
+          "Red 3": 253,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 0
+        },
+        "lk-9ce24b53": {
+          "Amber": 255,
+          "Blue": 186,
+          "Dimmer": 255,
+          "Green": 254,
+          "Red": 234
+        },
+        "lk-9e7ca4e9": {
+          "Amber": 255,
+          "Blue": 145,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 217,
+          "Red": 253,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-c82ebdc2": {
+          "Amber 1": 255,
+          "Amber 2": 255,
+          "Amber 3": 255,
+          "Blue 1": 145,
+          "Blue 2": 145,
+          "Blue 3": 145,
+          "Cold white 1": 255,
+          "Cold white 2": 255,
+          "Cold white 3": 255,
+          "Green 1": 217,
+          "Green 2": 217,
+          "Green 3": 217,
+          "Red 1": 253,
+          "Red 2": 253,
+          "Red 3": 253,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 0
+        },
+        "lk-d4c07e02": {
+          "Amber": 255,
+          "Blue": 186,
+          "Dimmer": 255,
+          "Green": 254,
+          "Red": 234
+        },
+        "lk-dcffe315": {
+          "Amber": 255,
+          "Blue": 186,
+          "Dimmer": 255,
+          "Green": 254,
+          "Red": 234,
+          "Strobe": 0
+        },
+        "lk-e0faa536": {
+          "Amber": 255,
+          "Blue": 186,
+          "Dimmer": 255,
+          "Green": 254,
+          "Red": 234
+        },
+        "lk-e4a18458": {
+          "Amber": 255,
+          "Blue": 145,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 217,
+          "Red": 253,
+          "Strobe": 32,
+          "UV": 0
+        }
+      }
+    },
+    {
+      "id": "preset-06",
+      "name": "Low White/Dark Blue",
+      "color": "#e665b5",
+      "look": {
+        "lk-1314477f": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-2eb0b845": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-416849e8": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-4d67c681": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-551e843b": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5752fd42": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5c62bf18": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0,
+          "Strobe": 0
+        },
+        "lk-644b29fc": {
+          "Amber 1": 0,
+          "Amber 2": 0,
+          "Amber 3": 0,
+          "Blue 1": 255,
+          "Blue 2": 255,
+          "Blue 3": 255,
+          "Cold white 1": 0,
+          "Cold white 2": 0,
+          "Cold white 3": 0,
+          "Green 1": 0,
+          "Green 2": 0,
+          "Green 3": 0,
+          "Red 1": 0,
+          "Red 2": 0,
+          "Red 3": 0,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 0
+        },
+        "lk-6c5e95de": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-9ce24b53": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-9e7ca4e9": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-c82ebdc2": {
+          "Amber 1": 0,
+          "Amber 2": 0,
+          "Amber 3": 0,
+          "Blue 1": 255,
+          "Blue 2": 255,
+          "Blue 3": 255,
+          "Cold white 1": 0,
+          "Cold white 2": 0,
+          "Cold white 3": 0,
+          "Green 1": 0,
+          "Green 2": 0,
+          "Green 3": 0,
+          "Red 1": 0,
+          "Red 2": 0,
+          "Red 3": 0,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 0
+        },
+        "lk-d4c07e02": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-dcffe315": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0,
+          "Strobe": 0
+        },
+        "lk-e0faa536": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-e4a18458": {
+          "Amber": 255,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        }
+      }
+    },
+    {
+      "id": "preset-07",
+      "name": "0%",
+      "color": "#e665b5",
+      "look": {
+        "lk-1314477f": {
+          "Dimmer": 0,
+          "Strobe": 32
+        },
+        "lk-2eb0b845": {
+          "Dimmer": 0,
+          "Strobe": 32
+        },
+        "lk-416849e8": {
+          "Dimmer": 0
+        },
+        "lk-4d67c681": {
+          "Dimmer": 0,
+          "Strobe": 32
+        },
+        "lk-551e843b": {
+          "Dimmer": 0,
+          "Strobe": 32
+        },
+        "lk-5752fd42": {
+          "Dimmer": 0,
+          "Strobe": 32
+        },
+        "lk-5c62bf18": {
+          "Dimmer": 0
+        },
+        "lk-644b29fc": {
+          "Virtual dimmer": 0
+        },
+        "lk-6c5e95de": {
+          "Dimmer": 0,
+          "Strobe": 32
+        },
+        "lk-9ce24b53": {
+          "Dimmer": 0
+        },
+        "lk-9e7ca4e9": {
+          "Dimmer": 0,
+          "Strobe": 32
+        },
+        "lk-c82ebdc2": {
+          "Virtual dimmer": 0
+        },
+        "lk-d4c07e02": {
+          "Dimmer": 0
+        },
+        "lk-dcffe315": {
+          "Dimmer": 0
+        },
+        "lk-e0faa536": {
+          "Dimmer": 0
+        },
+        "lk-e4a18458": {
+          "Dimmer": 0,
+          "Strobe": 32
+        }
+      }
+    },
+    {
+      "id": "preset-08",
+      "name": "Dark Blue",
+      "color": "#e665b5",
+      "look": {
+        "lk-1314477f": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 56,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-2eb0b845": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 56,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-4d67c681": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 56,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-551e843b": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 56,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5752fd42": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 56,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-644b29fc": {
+          "Amber 1": 0,
+          "Amber 2": 0,
+          "Amber 3": 0,
+          "Blue 1": 255,
+          "Blue 2": 255,
+          "Blue 3": 255,
+          "Cold white 1": 0,
+          "Cold white 2": 0,
+          "Cold white 3": 0,
+          "Green 1": 0,
+          "Green 2": 0,
+          "Green 3": 0,
+          "Red 1": 0,
+          "Red 2": 0,
+          "Red 3": 0,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 255
+        },
+        "lk-6c5e95de": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 56,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-9e7ca4e9": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 56,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-c82ebdc2": {
+          "Amber 1": 0,
+          "Amber 2": 0,
+          "Amber 3": 0,
+          "Blue 1": 255,
+          "Blue 2": 255,
+          "Blue 3": 255,
+          "Cold white 1": 0,
+          "Cold white 2": 0,
+          "Cold white 3": 0,
+          "Green 1": 0,
+          "Green 2": 0,
+          "Green 3": 0,
+          "Red 1": 0,
+          "Red 2": 0,
+          "Red 3": 0,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 255
+        },
+        "lk-e4a18458": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 56,
+          "Strobe": 32,
+          "UV": 0
+        }
+      }
+    },
+    {
+      "id": "preset-09",
+      "name": "Yellow",
+      "color": "#e665b5",
+      "look": {
+        "lk-416849e8": {
+          "Amber": 255,
+          "Blue": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 204
+        },
+        "lk-5c62bf18": {
+          "Amber": 255,
+          "Blue": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 204
+        },
+        "lk-644b29fc": {
+          "Amber 1": 255,
+          "Amber 2": 255,
+          "Amber 3": 255,
+          "Blue 1": 0,
+          "Blue 2": 0,
+          "Blue 3": 0,
+          "Cold white 1": 0,
+          "Cold white 2": 0,
+          "Cold white 3": 0,
+          "Green 1": 255,
+          "Green 2": 255,
+          "Green 3": 255,
+          "Red 1": 204,
+          "Red 2": 204,
+          "Red 3": 204,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 255
+        },
+        "lk-9ce24b53": {
+          "Amber": 255,
+          "Blue": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 204
+        },
+        "lk-c82ebdc2": {
+          "Amber 1": 255,
+          "Amber 2": 255,
+          "Amber 3": 255,
+          "Blue 1": 0,
+          "Blue 2": 0,
+          "Blue 3": 0,
+          "Cold white 1": 0,
+          "Cold white 2": 0,
+          "Cold white 3": 0,
+          "Green 1": 255,
+          "Green 2": 255,
+          "Green 3": 255,
+          "Red 1": 204,
+          "Red 2": 204,
+          "Red 3": 204,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 255
+        },
+        "lk-d4c07e02": {
+          "Amber": 255,
+          "Blue": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 204
+        },
+        "lk-dcffe315": {
+          "Amber": 255,
+          "Blue": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 204
+        },
+        "lk-e0faa536": {
+          "Amber": 255,
+          "Blue": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 204
+        }
+      }
+    },
+    {
+      "id": "preset-10",
+      "name": "House - 100%",
+      "color": "#e665b5",
+      "look": {
+        "lk-062669b0": {
+          "Dimmer": 250
+        },
+        "lk-0e9498ca": {
+          "Dimmer": 250
+        },
+        "lk-405025c6": {
+          "Dimmer": 250
+        },
+        "lk-8327a37c": {
+          "Dimmer": 250
+        },
+        "lk-a835340f": {
+          "Dimmer": 250
+        },
+        "lk-b2501bf5": {
+          "Dimmer": 250
+        },
+        "lk-beb88b96": {
+          "Dimmer": 250
+        },
+        "lk-c02ab933": {
+          "Dimmer": 250
+        },
+        "lk-cdaeb901": {
+          "Dimmer": 250
+        },
+        "lk-d2651aea": {
+          "Dimmer": 250
+        },
+        "lk-e1581cc7": {
+          "Dimmer": 250
+        },
+        "lk-e5d2240d": {
+          "Dimmer": 250
+        }
+      }
+    },
+    {
+      "id": "preset-11",
+      "name": "House - 45%",
+      "color": "#e665b5",
+      "look": {
+        "lk-062669b0": {
+          "Dimmer": 112
+        },
+        "lk-0e9498ca": {
+          "Dimmer": 112
+        },
+        "lk-405025c6": {
+          "Dimmer": 112
+        },
+        "lk-8327a37c": {
+          "Dimmer": 112
+        },
+        "lk-a835340f": {
+          "Dimmer": 112
+        },
+        "lk-b2501bf5": {
+          "Dimmer": 112
+        },
+        "lk-beb88b96": {
+          "Dimmer": 112
+        },
+        "lk-c02ab933": {
+          "Dimmer": 112
+        },
+        "lk-cdaeb901": {
+          "Dimmer": 112
+        },
+        "lk-d2651aea": {
+          "Dimmer": 112
+        },
+        "lk-e1581cc7": {
+          "Dimmer": 112
+        },
+        "lk-e5d2240d": {
+          "Dimmer": 112
+        }
+      }
+    },
+    {
+      "id": "preset-12",
+      "name": "House - 20%",
+      "color": "#e665b5",
+      "look": {
+        "lk-062669b0": {
+          "Dimmer": 11
+        },
+        "lk-0e9498ca": {
+          "Dimmer": 11
+        },
+        "lk-405025c6": {
+          "Dimmer": 11
+        },
+        "lk-8327a37c": {
+          "Dimmer": 11
+        },
+        "lk-a835340f": {
+          "Dimmer": 11
+        },
+        "lk-b2501bf5": {
+          "Dimmer": 11
+        },
+        "lk-beb88b96": {
+          "Dimmer": 11
+        },
+        "lk-c02ab933": {
+          "Dimmer": 11
+        },
+        "lk-cdaeb901": {
+          "Dimmer": 11
+        },
+        "lk-d2651aea": {
+          "Dimmer": 11
+        },
+        "lk-e1581cc7": {
+          "Dimmer": 11
+        },
+        "lk-e5d2240d": {
+          "Dimmer": 11
+        }
+      }
+    },
+    {
+      "id": "preset-13",
+      "name": "House - 0%",
+      "color": "#e665b5",
+      "look": {
+        "lk-062669b0": {
+          "Dimmer": 0
+        },
+        "lk-0e9498ca": {
+          "Dimmer": 0
+        },
+        "lk-405025c6": {
+          "Dimmer": 0
+        },
+        "lk-8327a37c": {
+          "Dimmer": 0
+        },
+        "lk-a835340f": {
+          "Dimmer": 0
+        },
+        "lk-b2501bf5": {
+          "Dimmer": 0
+        },
+        "lk-beb88b96": {
+          "Dimmer": 0
+        },
+        "lk-c02ab933": {
+          "Dimmer": 0
+        },
+        "lk-cdaeb901": {
+          "Dimmer": 0
+        },
+        "lk-d2651aea": {
+          "Dimmer": 0
+        },
+        "lk-e1581cc7": {
+          "Dimmer": 0
+        },
+        "lk-e5d2240d": {
+          "Dimmer": 0
+        }
+      }
+    },
+    {
+      "id": "preset-14",
+      "name": "Stage - 100%",
+      "color": "#e665b5",
+      "look": {
+        "lk-2c88ec0e": {
+          "Dimmer": 250
+        },
+        "lk-2f25828c": {
+          "Dimmer": 250
+        },
+        "lk-48601174": {
+          "Dimmer": 250
+        },
+        "lk-f5a722d2": {
+          "Dimmer": 250
+        }
+      }
+    },
+    {
+      "id": "preset-15",
+      "name": "Drama stage",
+      "color": "#e665b5",
+      "look": {
+        "lk-2c88ec0e": {
+          "Dimmer": 250
+        },
+        "lk-2f25828c": {
+          "Dimmer": 250
+        },
+        "lk-48601174": {
+          "Dimmer": 250
+        },
+        "lk-f5a722d2": {
+          "Dimmer": 250
+        }
+      }
+    },
+    {
+      "id": "preset-16",
+      "name": "Special music",
+      "color": "#e665b5",
+      "look": {
+        "lk-2c88ec0e": {
+          "Dimmer": 85
+        },
+        "lk-2f25828c": {
+          "Dimmer": 85
+        },
+        "lk-48601174": {
+          "Dimmer": 85
+        },
+        "lk-f5a722d2": {
+          "Dimmer": 85
+        }
+      }
+    },
+    {
+      "id": "preset-17",
+      "name": "Band",
+      "color": "#e665b5",
+      "look": {
+        "lk-062669b0": {
+          "Dimmer": 200
+        },
+        "lk-2c88ec0e": {
+          "Dimmer": 200
+        },
+        "lk-2f25828c": {
+          "Dimmer": 200
+        },
+        "lk-48601174": {
+          "Dimmer": 200
+        },
+        "lk-6c5e95de": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-f5a722d2": {
+          "Dimmer": 200
+        }
+      }
+    },
+    {
+      "id": "preset-18",
+      "name": "Pre-service",
+      "color": "#e665b5",
+      "look": {
+        "lk-062669b0": {
+          "Dimmer": 200
+        },
+        "lk-2c88ec0e": {
+          "Dimmer": 0
+        },
+        "lk-2f25828c": {
+          "Dimmer": 0
+        },
+        "lk-48601174": {
+          "Dimmer": 0
+        },
+        "lk-a835340f": {
+          "Dimmer": 0
+        },
+        "lk-e1581cc7": {
+          "Dimmer": 0
+        },
+        "lk-f5a722d2": {
+          "Dimmer": 0
+        }
+      }
+    },
+    {
+      "id": "preset-19",
+      "name": "Stage - 0%",
+      "color": "#e665b5",
+      "look": {
+        "lk-2c88ec0e": {
+          "Dimmer": 0
+        },
+        "lk-2f25828c": {
+          "Dimmer": 0
+        },
+        "lk-48601174": {
+          "Dimmer": 0
+        },
+        "lk-f5a722d2": {
+          "Dimmer": 0
+        }
+      }
+    },
+    {
+      "id": "preset-20",
+      "name": "Front",
+      "color": "#e665b5",
+      "look": {
+        "lk-1314477f": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-2eb0b845": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-4d67c681": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-551e843b": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5752fd42": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-6c5e95de": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-9e7ca4e9": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-e4a18458": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        }
+      }
+    },
+    {
+      "id": "preset-21",
+      "name": "Front, choir",
+      "color": "#e665b5",
+      "look": {
+        "lk-1314477f": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-2eb0b845": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-4d67c681": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-551e843b": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5752fd42": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-6c5e95de": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-9e7ca4e9": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-e4a18458": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        }
+      }
+    },
+    {
+      "id": "preset-22",
+      "name": "Front, choir 2",
+      "color": "#e665b5",
+      "look": {
+        "lk-1314477f": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 51,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-2eb0b845": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 51,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-4d67c681": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 51,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-551e843b": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 51,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5752fd42": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 51,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-6c5e95de": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-9e7ca4e9": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 51,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-e4a18458": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 51,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        }
+      }
+    },
+    {
+      "id": "preset-23",
+      "name": "Front, solo",
+      "color": "#e665b5",
+      "look": {
+        "lk-1314477f": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-2eb0b845": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-4d67c681": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-551e843b": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5752fd42": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-6c5e95de": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-9e7ca4e9": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-e4a18458": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 0,
+          "Green": 255,
+          "Red": 251,
+          "Strobe": 32,
+          "UV": 0
+        }
+      }
+    },
+    {
+      "id": "preset-24",
+      "name": "Back",
+      "color": "#e665b5",
+      "look": {
+        "lk-416849e8": {
+          "Amber": 0,
+          "Blue": 236,
+          "Dimmer": 255,
+          "Green": 247,
+          "Red": 248
+        },
+        "lk-5c62bf18": {
+          "Amber": 0,
+          "Blue": 236,
+          "Dimmer": 255,
+          "Green": 247,
+          "Red": 248
+        },
+        "lk-9ce24b53": {
+          "Amber": 0,
+          "Blue": 236,
+          "Dimmer": 255,
+          "Green": 247,
+          "Red": 248
+        },
+        "lk-d4c07e02": {
+          "Amber": 0,
+          "Blue": 236,
+          "Dimmer": 255,
+          "Green": 247,
+          "Red": 248
+        },
+        "lk-dcffe315": {
+          "Amber": 0,
+          "Blue": 236,
+          "Dimmer": 255,
+          "Green": 247,
+          "Red": 248
+        },
+        "lk-e0faa536": {
+          "Amber": 0,
+          "Blue": 236,
+          "Dimmer": 255,
+          "Green": 247,
+          "Red": 248
+        }
+      }
+    },
+    {
+      "id": "preset-25",
+      "name": "Back 2",
+      "color": "#e665b5",
+      "look": {
+        "lk-416849e8": {
+          "Amber": 0,
+          "Blue": 236,
+          "Dimmer": 51,
+          "Green": 247,
+          "Red": 248
+        },
+        "lk-5c62bf18": {
+          "Amber": 0,
+          "Blue": 236,
+          "Dimmer": 51,
+          "Green": 247,
+          "Red": 248
+        },
+        "lk-9ce24b53": {
+          "Amber": 0,
+          "Blue": 236,
+          "Dimmer": 51,
+          "Green": 247,
+          "Red": 248
+        },
+        "lk-d4c07e02": {
+          "Amber": 0,
+          "Blue": 236,
+          "Dimmer": 51,
+          "Green": 247,
+          "Red": 248
+        },
+        "lk-dcffe315": {
+          "Amber": 0,
+          "Blue": 236,
+          "Dimmer": 51,
+          "Green": 247,
+          "Red": 248
+        },
+        "lk-e0faa536": {
+          "Amber": 0,
+          "Blue": 236,
+          "Dimmer": 51,
+          "Green": 247,
+          "Red": 248
+        }
+      }
+    },
+    {
+      "id": "preset-26",
+      "name": "Kids' moment",
+      "color": "#e665b5",
+      "look": {
+        "lk-2f25828c": {
+          "Dimmer": 250
+        },
+        "lk-48601174": {
+          "Dimmer": 25
+        },
+        "lk-a835340f": {
+          "Dimmer": 0
+        },
+        "lk-e1581cc7": {
+          "Dimmer": 0
+        }
+      }
+    },
+    {
+      "id": "preset-27",
+      "name": "Communion",
+      "color": "#e665b5",
+      "look": {
+        "lk-1314477f": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-2eb0b845": {
+          "Dimmer": 0,
+          "Strobe": 32
+        },
+        "lk-416849e8": {
+          "Dimmer": 0
+        },
+        "lk-48601174": {
+          "Dimmer": 0
+        },
+        "lk-4d67c681": {
+          "Amber": 0,
+          "Blue": 145,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 217,
+          "Red": 253,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-551e843b": {
+          "Amber": 0,
+          "Blue": 145,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 217,
+          "Red": 253,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5752fd42": {
+          "Amber": 0,
+          "Blue": 145,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 217,
+          "Red": 253,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5c62bf18": {
+          "Dimmer": 0
+        },
+        "lk-644b29fc": {
+          "Virtual dimmer": 0
+        },
+        "lk-6c5e95de": {
+          "Dimmer": 0,
+          "Strobe": 32
+        },
+        "lk-9ce24b53": {
+          "Dimmer": 0
+        },
+        "lk-9e7ca4e9": {
+          "Amber": 0,
+          "Blue": 145,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 217,
+          "Red": 253,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-c82ebdc2": {
+          "Virtual dimmer": 0
+        },
+        "lk-d4c07e02": {
+          "Dimmer": 0
+        },
+        "lk-dcffe315": {
+          "Dimmer": 0
+        },
+        "lk-e0faa536": {
+          "Dimmer": 0
+        },
+        "lk-e4a18458": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        }
+      }
+    },
+    {
+      "id": "preset-28",
+      "name": "Lectern spot",
+      "color": "#e665b5",
+      "look": {
+        "lk-1314477f": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-2eb0b845": {
+          "Dimmer": 0,
+          "Strobe": 32
+        },
+        "lk-416849e8": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255
+        },
+        "lk-4d67c681": {
+          "Amber": 0,
+          "Blue": 145,
+          "Cold white": 0,
+          "Dimmer": 0,
+          "Green": 217,
+          "Red": 253,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-551e843b": {
+          "Amber": 0,
+          "Blue": 145,
+          "Cold white": 0,
+          "Dimmer": 0,
+          "Green": 217,
+          "Red": 253,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5752fd42": {
+          "Amber": 0,
+          "Blue": 145,
+          "Cold white": 0,
+          "Dimmer": 0,
+          "Green": 217,
+          "Red": 253,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-5c62bf18": {
+          "Dimmer": 0
+        },
+        "lk-644b29fc": {
+          "Virtual dimmer": 0
+        },
+        "lk-6c5e95de": {
+          "Dimmer": 0,
+          "Strobe": 32
+        },
+        "lk-9ce24b53": {
+          "Dimmer": 0
+        },
+        "lk-9e7ca4e9": {
+          "Amber": 0,
+          "Blue": 145,
+          "Cold white": 0,
+          "Dimmer": 0,
+          "Green": 217,
+          "Red": 253,
+          "Strobe": 32,
+          "UV": 0
+        },
+        "lk-c82ebdc2": {
+          "Virtual dimmer": 0
+        },
+        "lk-d4c07e02": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255
+        },
+        "lk-dcffe315": {
+          "Dimmer": 0
+        },
+        "lk-e0faa536": {
+          "Dimmer": 0
+        },
+        "lk-e4a18458": {
+          "Amber": 0,
+          "Blue": 255,
+          "Cold white": 0,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 0
+        }
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-stage-dark",
+      "name": "Stage dark",
+      "color": "#555a60",
+      "fade": 0.5,
+      "fadeOut": 0.5,
+      "solo": true,
+      "presets": [
+        "preset-07"
+      ],
+      "look": {}
+    },
+    {
+      "id": "scene-pre-service",
+      "name": "Pre-service",
+      "color": "#ffb84d",
+      "fade": 2.0,
+      "fadeOut": 6.0,
+      "solo": true,
+      "presets": [
+        "preset-18",
+        "preset-20"
+      ],
+      "look": {}
+    },
+    {
+      "id": "scene-transition",
+      "name": "Transition",
+      "color": "#a97bff",
+      "fade": 2.0,
+      "fadeOut": 2.0,
+      "solo": true,
+      "presets": [
+        "preset-06",
+        "preset-12"
+      ],
+      "look": {}
+    },
+    {
+      "id": "scene-drama",
+      "name": "Drama",
+      "color": "#3fc1d9",
+      "fade": 3.0,
+      "fadeOut": 1.0,
+      "solo": true,
+      "presets": [
+        "preset-15",
+        "preset-20",
+        "preset-24"
+      ],
+      "look": {}
+    },
+    {
+      "id": "scene-scripture",
+      "name": "Scripture",
+      "color": "#f2e6c9",
+      "fade": 2.0,
+      "fadeOut": 3.0,
+      "solo": true,
+      "presets": [
+        "preset-28"
+      ],
+      "look": {}
+    },
+    {
+      "id": "scene-worship",
+      "name": "Worship",
+      "color": "#5b8cff",
+      "fade": 0.5,
+      "fadeOut": 0.5,
+      "solo": true,
+      "presets": [
+        "preset-01",
+        "preset-02",
+        "preset-03",
+        "preset-14",
+        "preset-13"
+      ],
+      "look": {
+        "lk-1314477f": {
+          "Amber": 0,
+          "Blue": 0,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 255
+        },
+        "lk-2eb0b845": {
+          "Amber": 0,
+          "Blue": 0,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 255
+        },
+        "lk-416849e8": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-4d67c681": {
+          "Amber": 0,
+          "Blue": 0,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 255
+        },
+        "lk-551e843b": {
+          "Amber": 0,
+          "Blue": 0,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 255
+        },
+        "lk-5752fd42": {
+          "Amber": 0,
+          "Blue": 0,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 255
+        },
+        "lk-644b29fc": {
+          "Amber 1": 0,
+          "Amber 2": 0,
+          "Amber 3": 0,
+          "Blue 1": 255,
+          "Blue 2": 255,
+          "Blue 3": 255,
+          "Cold white 1": 0,
+          "Cold white 2": 0,
+          "Cold white 3": 0,
+          "Green 1": 0,
+          "Green 2": 0,
+          "Green 3": 0,
+          "Red 1": 0,
+          "Red 2": 0,
+          "Red 3": 0,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 255
+        },
+        "lk-6c5e95de": {
+          "Amber": 0,
+          "Blue": 0,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 255
+        },
+        "lk-9ce24b53": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-9e7ca4e9": {
+          "Amber": 0,
+          "Blue": 0,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 255
+        },
+        "lk-c82ebdc2": {
+          "Amber 1": 0,
+          "Amber 2": 0,
+          "Amber 3": 0,
+          "Blue 1": 255,
+          "Blue 2": 255,
+          "Blue 3": 255,
+          "Cold white 1": 0,
+          "Cold white 2": 0,
+          "Cold white 3": 0,
+          "Green 1": 0,
+          "Green 2": 0,
+          "Green 3": 0,
+          "Red 1": 0,
+          "Red 2": 0,
+          "Red 3": 0,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 255
+        },
+        "lk-d4c07e02": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-e0faa536": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-e4a18458": {
+          "Amber": 0,
+          "Blue": 0,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 255
+        }
+      }
+    },
+    {
+      "id": "scene-walk-out",
+      "name": "Walk-out",
+      "color": "#7a6cff",
+      "fade": 0.5,
+      "fadeOut": 0.5,
+      "solo": true,
+      "presets": [
+        "preset-08",
+        "preset-10",
+        "preset-14"
+      ],
+      "look": {}
+    },
+    {
+      "id": "scene-house-up",
+      "name": "House up",
+      "color": "#ffb84d",
+      "fade": 4.0,
+      "fadeOut": 0.0,
+      "solo": true,
+      "presets": [
+        "preset-10",
+        "preset-14"
+      ],
+      "look": {}
+    },
+    {
+      "id": "scene-full-stage",
+      "name": "Full stage",
+      "color": "#f2e6c9",
+      "fade": 2.0,
+      "fadeOut": 1.0,
+      "solo": true,
+      "presets": [
+        "preset-11",
+        "preset-21",
+        "preset-15",
+        "preset-24"
+      ],
+      "look": {}
+    },
+    {
+      "id": "scene-choir",
+      "name": "Choir",
+      "color": "#4ccb8a",
+      "fade": 1.0,
+      "fadeOut": 0.0,
+      "solo": true,
+      "presets": [
+        "preset-15",
+        "preset-22",
+        "preset-25",
+        "preset-16"
+      ],
+      "look": {}
+    },
+    {
+      "id": "scene-kids-moment",
+      "name": "Kids' moment",
+      "color": "#ff9f43",
+      "fade": 1.0,
+      "fadeOut": 3.0,
+      "solo": true,
+      "presets": [
+        "preset-05",
+        "preset-26"
+      ],
+      "look": {}
+    },
+    {
+      "id": "scene-walk-in",
+      "name": "Walk-in",
+      "color": "#7a6cff",
+      "fade": 0.0,
+      "fadeOut": 0.0,
+      "solo": true,
+      "presets": [
+        "preset-08",
+        "preset-10",
+        "preset-19"
+      ],
+      "look": {}
+    },
+    {
+      "id": "scene-worship-reflective",
+      "name": "Worship, reflective",
+      "color": "#5b8cff",
+      "fade": 0.5,
+      "fadeOut": 0.5,
+      "solo": true,
+      "presets": [
+        "preset-01",
+        "preset-02",
+        "preset-03",
+        "preset-11",
+        "preset-14"
+      ],
+      "look": {
+        "lk-1314477f": {
+          "Amber": 0,
+          "Blue": 0,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 255
+        },
+        "lk-2eb0b845": {
+          "Amber": 0,
+          "Blue": 0,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 255
+        },
+        "lk-416849e8": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-4d67c681": {
+          "Amber": 0,
+          "Blue": 0,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 255
+        },
+        "lk-551e843b": {
+          "Amber": 0,
+          "Blue": 0,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 255
+        },
+        "lk-5752fd42": {
+          "Amber": 0,
+          "Blue": 0,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 255
+        },
+        "lk-644b29fc": {
+          "Amber 1": 0,
+          "Amber 2": 0,
+          "Amber 3": 0,
+          "Blue 1": 255,
+          "Blue 2": 255,
+          "Blue 3": 255,
+          "Cold white 1": 0,
+          "Cold white 2": 0,
+          "Cold white 3": 0,
+          "Green 1": 0,
+          "Green 2": 0,
+          "Green 3": 0,
+          "Red 1": 0,
+          "Red 2": 0,
+          "Red 3": 0,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 255
+        },
+        "lk-6c5e95de": {
+          "Amber": 0,
+          "Blue": 0,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 255
+        },
+        "lk-9ce24b53": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-9e7ca4e9": {
+          "Amber": 0,
+          "Blue": 0,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 255
+        },
+        "lk-c82ebdc2": {
+          "Amber 1": 0,
+          "Amber 2": 0,
+          "Amber 3": 0,
+          "Blue 1": 255,
+          "Blue 2": 255,
+          "Blue 3": 255,
+          "Cold white 1": 0,
+          "Cold white 2": 0,
+          "Cold white 3": 0,
+          "Green 1": 0,
+          "Green 2": 0,
+          "Green 3": 0,
+          "Red 1": 0,
+          "Red 2": 0,
+          "Red 3": 0,
+          "UV 1": 0,
+          "UV 2": 0,
+          "UV 3": 0,
+          "Virtual dimmer": 255
+        },
+        "lk-d4c07e02": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-e0faa536": {
+          "Amber": 0,
+          "Blue": 255,
+          "Dimmer": 255,
+          "Green": 0,
+          "Red": 0
+        },
+        "lk-e4a18458": {
+          "Amber": 0,
+          "Blue": 0,
+          "Cold white": 255,
+          "Dimmer": 255,
+          "Green": 255,
+          "Red": 255,
+          "Strobe": 32,
+          "UV": 255
+        }
+      }
+    },
+    {
+      "id": "scene-announcements",
+      "name": "Announcements",
+      "color": "#3fc1d9",
+      "fade": 2.0,
+      "fadeOut": 6.0,
+      "solo": true,
+      "presets": [
+        "preset-15",
+        "preset-20",
+        "preset-24",
+        "preset-17"
+      ],
+      "look": {}
+    },
+    {
+      "id": "scene-special-music",
+      "name": "Special music",
+      "color": "#ff6fb1",
+      "fade": 0.0,
+      "fadeOut": 1.0,
+      "solo": true,
+      "presets": [
+        "preset-04",
+        "preset-23"
+      ],
+      "look": {}
+    },
+    {
+      "id": "scene-communion",
+      "name": "Communion",
+      "color": "#e0b060",
+      "fade": 4.0,
+      "fadeOut": 4.0,
+      "solo": true,
+      "presets": [
+        "preset-27"
+      ],
+      "look": {},
+      "effects": [
+        "fx-candles"
+      ]
+    },
+    {
+      "id": "scene-sermon",
+      "name": "Sermon",
+      "color": "#3fc1d9",
+      "fade": 0.5,
+      "fadeOut": 0.5,
+      "solo": true,
+      "presets": [
+        "preset-09",
+        "preset-03",
+        "preset-10",
+        "preset-14"
+      ],
+      "look": {}
+    },
+    {
+      "id": "scene-video",
+      "name": "Video",
+      "color": "#a97bff",
+      "fade": 0.5,
+      "fadeOut": 0.5,
+      "solo": true,
+      "presets": [
+        "preset-06",
+        "preset-11"
+      ],
+      "look": {}
+    },
+    {
+      "id": "scene-celebration",
+      "name": "Celebration",
+      "color": "#ff6fb1",
+      "fade": 1.0,
+      "fadeOut": 1.0,
+      "solo": false,
+      "presets": [],
+      "effects": [
+        "fx-celebrate"
+      ],
+      "look": {}
+    }
+  ],
+  "cues": [
+    {
+      "id": "cue-01",
+      "name": "Doors open",
+      "scene": "scene-walk-in",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "cue-02",
+      "name": "Countdown",
+      "scene": "scene-video",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "cue-03",
+      "name": "Opening song",
+      "scene": "scene-worship",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "cue-04",
+      "name": "Second song",
+      "scene": "scene-worship",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "cue-05",
+      "name": "Quiet song",
+      "scene": "scene-worship-reflective",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "cue-06",
+      "name": "Welcome and prayer",
+      "scene": "scene-announcements",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "cue-07",
+      "name": "Kids' moment",
+      "scene": "scene-kids-moment",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "cue-08",
+      "name": "Kids go to class",
+      "scene": "scene-transition",
+      "fade": null,
+      "follow": 8.0
+    },
+    {
+      "id": "cue-09",
+      "name": "Announcements",
+      "scene": "scene-announcements",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "cue-10",
+      "name": "Offering",
+      "scene": "scene-special-music",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "cue-11",
+      "name": "Scripture reading",
+      "scene": "scene-scripture",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "cue-12",
+      "name": "Sermon",
+      "scene": "scene-sermon",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "cue-13",
+      "name": "Response song",
+      "scene": "scene-worship-reflective",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "cue-14",
+      "name": "Communion",
+      "scene": "scene-communion",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "cue-15",
+      "name": "Choir anthem",
+      "scene": "scene-choir",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "cue-16",
+      "name": "Closing song",
+      "scene": "scene-full-stage",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "cue-17",
+      "name": "Walk-out",
+      "scene": "scene-walk-out",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "cue-18",
+      "name": "Lights up",
+      "scene": "scene-house-up",
+      "fade": null,
+      "follow": null
+    }
+  ],
+  "macros": [
+    {
+      "id": "macro-start",
+      "name": "Start the service",
+      "color": "#ffb84d",
+      "repeat": false,
+      "steps": [
+        {
+          "wait": 0.0,
+          "action": {
+            "do": "setMaster",
+            "level": 1.0,
+            "fade": 0.0
+          }
+        },
+        {
+          "wait": 0.0,
+          "action": {
+            "do": "blackout",
+            "on": false
+          }
+        },
+        {
+          "wait": 0.0,
+          "action": {
+            "do": "goToCue",
+            "cue": "cue-01"
+          }
+        }
+      ]
+    },
+    {
+      "id": "macro-end",
+      "name": "End of service",
+      "color": "#5b8cff",
+      "repeat": false,
+      "steps": [
+        {
+          "wait": 0.0,
+          "action": {
+            "do": "goToCue",
+            "cue": "cue-17"
+          }
+        },
+        {
+          "wait": 6.0,
+          "action": {
+            "do": "fireScene",
+            "scene": "scene-house-up",
+            "fade": null
+          }
+        }
+      ]
+    }
+  ],
+  "stage": [
+    {
+      "id": "obj-stage",
+      "label": "Stage",
+      "x": 0.13,
+      "y": 0.03,
+      "width": 0.74,
+      "height": 0.42
+    },
+    {
+      "id": "obj-band",
+      "label": "Band",
+      "x": 0.17,
+      "y": 0.06,
+      "width": 0.2,
+      "height": 0.1
+    },
+    {
+      "id": "obj-choir",
+      "label": "Choir risers",
+      "x": 0.63,
+      "y": 0.06,
+      "width": 0.2,
+      "height": 0.1
+    },
+    {
+      "id": "obj-pulpit",
+      "label": "Pulpit",
+      "x": 0.595,
+      "y": 0.425,
+      "width": 0.05,
+      "height": 0.04
+    },
+    {
+      "id": "obj-seat-l",
+      "label": "Seating",
+      "x": 0.26,
+      "y": 0.53,
+      "width": 0.22,
+      "height": 0.37
+    },
+    {
+      "id": "obj-seat-r",
+      "label": "Seating",
+      "x": 0.52,
+      "y": 0.53,
+      "width": 0.22,
+      "height": 0.37
+    },
+    {
+      "id": "obj-booth",
+      "label": "Sound booth",
+      "x": 0.44,
+      "y": 0.925,
+      "width": 0.12,
+      "height": 0.06
+    },
+    {
+      "id": "obj-hall",
+      "label": "Fellowship hall",
+      "x": 0.8,
+      "y": 0.53,
+      "width": 0.18,
+      "height": 0.37
+    }
+  ],
+  "osc": {
+    "enabled": true,
+    "port": 7700,
+    "network": false,
+    "mappings": []
+  },
+  "midi": {
+    "enabled": true,
+    "mappings": [
+      {
+        "note": 0,
+        "channel": null,
+        "action": {
+          "do": "fireScene",
+          "scene": "scene-walk-in",
+          "fade": null
+        }
+      },
+      {
+        "note": 1,
+        "channel": null,
+        "action": {
+          "do": "fireScene",
+          "scene": "scene-video",
+          "fade": null
+        }
+      },
+      {
+        "note": 3,
+        "channel": null,
+        "action": {
+          "do": "fireScene",
+          "scene": "scene-worship",
+          "fade": null
+        }
+      },
+      {
+        "note": 5,
+        "channel": null,
+        "action": {
+          "do": "fireScene",
+          "scene": "scene-worship-reflective",
+          "fade": null
+        }
+      },
+      {
+        "note": 6,
+        "channel": null,
+        "action": {
+          "do": "fireScene",
+          "scene": "scene-sermon",
+          "fade": null
+        }
+      },
+      {
+        "note": 7,
+        "channel": null,
+        "action": {
+          "do": "fireScene",
+          "scene": "scene-walk-out",
+          "fade": null
+        }
+      }
+    ]
+  },
+  "web": {
+    "enabled": false,
+    "port": 7701,
+    "pin": ""
+  },
+  "effects": [
+    {
+      "id": "fx-candles",
+      "name": "Candlelight",
+      "color": "#ffb84d",
+      "kind": "flicker",
+      "target": {
+        "group": "grp-front"
+      },
+      "speed": 1.5,
+      "spread": 0.7,
+      "depth": 0.35
+    },
+    {
+      "id": "fx-celebrate",
+      "name": "Celebration",
+      "color": "#ff6fb1",
+      "kind": "rainbow",
+      "target": {
+        "group": "grp-washes"
+      },
+      "speed": 8.0,
+      "spread": 0.8,
+      "depth": 1.0
+    }
+  ],
+  "panel": {
+    "enabled": true,
+    "scenes": [
+      "scene-house-up",
+      "scene-stage-dark",
+      "scene-pre-service"
+    ],
+    "booth": [
+      "scene-walk-in",
+      "scene-pre-service",
+      "scene-worship",
+      "scene-worship-reflective",
+      "scene-announcements",
+      "scene-sermon",
+      "scene-communion",
+      "scene-video",
+      "scene-choir",
+      "scene-full-stage",
+      "scene-house-up",
+      "scene-stage-dark"
+    ],
+    "brightness": 25,
+    "upsideDown": false
+  }
+}

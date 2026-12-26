@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="%sveltekit.assets%/favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HouseLights</title>
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div style="display: contents">%sveltekit.body%</div>
+    <script>
+      // The web view of a macOS older than 13.3 cannot draw this window: say so, rather than stay blank. In the oldest
+      // JavaScript, and before HouseLights' own languages are there.
+      if (!(window.CSS && CSS.supports("color", "color-mix(in srgb, red, blue)") && CanvasRenderingContext2D.prototype.roundRect)) {
+        var note = document.createElement("p");
+        note.setAttribute("style", "position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;margin:0;padding:30vh 15vw;background:#16181b;color:#eceef0;font:19px/1.5 -apple-system,sans-serif;text-align:center");
+        note.textContent = /^es/.test(navigator.language)
+          ? "Esta Mac tiene un macOS demasiado antiguo para mostrar la ventana de HouseLights. Necesita macOS 13.3 o posterior: abre el menú Apple, luego Preferencias del Sistema (o Ajustes del Sistema) y Actualización de software."
+          : "This Mac's macOS is too old to show the HouseLights window. It needs macOS 13.3 or later: open the Apple menu, then System Preferences (or System Settings) and Software Update.";
+        document.body.appendChild(note);
+      }
+    </script>
+  </body>
+</html>

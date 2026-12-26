@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111317">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HouseLights">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<title>HouseLights remote</title>
+<style>
+  :root { color-scheme: dark; --bg: #111317; --panel: #191c21; --raised: #23262c; --line: #3b414b; --text: #f4f3ef; --muted: #b2bac4; --accent: #ffb84d; --bad: #e5484d; --good: #4ccb8a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); user-select: none; -webkit-user-select: none; }
+  button { font: inherit; color: inherit; background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; touch-action: manipulation; cursor: pointer; }
+  button:active { filter: brightness(1.15); }
+  button:disabled { cursor: default; }
+  .hidden { display: none !important; }
+
+  /* PIN */
+  #lock { min-height: 100vh; min-height: 100dvh; display: grid; justify-items: center; align-content: center; gap: 16px; padding: 24px; text-align: center; background: radial-gradient(ellipse at 50% 33%, #244068 0, #171f2d 26%, var(--bg) 70%); }
+  #lock .logo { width: 88px; height: 88px; border-radius: 20px; filter: drop-shadow(0 0 22px #ffb84d55); }
+  #lock h1 { margin: 0; font-size: clamp(28px, 6vw, 36px); letter-spacing: -.035em; }
+  #lock p { margin: 0; color: var(--muted); }
+  #pin, #open { width: min(100%, 340px); }
+  #pin { font: 600 32px/1 ui-monospace, Menlo, monospace; letter-spacing: 8px; text-align: center; padding: 17px 12px; background: #0d0e10; color: var(--text); border: 2px solid var(--line); border-radius: 16px; user-select: text; -webkit-user-select: text; }
+  #pin:focus-visible, button:focus-visible, input[type=range]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  #open { min-height: 58px; background: var(--accent); border-color: var(--accent); color: #1b1405; font-weight: 750; }
+  #lockError { color: #ff9296; min-height: 1.3em; font-weight: 600; }
+
+  /* Remote */
+  #remote { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; background: radial-gradient(ellipse 90% 210px at 50% 0, #1c304b, transparent), var(--bg); }
+  header { display: flex; align-items: center; gap: 10px; padding: 14px clamp(16px, 4vw, 32px); border-bottom: 1px solid #ffffff16; background: #191c21e8; position: sticky; top: 0; z-index: 2; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+  .identity { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .eyebrow { color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header b { font-size: clamp(17px, 3vw, 22px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -.025em; }
+  #link { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  #link i { width: 9px; height: 9px; border-radius: 50%; background: var(--good); box-shadow: 0 0 10px #4ccb8a77; }
+  #link.lost i { background: var(--bad); }
+  #link.waiting i { background: var(--accent); }
+  #forget { min-height: 44px; padding: 8px 12px; font-size: 13px; }
+  .bar { order: 3; position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px 12px; padding: 12px clamp(16px, 4vw, 32px) calc(12px + env(safe-area-inset-bottom)); background: #191c21; border-top: 1px solid var(--line); box-shadow: 0 -12px 28px #0008; }
+  .master { flex: 1; min-width: 0; display: grid; align-content: center; gap: 2px; }
+  .master span { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--muted); }
+  .bar b { color: var(--accent); font-size: 18px; font-variant-numeric: tabular-nums; }
+  .house { flex: 1 0 100%; display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; white-space: nowrap; }
+  .house input { flex: 1; min-width: 0; }
+  .house b { min-width: 2.7em; text-align: right; }
+  input[type=range] { width: 100%; height: 44px; margin: 0; accent-color: var(--accent); touch-action: none; }
+  #tap { min-height: 64px; padding: 10px 14px; font-weight: 700; white-space: nowrap; }
+  #tap small { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 500; }
+  #blackout { width: clamp(112px, 27vw, 154px); min-height: 64px; font-weight: 750; padding: 10px; border-color: #a5484b; color: #ffb5b8; line-height: 1.2; }
+  #blackout.confirm { background: #862b30; border-color: #ff777b; color: #fff; }
+  #blackout.on { background: var(--bad); border-color: #ff777b; color: #fff; box-shadow: 0 0 18px #e5484d66; }
+  /* What changes the lights by itself. One line each, whatever it says, so the scenes below never move. */
+  #byItself { padding: 12px clamp(16px, 4vw, 32px) 0; font-size: 14px; color: var(--muted); }
+  #byItself p { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; white-space: nowrap; }
+  #byItself p + p, #proPresenter { min-height: 30px; }
+  #clockText, #proPresenter { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #proPresenter { display: block !important; line-height: 30px; }
+  #proPresenter.hidden { display: none !important; }
+  #proPresenter.lost { color: #ff9296; }
+  #clockText b { color: var(--text); }
+  #clockText.skipped b { text-decoration: line-through; color: var(--muted); }
+  #skip { flex: none; min-height: 40px; padding: 6px 14px; font-size: 14px; }
+  #hand { width: 100%; min-height: 44px; padding: 6px 14px; margin-top: 6px; font-size: 14px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #hand.on { background: #6b4a12; border-color: #f2b34a; color: #fff; }
+  #byItself.held #clockText, #byItself.held #proPresenter { text-decoration: line-through; }
+  /* The cue list, when HouseLights lets phones run it. Two lines for the note whatever it says: the scenes must not move. */
+  #cues { display: grid; grid-template-columns: minmax(88px, 1fr) 3fr; gap: 10px; padding: 16px clamp(16px, 4vw, 32px) 0; max-width: 1300px; width: 100%; margin-inline: auto; }
+  #cueNow { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #cueNow b { color: var(--text); }
+  #cueBack, #go { min-height: 76px; border-radius: 16px; font-weight: 750; }
+  #go { background: var(--accent); border-color: var(--accent); color: #1b1405; font-size: clamp(18px, 5vw, 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #cueBack:disabled, #go:disabled { opacity: .4; }
+  #cueNote { grid-column: 1 / -1; margin: 0; min-height: 2.7em; font-size: 14px; line-height: 1.35; color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .sectionHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 22px clamp(16px, 4vw, 32px) 0; }
+  .sectionHead h2 { margin: 0; font-size: 19px; letter-spacing: -.02em; }
+  /* Always there, so the scenes never move when there is something to go back to. */
+  #before { flex: none; max-width: 50%; margin-inline-end: auto; padding: 8px 12px; min-height: 44px; align-self: center; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #before:disabled { opacity: .4; }
+  .sectionHead span { color: var(--muted); font-size: 12px; text-align: right; }
+  #grid { flex: 1; display: grid; align-content: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px clamp(16px, 4vw, 32px) 32px; }
+  .scene { position: relative; display: flex; }
+  .scene .fire { flex: 1; min-width: 0; min-height: 112px; text-align: left; border: 1px solid var(--line); border-left: 6px solid var(--color); border-radius: 16px; font-size: clamp(16px, 3vw, 20px); font-weight: 750; overflow-wrap: anywhere; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 8px; padding: 17px 12px; background: linear-gradient(135deg, #292d34, #1d2026); box-shadow: inset 0 1px #ffffff0d, 0 4px 14px #0004; }
+  .scene.active .fire { background: var(--color); border-color: var(--color); color: var(--ink); box-shadow: 0 0 0 2px var(--color), 0 0 25px color-mix(in srgb, var(--color) 45%, transparent); }
+  /* A button keeps its size as it lights up: the ones below must not move while a thumb reaches for one. So "On" keeps
+     its place, and Off sits at the bottom right, beside it and over the end of the strip. */
+  .scene .status { visibility: hidden; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+  .scene.active .status { visibility: visible; }
+  #grid .scene.active .strip { margin-right: calc(var(--off-width, 52px) + 4px); }
+  #grid .scene.active .status { max-width: calc(100% - var(--off-width, 52px) - 4px); }
+  .strip { display: flex; gap: 1px; align-self: stretch; height: 6px; border-radius: 3px; overflow: hidden; background: #0007; }
+  .strip i { flex-basis: 0; min-width: 4px; }
+  .scene .off { position: absolute; right: 8px; bottom: 8px; min-width: 52px; min-height: 44px; padding: 7px 10px; font-size: 13px; font-weight: 700; background: #111e; color: #fff; border-color: #fff8; }
+  /* The PIN for messages only: nothing about the lights is here, or sent to this phone. */
+  #remote.only .bar, #remote.only > .sectionHead, #remote.only #grid { display: none; }
+  /* Check the lights, started on the Mac: the light that is on now. First on the page, for somebody walking the room. */
+  #check { overflow: hidden; margin: 16px clamp(16px, 4vw, 32px) 0; padding: 14px; border: 1px solid var(--accent); border-radius: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #check > p { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 14px; }
+  /* Each on one line, there or not, and the buttons keep their place at the end: a second tap must not land on a scene. */
+  #check > p { min-height: 1.4em; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #check > #checkName { font-size: 22px; font-weight: 750; color: var(--text); }
+  #check.done { align-content: start; }
+  #check.done > p { white-space: normal; overflow: visible; }
+  #check.done button { visibility: hidden; }
+  #check button { min-height: 76px; border-radius: 16px; font-weight: 750; }
+  #checkWorks { background: var(--good); border-color: var(--good); color: #0b1a10; }
+  #checkBroken { border-color: #ffb84d; }
+  #check #checkBack { grid-column: 1 / -1; min-height: 48px; font-weight: 400; }
+  #check button:disabled { opacity: .4; }
+  /* What the light is, from whoever stands under it. */
+  #describe { grid-column: 1 / -1; display: flex; gap: 10px; align-items: stretch; }
+  #check.done #describe { visibility: hidden; }
+  #describeText { flex: 1; min-width: 0; resize: none; font: inherit; font-size: 16px; line-height: 1.35; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: #0d0e10; color: var(--text); }
+  #describeText:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  #check #describeSave { min-height: 0; min-width: 88px; padding: 0 12px; border-radius: 12px; }
+  #install { margin: 4px clamp(16px, 4vw, 32px) 20px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+  #install button { min-height: 44px; padding: 8px 16px; }
+  /* Messages to touch panels, when HouseLights lets phones send them. Last on the page, so they move no scene. */
+  #messages { display: grid; gap: 12px; padding: 14px clamp(16px, 4vw, 32px) 32px; max-width: 1300px; width: 100%; margin-inline: auto; }
+  #messageTo, #messageQuick { display: flex; flex-wrap: wrap; gap: 8px; }
+  #messageTo button, #messageQuick button { min-height: 44px; padding: 8px 14px; font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #messageTo button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #1b1405; font-weight: 700; }
+  #messageQuick button { color: var(--muted); }
+  #messageForm { display: flex; gap: 8px; }
+  /* 16 px: iPhones zoom the page into a smaller field. */
+  #messageText { flex: 1; min-width: 0; font: inherit; font-size: 16px; min-height: 52px; padding: 8px 14px; background: #0d0e10; color: var(--text); border: 1px solid var(--line); border-radius: 12px; user-select: text; -webkit-user-select: text; }
+  #messageSend { min-height: 52px; background: var(--accent); border-color: var(--accent); color: #1b1405; font-weight: 750; }
+  #messageSend:disabled, #messageTo button:disabled { opacity: .4; }
+  .sent { border-left: 4px solid var(--accent); border-radius: 10px; background: #1e2226; padding: 10px 12px; display: grid; gap: 4px; font-size: 14px; }
+  .sent.seen { border-left-color: var(--good); }
+  .sent p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+  .sent b { overflow-wrap: anywhere; }
+  .sent .good { color: var(--good); }
+  .sent button { justify-self: start; min-height: 44px; padding: 6px 14px; font-size: 14px; }
+  .empty { grid-column: 1 / -1; color: var(--muted); text-align: center; padding: 40px 10px; }
+  /* Notes hang from the header, over the page: the buttons must not move while a thumb reaches for one, and a note
+     stays in view on a page that is scrolled down. */
+  #notes { position: absolute; top: 100%; left: 0; right: 0; display: grid; gap: 8px; padding: 8px clamp(16px, 4vw, 32px); pointer-events: none; }
+  #notes p { margin: 0; pointer-events: auto; box-shadow: 0 8px 22px #000b; }
+  /* Panic is on (house lights full): phones cannot Panic or undo it, but they show it, as the Mac and the panels do. */
+  #panicNote { padding: 10px 14px; border-radius: 12px; line-height: 1.3; background: #8f2a2f; color: #fff; font-size: 15px; font-weight: 700; position: relative; isolation: isolate; }
+  /* Fading a layer over it costs a phone's battery nothing; a changing background would be painted 60 times a second. */
+  #panicNote::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: #e5484d; opacity: 0; animation: breathe 1.2s ease-in-out infinite alternate; }
+  @keyframes breathe { to { opacity: 1; } }
+  #lostNote:not(.hidden) { display: flex; align-items: center; gap: 12px; }
+  #lostNote span { flex: 1; }
+  #lostOk { min-width: 56px; min-height: 44px; background: #0004; border-color: #fff6; color: #fff; }
+  #exampleNote { margin: 12px 14px 4px; }
+  #lostNote, #exampleNote { padding: 10px 14px; border-radius: 12px; line-height: 1.3; background: #7a4a00; color: #fff; font-size: 15px; font-weight: 700; }
+  #note { padding: 10px 14px; border-radius: 12px; background: #3a1d1f; color: #ffb3b5; font-size: 14px; }
+  #connection { padding: 16px 18px; border-radius: 14px; background: #1e2530; border: 1px solid #465368; font-size: 17px; font-weight: 650; }
+  #connection small { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; font-weight: 400; }
+  #songs { display: grid; align-content: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px clamp(16px, 4vw, 32px) 32px; }
+  #remote.unavailable .bar, #remote.unavailable #cues, #remote.unavailable #grid, #remote.unavailable #songs { opacity: .45; }
+  @media (min-width: 600px) { #grid, #songs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 900px) { #grid, #songs { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 1300px; width: 100%; margin-inline: auto; } }
+  @media (max-width: 360px) { #linkText { display: none; } .scene .fire { font-size: 16px; } }
+  @media (max-height: 440px) { #lock { padding-block: 12px; gap: 8px; } #lock .logo { width: 44px; height: 44px; border-radius: 10px; } .scene .fire { min-height: 82px; } .sectionHead { padding-top: 12px; } }
+  /* A phone held sideways: the sliders, Tap and Blackout stand in a column at the right, always in view, and the page keeps
+     the whole height. Not under 560 px wide: that is an upright phone with its keyboard up. */
+  @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+    #remote:not(.only) { padding-right: 224px; }
+    .bar { position: fixed; top: 0; right: 0; bottom: 0; width: calc(224px + env(safe-area-inset-right)); overflow-y: auto; align-content: flex-start; align-content: safe center; gap: 10px; padding: 8px calc(14px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) 14px; border-top: 0; border-left: 1px solid var(--line); box-shadow: -12px 0 28px #0008; }
+    .house { flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
+    .house input { order: 1; flex: 1 0 100%; }
+    .master { flex: 1 0 100%; }
+    #tap, #blackout { flex: 1 1 0; width: auto; min-width: 0; height: 82px; padding: 4px 6px; }
+    #blackout { flex-grow: 1.6; font-size: 15px; } /* "Tap again to black out" fits in every language: the column must not move under a thumb. */
+    #tap { white-space: normal; line-height: 1.2; }
+    header { padding-block: 6px; }
+    .eyebrow { display: none; }
+    #byItself { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 12px; padding-top: 8px; }
+    #hand { grid-area: 1 / 2; margin: 0; }
+    #clock.hidden ~ #hand { grid-column: 1 / -1; }
+    #proPresenter { grid-column: 1 / -1; }
+    #cues { padding-top: 8px; gap: 8px; }
+    #check { margin-top: 8px; padding: 10px; gap: 8px; }
+    #check button { min-height: 60px; }
+    #cueBack, #go { min-height: 60px; }
+    .sectionHead { padding-top: 8px; }
+    #grid, #songs { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; padding-top: 8px; }
+    .scene .fire { min-height: 82px; padding-block: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+</style>
+</head>
+<body>
+<main id="lock" class="hidden">
+  <img class="logo" src="icon.png" alt="" width="88" height="88">
+  <h1>HouseLights</h1>
+  <p data-t="phone.enterPin">Enter the PIN from HouseLights on the Mac.</p>
+  <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8" aria-label="PIN" data-t-label="phone.pin">
+  <button id="open" data-t="phone.open">Open</button>
+  <p id="lockError" role="alert"></p>
+</main>
+
+<main id="remote" class="hidden">
+  <header>
+    <div class="identity"><span class="eyebrow" data-t="phone.title">HouseLights remote</span><b id="name">HouseLights</b></div>
+    <span id="link" class="waiting"><i></i><span id="linkText" data-t="phone.connecting">Connecting</span></span>
+    <button id="forget" aria-label="Lock this remote" data-t-label="phone.lockLabel" data-t="phone.lock">Lock</button>
+    <div id="notes">
+      <p id="panicNote" class="hidden" role="status" data-t="phone.panicOn">PANIC ON: the house lights are full. Undo it from the Mac or a panel.</p>
+      <p id="lostNote" class="hidden" role="alert"><span data-t="phone.lightsLost">The lights are not connected to the Mac. They stay as they are until the cable is back; check the DMX interface.</span><button id="lostOk">OK</button></p>
+      <p id="connection" role="status" data-t="phone.connectingDots">Connecting...</p>
+      <p id="note" class="hidden" role="alert"></p>
+    </div>
+  </header>
+  <div id="check" class="hidden">
+    <p id="checkCount" role="status"></p>
+    <p id="checkName" role="status"></p>
+    <p id="checkAbout"></p>
+    <form id="describe" class="hidden">
+      <textarea id="describeText" rows="2" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Where it hangs and what it lights" aria-label="Where it hangs and what it lights" data-t-label="phone.checkAbout"></textarea>
+      <button id="describeSave" disabled data-t="phone.checkSave">Save</button>
+    </form>
+    <button id="checkBroken" data-t="phone.checkBroken">Not working</button>
+    <button id="checkWorks" data-t="phone.checkWorks">Works</button>
+    <button id="checkBack" data-t="phone.checkBack">The light before</button>
+  </div>
+  <div class="bar">
+    <label id="housePart" class="house hidden"><span data-t="phone.house">House lights</span>
+      <input id="house" type="range" min="0" max="100" step="1" value="0" aria-label="House lights" data-t-label="phone.house">
+      <b id="houseText">0%</b>
+    </label>
+    <label class="master"><span><span data-t="phone.master">Master</span> <b id="masterText">100%</b></span>
+      <input id="master" type="range" min="0" max="100" step="1" value="100" aria-label="Master" data-t-label="phone.master">
+    </label>
+    <button id="tap" class="hidden" aria-label="Tap the beat" data-t-label="phone.tapLabel"><span data-t="phone.tap">Tap</span> <small id="tempo"></small></button>
+    <button id="blackout" aria-pressed="false" data-t="phone.blackout">Blackout</button>
+  </div>
+  <div id="byItself" class="hidden">
+    <p id="clock" class="hidden"><span id="clockText" role="status"></span><button id="skip"></button></p>
+    <p id="proPresenter" class="hidden" role="status"></p>
+    <button id="hand" aria-pressed="false"></button>
+  </div>
+  <p id="exampleNote" class="hidden" role="status" data-t="phone.example">The example service is open on the Mac: nothing you press here reaches the stage lights, not even Panic.</p>
+  <div id="cues" class="hidden">
+    <p id="cueNow" role="status"></p>
+    <button id="cueBack" data-t="phone.cueBack">Back</button>
+    <button id="go"></button>
+    <p id="cueNote"></p>
+  </div>
+  <div class="sectionHead"><h2 data-t="phone.scenes">Scenes</h2><button id="before" disabled data-t="phone.before">Look before</button><span data-t="phone.scenesHint">Tap to start · Off to release</span></div>
+  <div id="grid"></div>
+  <div id="songsPart" class="hidden">
+    <div class="sectionHead"><h2 data-t="phone.songs">Songs</h2><span data-t="phone.songsHint">Tap as the song starts · again to stop</span></div>
+    <div id="songs" class="grid"></div>
+  </div>
+  <div id="messagesPart" class="hidden">
+    <div class="sectionHead"><h2 data-t="phone.messages">Messages</h2></div>
+    <div id="messages">
+      <div id="messageTo" role="group" aria-label="Panels to send it to" data-t-label="phone.messagePanels"></div>
+      <div id="messageQuick"></div>
+      <form id="messageForm">
+        <input id="messageText" maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="Message" aria-label="Message" data-t-label="phone.messageText">
+        <button id="messageSend" disabled data-t="phone.messageSend">Send</button>
+      </form>
+      <div id="messageSent" role="status"></div>
+    </div>
+  </div>
+  <p id="install" class="hidden"></p>
+</main>
+
+<!-- The page's words in other languages, put here by HouseLights from its language packs. -->
+<script id="texts" type="application/json">/*TEXTS*/{}</script>
+<script>
+(() => {
+  const KEY = "houselights.pin";
+  const $ = (id) => document.getElementById(id);
+
+  // Words: the phone's own language when HouseLights has a pack for it, else English. Only ever put in as text.
+  let texts = {};
+  try { texts = JSON.parse($("texts").textContent); } catch { texts = {}; }
+  const english = texts.en || {};
+  /** Which of `codes` to use for a language the phone asks for: the same one, else without its region ("zh-Hans-CN"),
+      else the same language from another country ("pt-PT" gets pt-BR). Traditional Chinese does not get Simplified.
+      The Mac has the same rule (`closest` in `src-tauri/src/i18n.rs`); `scripts/i18n-check.ts` tries this one. */
+  function closest(wanted, codes) {
+    const find = (code) => codes.find((c) => c.toLowerCase() === code);
+    wanted = String(wanted).toLowerCase().replaceAll("_", "-");
+    if (find(wanted)) return find(wanted);
+    const parts = wanted.split("-");
+    parts[0] = { tl: "fil", in: "id" }[parts[0]] || parts[0]; // Older names for the same languages.
+    if (parts[0] === "zh") return find(parts.some((p) => ["hant", "tw", "hk", "mo"].includes(p)) ? "zh-hant" : "zh-hans");
+    for (let n = parts.length; n; n--) {
+      const same = find(parts.slice(0, n).join("-"));
+      if (same) return same;
+    }
+    return codes.find((c) => c.toLowerCase().split("-")[0] === parts[0]);
+  }
+  const asked = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"];
+  const code = [...asked].map((l) => closest(l, Object.keys(texts))).find(Boolean) || "en";
+  const words = texts[code] || {};
+  const fill = (text, values) => text.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (whole, name) => (values && name in values ? String(values[name]) : whole));
+  /** The text for `key`, with `fallback` (its English) when no pack has it. */
+  const T = (key, fallback, values) => fill(words[key] ?? english[key] ?? fallback, values);
+  // Messages from HouseLights come in English: translated when the pack knows them.
+  const messages = Object.entries(english)
+    .filter(([key]) => key.startsWith("msg."))
+    .map(([key, template]) => {
+      const names = [];
+      const source = template.split(/(\{[A-Za-z][A-Za-z0-9_]*\})/).map((part) => {
+        const name = /^\{([A-Za-z][A-Za-z0-9_]*)\}$/.exec(part);
+        if (name) { names.push(name[1]); return "([\\s\\S]+?)"; }
+        return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      }).join("");
+      return { key, names, pattern: new RegExp(`^${source}$`), length: template.length };
+    })
+    .sort((a, b) => b.length - a.length);
+  function said(text) {
+    if (!text || code === "en") return text;
+    for (const { key, names, pattern } of messages) {
+      const found = pattern.exec(text);
+      if (!found || !words[key]) continue;
+      const values = {};
+      names.forEach((name, i) => (values[name] = found[i + 1]));
+      return fill(words[key], values);
+    }
+    return text;
+  }
+  document.documentElement.lang = code;
+  document.title = T("phone.title", "HouseLights remote");
+  for (const el of document.querySelectorAll("[data-t]")) el.textContent = T(el.dataset.t, el.textContent);
+  for (const el of document.querySelectorAll("[data-t-label]")) el.setAttribute("aria-label", T(el.dataset.tLabel, el.getAttribute("aria-label")));
+  // The phone remembers the PIN (as before 0.13.3), so a volunteer types it once; a wrong or changed PIN clears it.
+  let pin = localStorage.getItem(KEY) || "";
+  let state = null;
+  let timer = 0;
+  let lastAnswer = 0;
+  let missed = 0;
+  let available = false;
+  let polling = false;
+  let blackoutConfirm = 0;
+
+  function resetBlackout() {
+    clearTimeout(blackoutConfirm);
+    blackoutConfirm = 0;
+    $("blackout").classList.remove("confirm");
+    $("blackout").textContent = state && state.blackout ? T("phone.blackoutOn", "Blackout on") : T("phone.blackout", "Blackout");
+  }
+
+  function show(locked, message = "") {
+    $("lock").classList.toggle("hidden", !locked);
+    $("remote").classList.toggle("hidden", locked);
+    $("lockError").textContent = message;
+    if (locked) setTimeout(() => $("pin").focus(), 50);
+  }
+
+  async function call(path, body, signal) {
+    const response = await fetch(path, {
+      method: body ? "POST" : "GET",
+      headers: { "X-PIN": pin, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+      signal,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401) {
+      localStorage.removeItem(KEY);
+      pin = "";
+      show(true, T("phone.wrongPin", "Wrong PIN"));
+      throw new Error("pin");
+    }
+    if (response.status === 429) {
+      show(true, said(data.error) || T("phone.tooManyTries", "Too many tries. Wait a minute."));
+      throw new Error("locked");
+    }
+    if (!response.ok) throw new Error(said(data.error) || T("phone.wentWrong", "Something went wrong"));
+    return data;
+  }
+
+  let lostSeen = false;
+  $("lostOk").onclick = () => { lostSeen = true; $("lostNote").classList.add("hidden"); };
+
+  function connection(mode) {
+    available = mode === "connected";
+    const lightsLost = available && state && state.lost;
+    if (!available) resetBlackout();
+    $("remote").classList.toggle("unavailable", !available);
+    for (const slider of ["master", "house"]) $(slider).disabled = !available;
+    $("blackout").disabled = !available;
+    $("tap").disabled = !available;
+    $("before").disabled = !available || !state || !state.before;
+    showCues(state && state.cues);
+    showMessages(state && state.messages);
+    for (const button of $("grid").querySelectorAll("button")) button.disabled = !available;
+    $("link").classList.toggle("lost", mode === "lost" || !!lightsLost);
+    $("link").classList.toggle("waiting", mode === "connecting");
+    $("linkText").textContent = lightsLost ? T("phone.lightsLostShort", "Lights not connected") : mode === "connected" ? T("phone.connected", "Connected") : mode === "lost" ? T("phone.offline", "Offline") : T("phone.connecting", "Connecting");
+    const message = $("connection");
+    message.classList.toggle("hidden", available);
+    message.replaceChildren();
+    if (available) return;
+    message.append(document.createTextNode(mode === "lost" ? T("phone.cantReach", "Can't reach HouseLights") : T("phone.connectingTo", "Connecting to HouseLights…")));
+    if (mode === "lost") {
+      const detail = document.createElement("small");
+      detail.textContent = T("phone.checkWifi", "Check that the Mac is on and this phone is on the church Wi-Fi. Retrying automatically.");
+      message.append(detail);
+    }
+  }
+
+  async function refresh() {
+    if (polling || !pin) return;
+    polling = true;
+    clearTimeout(timer);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
+    try {
+      render(await call("/api/state", null, controller.signal));
+      lastAnswer = Date.now();
+      missed = 0;
+      connection("connected");
+      if (Date.now() >= noteUntil) $("note").classList.add("hidden");
+    } catch (e) {
+      if (e.message === "pin" || e.message === "locked") return;
+      missed++;
+      if (missed >= 2 || (lastAnswer && Date.now() - lastAnswer >= 3000)) connection("lost");
+    } finally {
+      clearTimeout(timeout);
+      polling = false;
+      if (pin && !$("remote").classList.contains("hidden")) timer = setTimeout(refresh, 1000);
+    }
+  }
+
+  // What HouseLights refused stays long enough to read; a lost connection is gone with the next answer.
+  let noteUntil = 0;
+  function tell(text, ms) {
+    $("note").textContent = text;
+    $("note").classList.remove("hidden");
+    noteUntil = Date.now() + ms;
+  }
+
+  async function act(action, path = "/api/do") {
+    if (!available) return tell(T("phone.notConnected", "Not connected"), 0);
+    try {
+      const answer = await call(path, action);
+      // The lights change on the engine's next tick.
+      setTimeout(refresh, 150);
+      return answer;
+    } catch (e) {
+      if (e.message === "pin" || e.message === "locked") return;
+      // Browsers word a lost connection differently ("Failed to fetch", Safari's "Load failed"): any TypeError is one.
+      if (e instanceof TypeError || e.message === "Failed to fetch") tell(T("phone.noAnswer", "HouseLights did not answer. Check that the Mac is on and on this network."), 0);
+      else tell(e.message, 4000);
+    }
+  }
+
+  function ink(color) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+    return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? "#111" : "#fff";
+  }
+
+  function render(next) {
+    // The PIN for messages only.
+    $("remote").classList.toggle("only", !next.scenes);
+    if (!next.scenes) next = { ...next, scenes: [], active: [], songs: [], playing: [], master: 1 };
+    const first = !state;
+    const scenesChanged = first || JSON.stringify(next.scenes) !== JSON.stringify(state.scenes);
+    state = next;
+    $("name").textContent = next.name || "HouseLights";
+    document.title = T("phone.showRemote", "{name} remote", { name: next.name || "HouseLights" });
+    showMaster(next.master);
+    // Their own fader, when the show has house lights.
+    $("housePart").classList.toggle("hidden", next.house == null);
+    if (next.house != null) showHouse(next.house);
+    // Tap the beat, when the show has effects or macros that keep time with it.
+    $("tap").classList.toggle("hidden", next.tempo == null);
+    if (next.tempo != null) $("tempo").textContent = String(Math.round(next.tempo));
+    $("panicNote").classList.toggle("hidden", !next.panic);
+    // Tapped away, it stays away until the lights are lost again; the words in the header stay.
+    if (!next.lost) lostSeen = false;
+    $("lostNote").classList.toggle("hidden", !next.lost || lostSeen);
+    $("exampleNote").classList.toggle("hidden", !next.example);
+    showByItself(next.clock, next.proPresenter, next.byHand);
+    showCheck(next.check);
+    showCues(next.cues);
+    showMessages(next.messages);
+    $("before").disabled = !available || !next.before;
+    $("blackout").classList.toggle("on", next.blackout);
+    $("blackout").setAttribute("aria-pressed", String(next.blackout));
+    if (next.blackout) resetBlackout();
+    else if (!blackoutConfirm) $("blackout").textContent = T("phone.blackout", "Blackout");
+    if (scenesChanged) buildScenes();
+    if (first || JSON.stringify(next.songs) !== JSON.stringify(songsShown)) buildSongs(next.songs || []);
+    for (const pad of $("songs").querySelectorAll(".scene")) {
+      const playing = (next.playing || []).includes(pad.dataset.id);
+      pad.classList.toggle("active", playing);
+      pad.querySelector(".fire").setAttribute("aria-pressed", String(playing));
+      pad.querySelector(".fire").disabled = !available;
+    }
+    for (const pad of $("grid").querySelectorAll(".scene")) {
+      const active = next.active.includes(pad.dataset.id);
+      pad.classList.toggle("active", active);
+      pad.querySelector(".fire").setAttribute("aria-pressed", String(active));
+      pad.querySelector(".off").classList.toggle("hidden", !active);
+      pad.querySelector(".off").disabled = !available;
+      pad.querySelector(".fire").disabled = !available;
+    }
+  }
+
+  // A song's macro: tap as the song starts, again to stop it.
+  let songsShown = null;
+  function buildSongs(songs) {
+    songsShown = songs;
+    $("songsPart").classList.toggle("hidden", !songs.length);
+    const list = $("songs");
+    list.replaceChildren();
+    for (const song of songs) {
+      const pad = document.createElement("div");
+      pad.className = "scene";
+      pad.dataset.id = song.id;
+      pad.style.setProperty("--color", song.color || "#9aa3ad");
+      pad.style.setProperty("--ink", ink(song.color || "#9aa3ad"));
+      const fire = document.createElement("button");
+      fire.className = "fire";
+      fire.disabled = !available;
+      const label = document.createElement("span");
+      label.className = "label";
+      label.textContent = song.name;
+      const status = document.createElement("span");
+      status.className = "status";
+      status.textContent = T("phone.playing", "Playing");
+      fire.append(label, status);
+      fire.onclick = () => act({ do: "runMacro", macro: song.id });
+      pad.append(fire);
+      list.append(pad);
+    }
+  }
+
+  function buildScenes() {
+    const grid = $("grid");
+    grid.replaceChildren();
+    if (!state.scenes.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = T("phone.noScenes", "This show has no scenes yet.");
+      grid.append(empty);
+      return;
+    }
+    for (const scene of state.scenes) {
+      const pad = document.createElement("div");
+      pad.className = "scene";
+      pad.dataset.id = scene.id;
+      pad.style.setProperty("--color", scene.color || "#9aa3ad");
+      pad.style.setProperty("--ink", ink(scene.color || "#9aa3ad"));
+      const fire = document.createElement("button");
+      fire.className = "fire";
+      fire.disabled = !available;
+      const label = document.createElement("span");
+      label.className = "label";
+      label.textContent = scene.name;
+      fire.append(label);
+      const status = document.createElement("span");
+      status.className = "status";
+      status.textContent = T("phone.on", "On");
+      fire.append(status);
+      if (scene.strip) {
+        const strip = document.createElement("span");
+        strip.className = "strip";
+        for (const [color, share] of scene.strip) {
+          const part = document.createElement("i");
+          part.style.background = color;
+          part.style.flexGrow = share;
+          strip.append(part);
+        }
+        fire.append(strip);
+      }
+      fire.onclick = () => act({ do: "fireScene", scene: scene.id, fade: null });
+      const off = document.createElement("button");
+      off.className = "off hidden";
+      off.disabled = !available;
+      off.textContent = T("phone.off", "Off");
+      off.setAttribute("aria-label", T("phone.turnOff", "Turn off {name}", { name: scene.name }));
+      off.onclick = () => act({ do: "releaseScene", scene: scene.id, fade: null });
+      pad.append(fire, off);
+      grid.append(pad);
+    }
+    // An on scene's strip keeps clear of its Off button, whose width depends on the language.
+    const probe = grid.querySelector(".off");
+    if (probe) {
+      probe.classList.remove("hidden");
+      grid.style.setProperty("--off-width", `${probe.offsetWidth}px`);
+      probe.classList.add("hidden");
+    }
+  }
+
+  // A fader follows the finger, sending at most ten changes a second. Returns what shows a level on it, which waits
+  // while a finger is there.
+  function fader(id, action) {
+    const slider = $(id);
+    let [level, pending, sending, sliding] = [1, null, false, false];
+    function show(next) {
+      level = next;
+      if (sliding) return;
+      slider.value = Math.round(level * 100);
+      $(`${id}Text`).textContent = `${slider.value}%`;
+    }
+    async function send() {
+      if (sending || pending === null) return;
+      sending = true;
+      const to = pending;
+      pending = null;
+      await act({ ...action, level: to, fade: 0 });
+      sending = false;
+      setTimeout(send, 100);
+    }
+    slider.addEventListener("input", () => {
+      if (!available) {
+        show(level);
+        act();
+        return;
+      }
+      sliding = true;
+      $(`${id}Text`).textContent = `${slider.value}%`;
+      pending = slider.value / 100;
+      send();
+    });
+    slider.addEventListener("change", () => setTimeout(() => (sliding = false), 600));
+    return show;
+  }
+  const showMaster = fader("master", { do: "setMaster" });
+  const showHouse = fader("house", { do: "setIntensity", target: "house" });
+
+  // On touch-down rather than release, so the tap lands on the beat.
+  $("tap").addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    if (available) act({ do: "tapTempo" });
+  });
+  // A keyboard or a screen reader presses without touching.
+  $("tap").addEventListener("click", (e) => { if (e.detail === 0 && available) act({ do: "tapTempo" }); });
+  // The next set time, with Skip for that one time, what ProPresenter is on, and the switch that holds both.
+  function showByItself(clock, followed, byHand) {
+    $("byItself").classList.toggle("hidden", !clock && !followed && byHand == null);
+    $("byItself").classList.toggle("held", !!byHand);
+    const hand = $("hand");
+    hand.classList.toggle("hidden", byHand == null);
+    hand.classList.toggle("on", !!byHand);
+    hand.setAttribute("aria-pressed", String(!!byHand));
+    hand.disabled = !available;
+    hand.textContent = byHand ? T("phone.byHandOn", "Only by hand is on: tap to turn it off") : T("phone.byHand", "Only by hand");
+    $("clock").classList.toggle("hidden", !clock);
+    $("proPresenter").classList.toggle("hidden", !followed);
+    if (clock) {
+      const text = $("clockText"), due = clock.at != null;
+      text.classList.toggle("skipped", clock.skipped);
+      text.replaceChildren();
+      if (due) {
+        const at = new Date(clock.at * 1000), today = at.toDateString() === new Date().toDateString();
+        const what = document.createElement("b");
+        what.textContent = clock.what;
+        text.append(at.toLocaleString([], { ...(today ? {} : { weekday: "short" }), hour: "numeric", minute: "2-digit" }) + " → ", what);
+      } else text.textContent = T("phone.nothingDue", "Nothing is coming up");
+      $("skip").classList.toggle("hidden", !due);
+      $("skip").disabled = !available;
+      $("skip").textContent = clock.skipped ? T("phone.unskip", "Start it after all") : T("phone.skip", "Skip");
+    }
+    if (followed) {
+      $("proPresenter").classList.toggle("lost", !followed.connected);
+      $("proPresenter").textContent = "ProPresenter: " + (followed.connected ? followed.showing || "–" : T("phone.notConnected", "Not connected"));
+    }
+  }
+  // What the light is. What somebody is typing stays theirs, and belongs to the light it was typed for.
+  let about = { light: "", saved: "" }, aboutSaid = 0;
+  // Typed for a light the check has left, and not saved yet: kept until it is, so a gap in the Wi-Fi loses nothing.
+  const unsaved = new Map();
+  const typed = () => $("describeText").value.replace(/\s+/g, " ").trim();
+  function showAbout(check) {
+    const on = !!(check && check.light), may = !!(check && check.describe);
+    // Another phone or the Mac went on, or a scene ended the check: what was typed is saved all the same.
+    if (about.light && about.light !== (check && check.light) && typed() !== about.saved) unsaved.set(about.light, { words: typed(), wait: 1000, at: 0 });
+    for (const [light, note] of unsaved) {
+      // Only a check that is on takes it: a later one, when this one has ended.
+      if (note.busy || !available || !check || Date.now() < note.at) continue;
+      note.busy = true;
+      act({ light, about: note.words }, "/api/describe").then((done) => {
+        note.busy = false;
+        if (done && unsaved.get(light) === note) unsaved.delete(light);
+        note.at = Date.now() + (note.wait = Math.min(note.wait * 2, 60000));
+      });
+    }
+    if (check && check.light !== about.light) {
+      about = { light: check.light, saved: check.about };
+      $("describeText").value = unsaved.has(check.light) ? unsaved.get(check.light).words : check.about;
+      aboutSaid = 0;
+    } else if (on && check.about !== about.saved && Date.now() - aboutSaid > 2500) {
+      if (typed() === about.saved) $("describeText").value = check.about;
+      about.saved = check.about;
+    }
+    if (!check) about = { light: "", saved: "" };
+    $("describeText").placeholder = T("phone.checkAbout", "Where it hangs and what it lights");
+    $("checkAbout").classList.toggle("hidden", may);
+    $("describe").classList.toggle("hidden", !may);
+    $("checkAbout").textContent = on ? check.about : "";
+    showSave();
+  }
+  function showSave() {
+    const changed = typed() !== about.saved;
+    $("describeSave").disabled = !changed || !available;
+    $("describeSave").textContent = !changed && aboutSaid ? T("phone.checkSaved", "Saved") : T("phone.checkSave", "Save");
+  }
+  async function saveAbout() {
+    const { light } = about, words = typed();
+    if (!light || words === about.saved) return true;
+    const answer = await act({ light, about: words }, "/api/describe");
+    if (answer) unsaved.delete(light);
+    if (answer && about.light === light) {
+      about.saved = words;
+      aboutSaid = Date.now();
+      showSave();
+    }
+    return !!answer;
+  }
+  $("describeText").addEventListener("input", () => { aboutSaid = 0; showSave(); });
+  $("describeText").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); $("describeText").blur(); saveAbout(); } });
+  $("describe").addEventListener("submit", (e) => { e.preventDefault(); $("describeText").blur(); saveAbout(); });
+  // Check the lights: each answer names the light this phone shows, so a double tap cannot answer for the next one.
+  function showCheck(check) {
+    $("check").classList.toggle("hidden", !check);
+    if (!check) return showAbout(null);
+    const on = !!check.light;
+    // As high as it was, whatever is in it now.
+    if (!on && !$("check").classList.contains("done")) $("check").style.height = $("check").offsetHeight + "px";
+    if (on) $("check").style.height = "";
+    $("check").classList.toggle("done", !on);
+    $("checkCount").textContent = on ? T("phone.checkCount", "Light {n} of {of}: does it work?", { n: check.done + 1, of: check.of }) : T("phone.checkDone", "Every light has been checked. The list is on the Mac.");
+    $("checkName").textContent = on ? check.name : check.broken.length ? T("phone.checkList", "Not working: {names}", { names: check.broken.join(", ") }) : T("phone.checkAll", "They all work");
+    showAbout(check);
+    for (const id of ["checkWorks", "checkBroken", "checkBack"]) {
+      $(id).disabled = !on || !available || (id === "checkBack" && !check.done);
+    }
+  }
+  for (const [id, say] of [["checkWorks", "works"], ["checkBroken", "broken"], ["checkBack", "back"]])
+    $(id).onclick = async () => {
+      if (!state || !state.check || !state.check.light) return;
+      const light = state.check.light;
+      $(id).disabled = true;
+      // What was typed and not saved yet goes with the answer. If that fails, the light stays, and so does the text.
+      if (about.light !== light || await saveAbout()) act({ say, light }, "/api/check");
+    };
+  // The cue list: what is on, what GO starts and its note.
+  function showCues(cues) {
+    $("cues").classList.toggle("hidden", !cues);
+    if (!cues) return;
+    const now = document.createElement("b");
+    now.textContent = cues.now || T("phone.cueNone", "None");
+    $("cueNow").replaceChildren(T("phone.cueNow", "Current:") + " ", now);
+    $("cueBack").disabled = !available || !cues.back;
+    $("go").disabled = !available || !cues.next;
+    $("go").textContent = cues.next ? T("phone.go", "GO {name}", { name: cues.next.name }) : T("phone.cueEnd", "End of list");
+    $("cueNote").classList.toggle("hidden", !cues.notes);
+    $("cueNote").textContent = cues.next ? cues.next.note : "";
+  }
+  // Messages to touch panels. HouseLights tells phones only how a message stands, never its words (they may name a child),
+  // so this phone keeps its own, until its page is closed.
+  const TO = "houselights.messageTo", SENT = "houselights.sent";
+  const kept = (store, key) => { try { return JSON.parse(store.getItem(key)) || []; } catch { return []; } };
+  let to = kept(localStorage, TO), sentList = kept(sessionStorage, SENT), panelsShown = "", sentShown = "";
+  const read = (how) => how === "seen" || how === "coming";
+  const chosen = () => (state && state.messages ? state.messages.panels.map(([id]) => id).filter((id) => to.includes(id)) : []);
+  function mayMessage() {
+    $("messageSend").disabled = !available || !chosen().length || !$("messageText").value.trim();
+  }
+  function showMessages(messages) {
+    $("messagesPart").classList.toggle("hidden", !messages);
+    if (!messages) return;
+    const panels = messages.panels.map(([id, name]) => [id, name || T("phone.messageMac", "The Mac")]);
+    const look = JSON.stringify([panels, to, available]);
+    if (look !== panelsShown) {
+      panelsShown = look;
+      $("messageTo").replaceChildren(...panels.map(([id, name]) => {
+        const button = document.createElement("button");
+        button.textContent = name;
+        button.disabled = !available;
+        button.setAttribute("aria-pressed", String(to.includes(id)));
+        button.onclick = () => {
+          to = to.includes(id) ? to.filter((x) => x !== id) : [...to, id];
+          localStorage.setItem(TO, JSON.stringify(to));
+          showMessages(state.messages);
+        };
+        return button;
+      }));
+    }
+    mayMessage();
+    // This phone's own, while HouseLights still has them.
+    const stands = new Map(messages.list.map(([number, panel, how, at]) => [number, { panel, how, at }]));
+    sentList = sentList.map((s) => ({ ...s, numbers: s.numbers.filter((n) => stands.has(n) || Date.now() - s.at < 4000) })).filter((s) => s.numbers.length);
+    sessionStorage.setItem(SENT, JSON.stringify(sentList));
+    const rows = sentList.map((s) => ({ ...s, on: s.numbers.filter((n) => stands.has(n)).map((n) => ({ ...stands.get(n), name: s.names[stands.get(n).panel] || "" })), minutes: Math.floor((Date.now() - s.at) / 60000) }));
+    const now = JSON.stringify([rows, available]);
+    if (now === sentShown) return;
+    sentShown = now;
+    $("messageSent").replaceChildren(...rows.map((s) => {
+      const box = document.createElement("div"), text = document.createElement("b"), back = document.createElement("button");
+      const done = s.on.length > 0 && s.on.every((p) => read(p.how));
+      box.className = done ? "sent seen" : "sent";
+      text.textContent = s.text;
+      box.append(text);
+      for (const p of s.on) {
+        const line = document.createElement("p");
+        if (read(p.how)) line.className = "good";
+        line.textContent = `${p.name}: ` + (p.how === "coming" ? T("phone.messageComing", "Somebody is coming") : p.how === "seen" ? T("phone.messageSeen", "Seen") : p.how === "shown" ? T("phone.messageShown", "On its screen, not read yet") : T("phone.messageWaiting", "Not on its screen yet"))
+          + (!read(p.how) && s.minutes > 0 ? ` (${new Intl.RelativeTimeFormat(code, { style: "short" }).format(-s.minutes, "minute")})` : "");
+        box.append(line);
+      }
+      back.textContent = done ? T("phone.messageRemove", "Remove") : T("phone.messageTakeBack", "Take it back");
+      back.disabled = !available;
+      back.onclick = () => act({ takeBack: s.numbers }, "/api/message");
+      box.append(back);
+      return box;
+    }));
+  }
+  for (const [n, words] of ["Please come to the sound booth", "Parent needed in the nursery", "The service ends in 5 minutes"].entries()) {
+    const button = document.createElement("button");
+    button.textContent = T(`phone.messageQuick${n + 1}`, words);
+    button.onclick = () => { $("messageText").value = button.textContent; mayMessage(); };
+    $("messageQuick").append(button);
+  }
+  $("messageText").placeholder = T("phone.messageText", "Message");
+  $("messageText").addEventListener("input", mayMessage);
+  $("messageForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const text = $("messageText").value.trim(), panels = chosen();
+    if ($("messageSend").disabled) return;
+    $("messageSend").disabled = true;
+    const names = Object.fromEntries(state.messages.panels.map(([id, name]) => [id, name || T("phone.messageMac", "The Mac")]));
+    const answer = await act({ panels, text }, "/api/message");
+    if (answer && answer.sent) {
+      sentList.push({ text, numbers: answer.sent, names, at: Date.now() });
+      $("messageText").value = "";
+      $("messageText").blur();
+    }
+    mayMessage();
+  };
+  // Said with the cue this phone shows: if someone else was first, HouseLights does not go on to the one after.
+  // One press at a time, and not again until the page shows where the list now is.
+  let stepping = false;
+  async function step(back) {
+    if (stepping || !state || !state.cues) return;
+    stepping = true;
+    try {
+      await act({ at: state.cues.at, back }, "/api/cue");
+      await new Promise((done) => setTimeout(done, 350));
+    } finally { stepping = false; }
+  }
+  $("go").onclick = () => step(false);
+  $("cueBack").onclick = () => step(true);
+  $("hand").onclick = () => state && act({ on: !state.byHand }, "/api/hand");
+  $("skip").onclick = () => state && state.clock && act({ at: state.clock.at, skip: !state.clock.skipped }, "/api/skip");
+  $("before").onclick = () => act({ do: "lookBefore" });
+  $("blackout").onclick = () => {
+    if (state && state.blackout) {
+      resetBlackout();
+      act({ do: "blackout", on: false });
+    } else if (blackoutConfirm) {
+      resetBlackout();
+      act({ do: "blackout", on: true });
+    } else {
+      $("blackout").classList.add("confirm");
+      $("blackout").textContent = T("phone.tapAgain", "Tap again to black out");
+      blackoutConfirm = setTimeout(resetBlackout, 3500);
+    }
+  };
+  $("forget").onclick = () => {
+    resetBlackout();
+    localStorage.removeItem(KEY);
+    pin = "";
+    clearTimeout(timer);
+    $("pin").value = "";
+    show(true);
+  };
+
+  async function open() {
+    pin = $("pin").value.trim();
+    if (!pin) return;
+    localStorage.setItem(KEY, pin);
+    missed = 0;
+    lastAnswer = 0;
+    connection("connecting");
+    show(false);
+    refresh();
+  }
+  $("open").onclick = open;
+  $("pin").addEventListener("keydown", (e) => e.key === "Enter" && open());
+
+  // On a home screen, without the browser's bars. A browser that can install it by itself says so and gets a button.
+  // The Android app (android/) shows this page too, and says so.
+  const apart = matchMedia("(display-mode: standalone)").matches || navigator.standalone || /HouseLightsApp/.test(navigator.userAgent);
+  if (!apart) {
+    const android = /Android/.test(navigator.userAgent);
+    // An iPad says it is a Mac.
+    const apple = !android && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+    if (apple || android) {
+      $("install").textContent = apple ? T("phone.installIphone", "Keep this on your home screen like an app: tap Share, then Add to Home Screen.")
+        : T("phone.installOther", "Keep this on your home screen like an app: open the browser's menu, then Add to Home screen or Install.");
+      $("install").classList.remove("hidden");
+    }
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      const button = document.createElement("button");
+      button.textContent = T("phone.install", "Install as an app");
+      button.onclick = () => e.prompt();
+      $("install").replaceChildren(button);
+      $("install").classList.remove("hidden");
+    });
+    window.addEventListener("appinstalled", () => $("install").classList.add("hidden"));
+  }
+
+  if (pin) {
+    connection("connecting");
+    show(false);
+    refresh();
+  } else {
+    show(true);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+partdown 3
+part "Screen (stand-in)" {
+  use base = part("base.part")
+  bought
+  mass 6 g
+  color "#1f3f8f"
+
+  let z0 = base.deck + base.plastic
+  let z1 = z0 + 1 mm
+  let scr = base.scr
+
+  // The board, 27 mm square by the user's measure
+  // rough: corner holes from photos, 2 mm across and 1.9 mm in
+  sketch board_plan on xy(z0) {
+    outline = rect(27 mm, 27 mm, center: [0, base.scr_mid])
+    holes = repeat(circle(d: 2 mm), at: grid(center: [0, base.scr_mid], count: [2, 2], step: [23.2 mm, 23.2 mm]))
+    board = outline - holes
+  }
+  board = extrude(board_plan, 1 mm)
+
+  // The glass, 2 mm above the board
+  // rough: starts 3.5 mm from the top and bottom, the user's safe figure for a measured 4 mm; its width is a guess
+  sketch glass_plan on xy(z1) { glass = rect(26.7 mm, 20 mm, center: [0, base.scr_mid]) }
+  glass = extrude(glass_plan, 2 mm)
+  color glass.end "#101418"
+
+  // The ribbon, 13 mm wide, which curls 1.5 mm past the board's bottom edge
+  // rough: drawn as a plain hook; its real curve and how far it folds behind are unknown
+  sketch ribbon_plan on yz {
+    ribbon = polygon([[scr + 3.6 mm, z1], [scr + 3.6 mm, z1 + 0.9 mm], [scr - 0.7 mm, z1 + 0.9 mm], [scr - 1.5 mm, z1 + 0.1 mm], [scr - 1.5 mm, z0 - 0.1 mm], [scr - 0.7 mm, z0 - 0.7 mm], [scr + 5 mm, z0 - 0.7 mm], [scr + 5 mm, z0], [scr - 0.7 mm, z0], [scr - 0.7 mm, z1]])
+  }
+  ribbon = extrude(ribbon_plan, 13 mm, both: true)
+  color ribbon "#c98a2b"
+
+  // The four pins with their black plastic: about 7 mm below the board and 2 mm above it, by the user's measure
+  sketch strip_plan on xy(base.deck) { strip = rect(10.16 mm, 2.54 mm, center: [0, base.pin_y]) }
+  strip = extrude(strip_plan, base.plastic)
+  sketch pin_plan on xy(base.deck - base.screen_pin) { pins = repeat(rect(0.64 mm, 0.64 mm), at: row(from: [-3.81 mm, base.pin_y], to: [3.81 mm, base.pin_y], count: 4)) }
+  pins = extrude(pin_plan, z1 + 2 mm - base.deck + base.screen_pin)
+  color pins "#d8b04a"
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

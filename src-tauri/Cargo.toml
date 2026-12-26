@@ -1,0 +1,43 @@
+[workspace]
+members = [".", "engine"]
+
+[package]
+name = "houselights"
+version = "0.73.1"
+license = "GPL-3.0-or-later"
+description = "DMX lighting control for macOS"
+edition = "2024"
+
+[lib]
+name = "houselights_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+libc = "0.2"
+houselights-engine = { path = "engine" }
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri-plugin-window-state = "2"
+tauri-plugin-updater = "2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-foundation = { version = "0.3", features = ["NSProcessInfo", "NSString", "NSObject", "NSUserDefaults", "NSNotification", "NSOperation", "NSLocale", "NSArray", "block2"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSMenu", "NSMenuItem", "NSAlert", "NSButton", "NSControl", "NSView", "NSCell", "NSWindow"] }
+objc2 = "0.6"
+block2 = "0.6"
+# The panels' Wi-Fi, kept in the Mac's Keychain (already in the build through Tauri).
+security-framework = "3"
+
+# Never set `panic = "abort"` here (the Tauri template does). A bug in a UI command
+# must not take the DMX engine down with it.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "unwind"
+strip = true

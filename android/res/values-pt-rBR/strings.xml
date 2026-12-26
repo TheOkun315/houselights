@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="looking">Procurando o HouseLights nesta rede…</string>
+    <string name="found">O HouseLights está aqui:</string>
+    <string name="none">O HouseLights não foi encontrado. Confira se este celular está no Wi-Fi da igreja, se o Mac está ligado e se os celulares estão ativados no HouseLights, em Remoto.</string>
+    <string name="no_wifi">Este celular não está no Wi-Fi. Conecte-o primeiro ao Wi-Fi da igreja.</string>
+    <string name="lost">O HouseLights parou de responder.</string>
+    <string name="again">Procurar de novo</string>
+    <string name="scan">Escanear o código QR</string>
+    <string name="scan_hint">Aponte a câmera para o código QR no Mac, no HouseLights, em Remoto.</string>
+    <string name="scan_wrong">Esse não é o código do HouseLights.</string>
+    <string name="no_camera">Não é possível usar a câmera. Permita o uso para o HouseLights nos ajustes deste telefone, ou digite o endereço.</string>
+    <string name="old_browser">O navegador integrado deste telefone é antigo demais para o HouseLights. Atualize o Android System WebView e o Chrome na Play Store e abra o HouseLights novamente.</string>
+    <string name="practice">Testar sem um Mac</string>
+    <string name="privacy">Privacidade</string>
+    <string name="type">Digitar o endereço…</string>
+    <string name="type_hint">O endereço está no Mac, no HouseLights, em Remoto. Por exemplo 192.168.1.20:7701</string>
+    <string name="bad_address">Isso não é um endereço desta rede.</string>
+    <string name="open">Abrir</string>
+    <string name="cancel">Cancelar</string>
+    <string name="other">Outro Mac</string>
+    <string name="close">Fechar o app</string>
+    <string name="back_title">Sair do controle?</string>
+    <string name="back_note">As luzes ficam como estão.</string>
+</resources>

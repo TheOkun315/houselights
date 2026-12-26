@@ -1,0 +1,231 @@
+{
+  "app": "HouseLights",
+  "appVersion": "0.15.5",
+  "format": 1,
+  "name": "Tutorial 3: Groups",
+  "profiles": [],
+  "fixtures": [
+    {
+      "id": "front-left",
+      "name": "Front left",
+      "description": "Front light, left side",
+      "profile": "generic-drgbw",
+      "address": 1,
+      "x": 0.33,
+      "y": 0.52,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "front-right",
+      "name": "Front right",
+      "description": "Front light, right side",
+      "profile": "generic-drgbw",
+      "address": 6,
+      "x": 0.67,
+      "y": 0.52,
+      "followsMaster": true,
+      "house": false,
+      "shape": "round",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "back-left",
+      "name": "Back left",
+      "description": "Colour from behind, left",
+      "profile": "generic-rgbw",
+      "address": 11,
+      "x": 0.3,
+      "y": 0.13,
+      "followsMaster": true,
+      "house": false,
+      "shape": "bar",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "back-right",
+      "name": "Back right",
+      "description": "Colour from behind, right",
+      "profile": "generic-rgbw",
+      "address": 15,
+      "x": 0.7,
+      "y": 0.13,
+      "followsMaster": true,
+      "house": false,
+      "shape": "bar",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "pulpit",
+      "name": "Pulpit",
+      "description": "Spot on the pulpit",
+      "profile": "generic-dimmer",
+      "address": 19,
+      "x": 0.6,
+      "y": 0.31,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "piano",
+      "name": "Piano",
+      "description": "Spot on the piano",
+      "profile": "generic-dimmer",
+      "address": 20,
+      "x": 0.38,
+      "y": 0.3,
+      "followsMaster": true,
+      "house": false,
+      "shape": "small",
+      "upright": false,
+      "dots": {
+        "across": 4,
+        "down": 2
+      },
+      "copies": []
+    },
+    {
+      "id": "house",
+      "name": "House",
+      "description": "Lights over the seats",
+      "profile": "generic-dimmer",
+      "address": 21,
+      "x": 0.5,
+      "y": 0.74,
+      "followsMaster": true,
+      "house": true,
+      "shape": "dots",
+      "upright": false,
+      "dots": {
+        "across": 8,
+        "down": 3
+      },
+      "copies": []
+    }
+  ],
+  "groups": [
+    {
+      "id": "group-front",
+      "name": "Front",
+      "fixtures": [
+        "front-left",
+        "front-right"
+      ]
+    },
+    {
+      "id": "group-back",
+      "name": "Back",
+      "fixtures": [
+        "back-left",
+        "back-right"
+      ]
+    },
+    {
+      "id": "group-spots",
+      "name": "Spots",
+      "fixtures": [
+        "pulpit",
+        "piano"
+      ]
+    }
+  ],
+  "presets": [],
+  "effects": [],
+  "scenes": [],
+  "cues": [],
+  "macros": [],
+  "stage": [
+    {
+      "id": "area-platform",
+      "label": "Platform",
+      "x": 0.2,
+      "y": 0.06,
+      "width": 0.6,
+      "height": 0.35
+    },
+    {
+      "id": "area-screen",
+      "label": "Screen",
+      "x": 0.375,
+      "y": 0.0,
+      "width": 0.25,
+      "height": 0.05
+    },
+    {
+      "id": "area-piano",
+      "label": "Piano",
+      "x": 0.22,
+      "y": 0.25,
+      "width": 0.12,
+      "height": 0.1
+    },
+    {
+      "id": "area-pulpit",
+      "label": "Pulpit",
+      "x": 0.65,
+      "y": 0.27,
+      "width": 0.08,
+      "height": 0.08
+    },
+    {
+      "id": "area-seating",
+      "label": "Seating",
+      "x": 0.2,
+      "y": 0.62,
+      "width": 0.6,
+      "height": 0.3
+    }
+  ],
+  "osc": {
+    "enabled": true,
+    "port": 7700,
+    "network": false,
+    "mappings": []
+  },
+  "midi": {
+    "enabled": true,
+    "mappings": [],
+    "offSources": []
+  },
+  "web": {
+    "enabled": false,
+    "port": 7701,
+    "pin": ""
+  },
+  "panel": {
+    "enabled": true,
+    "scenes": [],
+    "booth": [],
+    "brightness": 60,
+    "upsideDown": false
+  }
+}

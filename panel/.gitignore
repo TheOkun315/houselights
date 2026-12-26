@@ -1,0 +1,10 @@
+.pio/
+.venv/
+.venv-flash/
+__pycache__/
+firmware/include/wifi_secrets.h
+firmware/preview/out/
+firmware/include/default_layout.h
+*.log
+helper/state.json
+lightkey-docs/

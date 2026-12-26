@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="looking">HouseLights wird in diesem Netzwerk gesucht…</string>
+    <string name="found">HouseLights ist hier:</string>
+    <string name="none">HouseLights wurde nicht gefunden. Prüfen Sie, ob dieses Handy im Wi-Fi der Gemeinde ist, ob der Mac eingeschaltet ist und ob Handys in HouseLights unter Fernbedienung eingeschaltet sind.</string>
+    <string name="no_wifi">Dieses Handy ist nicht im Wi-Fi. Verbinden Sie es zuerst mit dem Wi-Fi der Gemeinde.</string>
+    <string name="lost">HouseLights antwortet nicht mehr.</string>
+    <string name="again">Erneut suchen</string>
+    <string name="scan">QR-Code scannen</string>
+    <string name="scan_hint">Richten Sie die Kamera auf den QR-Code auf dem Mac, in HouseLights unter Fernbedienung.</string>
+    <string name="scan_wrong">Das ist nicht der Code von HouseLights.</string>
+    <string name="no_camera">Die Kamera kann nicht verwendet werden. Erlauben Sie sie für HouseLights in den Einstellungen dieses Telefons, oder geben Sie die Adresse ein.</string>
+    <string name="old_browser">Der integrierte Browser dieses Telefons ist zu alt für HouseLights. Aktualisieren Sie Android System WebView und Chrome im Play Store und öffnen Sie HouseLights dann erneut.</string>
+    <string name="practice">Ohne Mac ausprobieren</string>
+    <string name="privacy">Datenschutz</string>
+    <string name="type">Adresse eingeben…</string>
+    <string name="type_hint">Die Adresse steht auf dem Mac, in HouseLights unter Fernbedienung. Zum Beispiel 192.168.1.20:7701</string>
+    <string name="bad_address">Das ist keine Adresse in diesem Netzwerk.</string>
+    <string name="open">Öffnen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="other">Anderer Mac</string>
+    <string name="close">App schließen</string>
+    <string name="back_title">Fernbedienung verlassen?</string>
+    <string name="back_note">Das Licht bleibt, wie es ist.</string>
+</resources>

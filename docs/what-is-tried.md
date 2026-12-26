@@ -1,0 +1,23 @@
+# What has been tried for real
+
+HouseLights is in beta. It has a large set of automatic tests, but a test is not a room full of lights, so this page says
+which parts have met real equipment and which have not yet. Try anything in the second list on your own lights before you
+rely on it in a service.
+
+## Tried on real equipment
+
+- Driving a church's lights through a DMXking ultraDMX MAX, with a show imported from Lightkey.
+- Touch panels (4", 2.8" and 2.4") on USB and on Wi-Fi: their buttons, lock PIN, and updates from HouseLights.
+- The phone remote on phones, and updating the app from inside the app.
+
+## UNTESTED on real equipment
+
+- MIDI from ProPresenter, following ProPresenter's slides, and MIDI controllers.
+- DMX interfaces other than the DMXking: cheap USB cables, Art-Net and sACN have only met simulated ones.
+- Effects, **Check the lights**, **Prepare off stage** and the house lights' fader, in a room with people looking.
+- More than one universe.
+- The building hub for Zigbee wall switches: no board has run it yet.
+- The Touch Panel for Lightkey helper over Wi-Fi.
+
+Tried one of these? Telling us how it went, good or bad, is one of the most useful things you can do. The
+[changelog](../CHANGELOG.md) marks each new part UNTESTED until somebody has.

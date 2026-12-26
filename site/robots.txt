@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://houselights.theokun.com/sitemap.xml

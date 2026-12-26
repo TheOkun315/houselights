@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="looking">Recherche de HouseLights sur ce réseau…</string>
+    <string name="found">HouseLights est ici :</string>
+    <string name="none">HouseLights est introuvable. Vérifiez que ce téléphone est sur le Wi-Fi de l’église, que le Mac est allumé et que les téléphones sont activés dans HouseLights sous Télécommande.</string>
+    <string name="no_wifi">Ce téléphone n’est pas en Wi-Fi. Connectez-le d’abord au Wi-Fi de l’église.</string>
+    <string name="lost">HouseLights ne répond plus.</string>
+    <string name="again">Chercher encore</string>
+    <string name="scan">Scanner le code QR</string>
+    <string name="scan_hint">Dirigez l’appareil photo vers le code QR affiché sur le Mac, dans HouseLights sous Télécommande.</string>
+    <string name="scan_wrong">Ce n’est pas le code de HouseLights.</string>
+    <string name="no_camera">L’appareil photo ne peut pas être utilisé. Autorisez-le pour HouseLights dans les réglages de ce téléphone, ou saisissez l’adresse.</string>
+    <string name="old_browser">Le navigateur intégré à ce téléphone est trop ancien pour HouseLights. Mettez à jour Android System WebView et Chrome dans le Play Store, puis rouvrez HouseLights.</string>
+    <string name="practice">Essayer sans Mac</string>
+    <string name="privacy">Confidentialité</string>
+    <string name="type">Saisir l’adresse…</string>
+    <string name="type_hint">L’adresse est sur le Mac, dans HouseLights sous Télécommande. Par exemple 192.168.1.20:7701</string>
+    <string name="bad_address">Ce n’est pas une adresse de ce réseau.</string>
+    <string name="open">Ouvrir</string>
+    <string name="cancel">Annuler</string>
+    <string name="other">Un autre Mac</string>
+    <string name="close">Fermer l’app</string>
+    <string name="back_title">Quitter la télécommande ?</string>
+    <string name="back_note">Les lumières restent comme elles sont.</string>
+</resources>

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="img/logo.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A small touch screen with big buttons that runs Lightkey from the wall, the sound booth or a music stand. Free and open source.">
+<link rel="canonical" href="https://houselights.theokun.com/lightkey-panel.html">
+<link rel="alternate" hreflang="en" href="https://houselights.theokun.com/lightkey-panel.html">
+<link rel="alternate" hreflang="es" href="https://houselights.theokun.com/lightkey-panel-es.html">
+<meta property="og:title" content="Touch Panel for Lightkey">
+<meta property="og:description" content="A small touch screen with big buttons that runs Lightkey from the wall, the sound booth or a music stand. Free and open source.">
+<meta property="og:image" content="https://houselights.theokun.com/img/banner.jpg">
+<title>Touch Panel for Lightkey</title>
+<style>
+  /* The same look as index.html. */
+  :root {
+    --bg: #111317; --panel: #191c21; --raised: #22262c; --line: #2f343c; --text: #eceef1; --muted: #a2a9b3;
+    --accent: #ffb84d; --good: #4ccb8a; --blue: #5b8cff;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 20px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 28px 18px; border-right: 1px solid var(--line); }
+  nav .brand { font-weight: 700; font-size: 19px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  nav .brand img { margin: -6px -2px -6px -6px; }
+  nav h4 { margin: 18px 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  nav a { display: block; padding: 4px 8px; margin: 0 -8px; border-radius: 6px; color: var(--text); text-decoration: none; font-size: 14px; }
+  nav a:hover { background: var(--raised); }
+  nav a .n { display: inline-block; width: 20px; color: var(--accent); font-weight: 700; }
+  main { padding: 40px 48px 80px; min-width: 0; }
+  section { padding-bottom: 28px; margin-bottom: 36px; border-bottom: 1px solid var(--line); }
+  section:last-child { border-bottom: none; }
+  h1 { font-size: 40px; line-height: 1.15; margin: 0 0 10px; }
+  h2 { font-size: 26px; margin: 0 0 12px; }
+  h2 .n { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin-right: 10px; border-radius: 50%; background: var(--accent); color: #1b1405; font-size: 20px; vertical-align: 3px; }
+  h3 { font-size: 18px; margin: 26px 0 8px; }
+  p, li { color: #cfd4da; }
+  .lead { font-size: 19px; color: #c9ced6; max-width: 640px; }
+  .small { font-size: 13px; color: var(--muted); }
+  figure { margin: 18px 0; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  figure video { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #000; }
+  .shots { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .shots { grid-template-columns: 1fr; } }
+  ol, ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+  .note { padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 8px 8px 0; margin: 14px 0; }
+  .note.safe { border-color: var(--good); }
+  .note.untested { border-color: #f2555a; }
+  kbd, code { font: 13.5px ui-monospace, Menlo, monospace; background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; color: var(--text); }
+  b.ui { color: var(--text); font-weight: 600; }
+  /* Where to start and what you end up with, at the top of each step. */
+  .files { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 16px; }
+  .files a, .files span { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); text-decoration: none; font-size: 14px; }
+  .files a:hover { border-color: var(--accent); }
+  .files .done { border-color: #ffb84d66; }
+  .files small { color: var(--muted); }
+  .learn { color: var(--muted); margin: -4px 0 12px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
+  td, th { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td code { white-space: nowrap; }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+    main { padding: 28px 18px 60px; }
+    h1 { font-size: 30px; }
+  }
+  /* English / Español: a small switch under the name, on every page (beside it, Firefox cut it off). */
+  nav .lang { display: inline-block; margin: 0 0 14px; padding: 2px 10px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); font-size: 12px; font-weight: 600; text-decoration: none; }
+  nav .lang:hover { background: var(--accent); color: #1b1405; }
+  .get { display: inline-flex; align-items: center; gap: 10px; margin: 16px 12px 6px 0; padding: 14px 24px; border-radius: 10px; background: var(--accent); color: #1b1405; font-weight: 700; text-decoration: none; font-size: 17px; }
+  .pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: start; }
+  .pics img { background: #000; }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
+  pre code { border: none; background: none; padding: 0; }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <div class="brand"><img src="img/logo.png" alt="" width="34" height="34"> Touch Panel</div>
+  <a class="lang" href="lightkey-panel-es.html" lang="es" hreflang="es">Español</a>
+  <a href="index.html">← HouseLights</a>
+  <h4>Touch Panel for Lightkey</h4>
+  <a href="#start">What it is</a>
+  <a href="#boards">The boards</a>
+  <a href="#setup">Set it up</a>
+  <a href="#buttons">Your buttons</a>
+  <a href="#wifi">Over Wi-Fi</a>
+  <a href="#licence">Licence</a>
+</nav>
+
+<main>
+<section id="start">
+  <h1>Touch Panel for Lightkey</h1>
+  <p class="lead">A small touch screen with big buttons that runs Lightkey from the wall, the sound booth or a music
+    stand. Tap <b>Walk-in</b>, <b>Worship</b> or <b>Blackout</b> and Lightkey changes the lights, while ProPresenter (or
+    anything else) stays in front on the Mac.</p>
+  <a class="get" href="touch-panel-for-lightkey.zip" download>Download Touch Panel for Lightkey</a>
+  <p class="small">Free and open source (GNU GPL v3). For a Mac with Lightkey and Python 3. The download has the panel program
+    for all three boards, the helper for the Mac, its source and its tests.</p>
+  <div class="pics">
+    <figure><img src="img/panel-4in.png" alt="A 4-inch panel with twelve buttons" loading="lazy"><figcaption>The 4" panel. (These pictures show HouseLights' buttons; with Lightkey you choose your own.)</figcaption></figure>
+    <figure><img src="img/panel-28in.png" alt="A 2.8-inch panel" loading="lazy"><figcaption>The 2.8" panel.</figcaption></figure>
+  </div>
+  <p>It started as the panel that ran a church's Christmas play with Lightkey, and grew into
+    <a href="index.html">HouseLights</a>' touch panels. HouseLights drives the same boards by itself; this project is
+    for churches that keep Lightkey.</p>
+  <div class="note"><b>Lightkey</b> is a trademark of Monospace GmbH. This project is independent and not affiliated
+    with them. Lightkey listens to OSC, and so do other lighting apps: the panel sends whatever OSC messages you give it.</div>
+</section>
+
+<section id="boards">
+  <h2>The boards</h2>
+  <p>Any of these three, with no soldering. Buy these exact boards: others with the same chip may have a different
+    screen or touch.</p>
+  <table>
+    <thead><tr><th></th><th>4"</th><th>2.8"</th><th>2.4"</th></tr></thead>
+    <tbody>
+      <tr><th>Look for</th><td><b>ES3C40P</b> (LCDwiki), ESP32-S3</td><td><b>ESP32-2432S028R</b>, the "Cheap Yellow Display"</td><td><b>ESP32-2432S024R</b></td></tr>
+      <tr><th>Screen</th><td>480 x 320, a light touch</td><td>320 x 240, press firmly</td><td>320 x 240, press firmly</td></tr>
+      <tr><th>Cable</th><td>USB-C that carries data</td><td><b>USB-A to USB-C</b> that carries data</td><td><b>USB-A to USB-C</b> that carries data</td></tr>
+      <tr><th>Where to buy</th><td><a href="https://www.amazon.com/dp/B0H9S4LQKG" target="_blank" rel="noopener">Amazon</a></td><td><a href="https://www.amazon.com/gp/product/B0CLR7MQ91" target="_blank" rel="noopener">Amazon</a></td><td>Search for ESP32-2432S024R</td></tr>
+    </tbody>
+  </table>
+  <p class="small">A charge-only cable is the most common reason a panel does not show up: try another cable first.</p>
+</section>
+
+<section id="setup">
+  <h2>Set it up</h2>
+  <ol>
+    <li>Unzip the download and open Terminal in that folder.</li>
+    <li><b>Put the program on the panel:</b> plug the panel in and run <code>bash flash.sh</code> (add <code>--2.4</code>
+      for the 2.4" board). It takes about a minute; the first time it also fetches the flashing tool.</li>
+    <li><b>Install the helper:</b> <code>bash helper/install.sh</code>. It is a small program with no window that starts
+      at login and passes the panel's taps to Lightkey.</li>
+    <li><b>Turn on OSC in Lightkey:</b> <b class="ui">Lightkey › Settings › External Control</b>, tick
+      <b class="ui">Enable OSC</b>.</li>
+  </ol>
+  <p>The top of the panel says <b>Ready</b> when the panel, the helper and Lightkey are all there,
+    <b>Not listening</b> when Lightkey is closed or its OSC is off, and <b>Offline</b> when the cable is out or the
+    helper is not running. A tap shows a check mark once its message has gone to Lightkey, and <b>Not sent</b> in red
+    when it has not.</p>
+</section>
+
+<section id="buttons">
+  <h2>Your buttons</h2>
+  <p>Up to 12 buttons, each with a name, an icon, a colour and the OSC message it sends, in
+    <code>~/Library/Application Support/LightkeyPanel/config.json</code>. Edits reach the panel within a second or two.
+    The download has a ready-made example (Walk-in, Worship, Sermon, Prayer, the house lights and Blackout) in
+    <code>helper/config.example.json</code>.</p>
+  <p>The panel's own words (<b class="ui">Tap again</b>, the menu, Settings, the PIN pad) come in English or Spanish:
+    add <code>"language": "es"</code> to <code>config.json</code> (panel program 37 or later). Your button names stay as you write them.</p>
+  <pre><code>{ "id": "worship", "label": "Worship", "icon": "music", "color": "purple",
+  "group": "look", "send": "/live/selected/cue/Worship/activate" }</code></pre>
+  <ul>
+    <li><b>send</b> is the OSC message, written as in Lightkey's manual. A cue's name goes in with <code>_</code> for a
+      space.</li>
+    <li><b>send_off</b> makes an on/off button, such as Blackout: <code>/output/master 0</code>, then
+      <code>/output/master 1</code>.</li>
+    <li><b>group</b>: buttons in a group light one at a time, like a set of looks.</li>
+    <li><code>python3 helper/helper.py --check</code> shows what every button sends, and explains any mistake.</li>
+  </ul>
+</section>
+
+<section id="wifi">
+  <h2>Over Wi-Fi</h2>
+  <div class="note untested"><b>New, and UNTESTED with a real panel:</b> the panels already talk to HouseLights over
+    Wi-Fi, and the helper now answers them the same way, but this has only been tested with a pretend panel.</div>
+  <ol>
+    <li>Choose a PIN of 4 to 8 digits (not an easy one like 1234) and add it to <code>config.json</code>:
+      <code>"wifi": {"pin": "your PIN"}</code>. The helper then listens for panels on port 7702.</li>
+    <li>With the panel plugged in by USB, run <code>helper.py --wifi</code> and type the network's name and password
+      (the panels use 2.4 GHz Wi-Fi). The password goes to the panel over the cable and is not kept on the Mac.</li>
+    <li>When the panel's top bar says <b>Wi-Fi</b>, unplug it: it carries on over Wi-Fi. Give the Mac a fixed address in
+      the router so the panels keep finding it.</li>
+  </ol>
+  <p class="small">Anyone with the PIN on the same network can press the buttons; after five wrong PINs a device waits a
+    minute.</p>
+</section>
+
+<section id="licence">
+  <h2>Licence</h2>
+  <p>GNU GPL v3 or later, © 2026 Sam Okun. The download's <code>THIRD_PARTY_NOTICES.md</code> lists the open-source pieces it is built
+    from (pyserial, python-osc, the Arduino core for the ESP32, LovyanGFX, and the Inter and Material Symbols fonts).
+    The panel program's source is included, so you can change it and build your own with PlatformIO.</p>
+</section>
+<footer><p class="small">HouseLights and this touch panel are free. If they help your church, you can <a href="https://www.somosnuevavida.com/en/donar" target="_blank" rel="noopener">donate to the church where they were made</a>.</p></footer>
+</main>
+</div>
+</body>
+</html>

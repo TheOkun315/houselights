@@ -1,0 +1,1047 @@
+// Building hub: speaks Zigbee to wall switches and bulbs around the building, for HouseLights. See hub/README.md.
+//
+// One program for every hub. The main hub starts the building's Zigbee network and lets new switches in; the others join it
+// and pass everything on. UNTESTED: no C5 board has run this yet.
+//
+// It is set up once over USB and then hangs anywhere there is power: the same lines go over Wi-Fi (TCP, port 7703), but only
+// with somebody who proves the key HouseLights gave it over USB. It answers whoever has the key, so it needs no particular Mac.
+//
+// Over USB (115200, one line each; HouseLights or a person can type them):
+//   HELLO              -> HELLO:houselights-hub:<program>:<chip>:<main|extra>:<name>   (also said every second)
+//   NAME:<name>           up to 20 letters, shown on the screen
+//   MAIN:<1|0>            this hub starts the network (1) or joins one (0); forgets its network and restarts
+//   PAIR:<seconds>        lets new switches in, 0 to 180; only the main hub
+//   LIGHTS             -> LIGHT:<address>:<endpoint>:<on|off|?> for each one it knows, then LIGHTS:<count>
+//   SET:<address>:<endpoint>:<on|off>
+//                      -> the light's own answer, LIGHT:...: never taken for granted
+//   TIMES:<label>:<count>[:<latitude>:<longitude>]  and then so many lines
+//   AT:<hhmm, or rise or set, with the minutes from it: set-15>:<days, 1 is Monday>:<on|off>:<* or address:endpoint,...>
+//                         what it does by itself at set times, also with every Mac off, in place of what it had; main hub only.
+//                         The place, in hundredths of a degree north and east, is for sunrise and sunset
+//                      -> OK:times, or ERR, and then it goes on with the ones it had
+//   CLOCK:<Unix seconds>:<time zone as POSIX writes it>
+//                         the time, for a hub that cannot ask the internet; and the zone, which only HouseLights knows
+//   SKIP:<Unix seconds>   leaves out what is set for that one moment; 0 takes that back
+//   (after HELLO)      -> TIMES:<label or ->:<1 when it knows the time>:<next, or 0>:<skipped, or 0>:<last ran, or 0>:<lights
+//                         then>:<of those, how many did not do it>
+//   FORGET:<address>[:<endpoint>]
+//                         takes a light off this hub's list, until somebody adds it again
+//   NET:<network>\t<password>\t<key>
+//                         joins this Wi-Fi; an empty network turns it off. USB only
+//                      -> WIFI:<board>\t<state>\t<address>\t<signal>\t<network>   (also when it changes)
+//
+// Over Wi-Fi, before anything else (HMAC-SHA256 with the key, in hex; neither side ever sends the key):
+//                      -> HELLO:...  then  CHALLENGE:<32 hex digits>
+//   KEY:<of "hub:<challenge>:<the address it called>">:<32 hex digits of its own>
+//                      -> OK:key:<of "house:<those digits>">, or ERR and the end
+//   KEY:<of "room:...">   the same from a touch panel for one room, which may then only say HELLO, LIGHTS and SET
+//   UPDATE:<bytes>:<SHA-256>:<of "update:<challenge>:<SHA-256>">, then the program itself
+//                      -> OK:updated and a restart. A new program nobody can reach within three minutes, or
+//                         one that cannot start Zigbee, is given up again
+// Every five seconds it says HELLO on UDP 7703 to the whole network, so that a new address is found.
+#include <Arduino.h>
+#include <Preferences.h>
+#include <Update.h>
+#include <WiFi.h>
+#include <Wire.h>
+#include <Zigbee.h>
+#include <esp_coexist.h>
+#include <esp_ota_ops.h>
+#include <esp_sntp.h>
+#include <lwip/sockets.h>
+#include <mbedtls/md.h>
+#include <mbedtls/sha256.h>
+#include <sys/time.h>
+#include <time.h>
+
+#include <algorithm>
+#include <atomic>
+#include <mutex>
+#include <string>
+#include <vector>
+
+#include "screen.h"
+
+#ifndef SCREEN_SDA_PIN  // the XIAO's are in platformio.ini: D4 and D5, where Seeed's expansion base has its screen too
+#define SCREEN_SDA_PIN 9
+#define SCREEN_SCL_PIN 10
+#endif
+
+#ifndef HUB_BOARD  // the program is made for a board: another one has its screen on other pins
+#define HUB_BOARD "c5"
+#endif
+
+static const char *VERSION = "7";
+static const uint16_t WIFI_PORT = 7703;
+static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000;
+static const int SCREEN_SDA = SCREEN_SDA_PIN, SCREEN_SCL = SCREEN_SCL_PIN, SCREEN_ADDRESS = 0x3C;
+static const uint32_t HELLO_MS = 1000, HOST_MS = 5000, ASK_MS = 20000;
+static const int PAIR_MOST = 180;
+static const size_t LIGHTS_MOST = 64, TIMES_MOST = 24;
+static const size_t LINE_MOST = 1400, STRANGER_MOST = 300;  // an AT line may name every light
+
+struct Light {
+  esp_zb_ieee_addr_t address;  // the one it was made with: the short one changes when a switch joins again
+  uint8_t endpoint;            // a double switch is two lights at one address
+  int8_t on = -1;              // what the light itself last said; -1 before that
+  bool tell = false;           // it said something new, which nobody has been told yet
+};
+
+/** Something it does by itself, every week. */
+struct Timed {
+  uint16_t at;   // 2230 is half past ten in the evening
+  uint8_t days;  // bit 0 is Monday
+  bool on, all;  // all: every light it knows by then, also one added later
+  std::vector<Light> which;
+  uint8_t sun = 0;   // 1: at sunrise, 2: at sunset, and then `at` is not used
+  int16_t from = 0;  // so many minutes after it, or before when below 0
+};
+
+/** A light on its way to on or off. `sure`: nobody is there to see whether it worked, so it is asked for twice. */
+struct Job {
+  Light light;
+  bool on, sure;
+  int sent = 0;
+};
+
+/** Somebody on Wi-Fi. Nothing they say counts before they have proven the key. */
+struct Caller {
+  NetworkClient net;
+  std::string line, challenge;
+  bool there = false, proven = false, tooLong = false, panel = false;
+  uint32_t since = 0, heardAt = 0;
+};
+
+static Preferences memory;
+static ZigbeeSwitch lights(1);
+static std::mutex listLock;  // the list is written by Zigbee's own task too
+static std::vector<Light> list;
+static std::vector<Light> gone;  // forgotten here, though Zigbee's own table may bring them back at every start
+static bool listChanged;
+static bool zigbeeRuns;
+static bool trialOver;  // the running program is not, or no longer, a new one on trial
+static uint32_t joinUntil;       // a light that appears before this has just been added by somebody, also a forgotten one
+static const uint32_t JOIN_GRACE_MS = 15000;
+static std::string name = "Hub";
+static bool isMain, screenThere;
+static uint32_t hostAt, pairUntil;
+static Caller callers[8];  // HouseLights, and the room panels when HouseLights is not there
+static Caller *asking;  // whose line is being answered; null for USB
+static std::string network, password, key;
+static NetworkServer server(WIFI_PORT);
+static const char *notice;  // on the screen in place of the rest
+
+// ---- Saying things: USB and Wi-Fi hear the same lines
+
+static Caller *comingFrom;  // who is telling the set times just now; null for USB
+static size_t comingCount;  // how many there will be, 0 for nobody telling
+
+static void drop(Caller &c) {
+  if (comingFrom == &c) comingFrom = nullptr, comingCount = 0;
+  c.net.stop();
+  c.line.clear(), c.challenge.clear();
+  c.there = c.proven = c.tooLong = c.panel = false;
+}
+
+/** Never waits: somebody who does not listen is dropped, so that one closed laptop cannot hold up the lights. */
+static void sendTo(Caller &c, const std::string &line) {
+  if (c.there && send(c.net.fd(), line.data(), line.size(), MSG_DONTWAIT) != (ssize_t)line.size()) drop(c);
+}
+
+static void sayAll(const std::string &line) {
+  Serial.print(line.c_str());
+  for (auto &c : callers)
+    if (c.proven) sendTo(c, line);
+}
+
+/** To whoever asked. */
+static void answer(const char *format, ...) {
+  char text[160];
+  va_list values;
+  va_start(values, format);
+  vsnprintf(text, sizeof text - 1, format, values);
+  va_end(values);
+  strcat(text, "\n");
+  if (asking) sendTo(*asking, text);
+  else Serial.print(text);
+}
+
+static std::string hex(const esp_zb_ieee_addr_t a) {
+  char text[17];
+  for (int i = 0; i < 8; i++) snprintf(text + i * 2, 3, "%02X", a[7 - i]);
+  return text;
+}
+
+static std::string lightLine(const Light &l) {
+  return "LIGHT:" + hex(l.address) + ":" + std::to_string(l.endpoint) + (l.on < 0 ? ":?\n" : l.on ? ":on\n" : ":off\n");
+}
+
+/** What the lights said since the last time. Said from here and not from Zigbee's own task, which must never wait. */
+static void tellNews() {
+  std::string news;
+  {
+    std::lock_guard<std::mutex> hold(listLock);
+    for (auto &l : list)
+      if (l.tell) l.tell = false, news += lightLine(l);
+  }
+  if (!news.empty()) sayAll(news);
+}
+
+static bool sameLight(const Light &a, const Light &b) { return a.endpoint == b.endpoint && !memcmp(a.address, b.address, 8); }
+
+// ---- The list of lights, kept over a restart
+
+static std::string pack(const std::vector<Light> &lights) {
+  std::string packed;
+  for (auto &l : lights) packed.append((const char *)l.address, 8).push_back((char)l.endpoint);
+  return packed;
+}
+
+/** An empty list is no entry at all: the memory takes nothing of no length. */
+static bool keep(const char *key, const std::string &packed) {
+  if (packed.empty()) return !memory.isKey(key) || memory.remove(key);
+  return memory.putBytes(key, packed.data(), packed.size()) == packed.size();
+}
+
+static void saveList() {
+  static uint32_t failedAt;  // not at every turn of the loop: that would only wear the memory
+  if (failedAt && millis() - failedAt < SAVE_AGAIN_MS) return;
+  std::string packed;
+  {
+    std::lock_guard<std::mutex> hold(listLock);
+    if (!listChanged) return;
+    listChanged = false;  // before writing, so that what changes meanwhile is saved next time
+    packed = pack(list);
+  }
+  bool kept = keep("lights", packed);
+  kept &= keep("gone", pack(gone));
+  failedAt = kept ? 0 : millis() | 1;
+  if (kept) return;
+  std::lock_guard<std::mutex> hold(listLock);
+  listChanged = true;
+}
+
+static void loadList(const char *key, std::vector<Light> &list) {
+  std::vector<uint8_t> packed(memory.getBytesLength(key));
+  if (!packed.empty()) memory.getBytes(key, packed.data(), packed.size());
+  for (size_t i = 0; i + 9 <= packed.size(); i += 9) {
+    Light l;
+    memcpy(l.address, &packed[i], 8);
+    l.endpoint = packed[i + 8];
+    list.push_back(l);
+  }
+}
+
+/** The library's own list, which Zigbee's task adds to while a switch joins: only to be touched while that task stands still.
+ *  Never ask for this while holding `listLock`: heard() takes them the other way round. */
+struct ZigbeeStill {
+  ZigbeeStill() { esp_zb_lock_acquire(portMAX_DELAY); }
+  ~ZigbeeStill() { esp_zb_lock_release(); }
+};
+
+/** New switches appear in the library's list once they are bound. */
+static void takeNew() {
+  static uint32_t at;
+  if (!zigbeeRuns || millis() - at < 500) return;
+  at = millis();
+  bool adding = joinUntil && (int32_t)(joinUntil - millis()) > 0;
+  ZigbeeStill still;
+  for (auto *d : lights.getBoundDevices()) {
+    auto forgotten = std::find_if(gone.begin(), gone.end(), [&](Light &l) { return l.endpoint == d->endpoint && !memcmp(l.address, d->ieee_addr, 8); });
+    if (forgotten != gone.end()) {
+      if (!adding) {
+        lights.removeBoundDevice(d);
+        continue;
+      }
+      gone.erase(forgotten);
+      listChanged = true;
+    }
+    std::lock_guard<std::mutex> hold(listLock);
+    bool known = false;
+    for (auto &l : list) known |= l.endpoint == d->endpoint && !memcmp(l.address, d->ieee_addr, 8);
+    if (known || list.size() >= LIGHTS_MOST) continue;
+    Light l;
+    memcpy(l.address, d->ieee_addr, 8);
+    l.endpoint = d->endpoint;
+    l.tell = true;
+    list.push_back(l);
+    listChanged = true;
+  }
+}
+
+/** A light says it is on or off: after a command, or because somebody pressed the switch on the wall. */
+static void heard(bool on, uint8_t endpoint, esp_zb_zcl_addr_t from) {
+  esp_zb_ieee_addr_t address;
+  if (from.addr_type == ESP_ZB_ZCL_ADDR_TYPE_IEEE) memcpy(address, from.u.ieee_addr, 8);
+  else if (esp_zb_ieee_address_by_short(from.u.short_addr, address) != ESP_OK) return;
+  std::lock_guard<std::mutex> hold(listLock);
+  for (auto &l : list) {
+    if (l.endpoint != endpoint || memcmp(l.address, address, 8) || l.on == on) continue;
+    l.on = on;
+    l.tell = true;
+  }
+}
+
+// ---- The screen: every step is allowed to fail, the hub works without one
+
+static bool tell(std::initializer_list<uint8_t> commands) {
+  Wire.beginTransmission(SCREEN_ADDRESS);
+  Wire.write((uint8_t)0x00);
+  for (uint8_t c : commands) Wire.write(c);
+  return Wire.endTransmission() == 0;
+}
+
+static void startScreen() {
+  Wire.begin(SCREEN_SDA, SCREEN_SCL, 400000);
+  Wire.setTimeOut(20);
+  // SSD1306, 128x64: its own charge pump on, picture memory left to right, right way up, dimmed (it is on all year).
+  screenThere = tell({0xAE, 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0x00, 0x40, 0x8D, 0x14, 0x20, 0x00, 0xA1, 0xC8, 0xDA, 0x12, 0x81, 0x20,
+                      0xD9, 0xF1, 0xDB, 0x40, 0xA4, 0xA6, 0xAF});
+}
+
+static void serviceScreen() {
+  static uint32_t at;
+  static uint8_t shown[sizeof screen::dots];
+  if (!screenThere || millis() - at < 250) return;
+  at = millis();
+  int known;
+  {
+    std::lock_guard<std::mutex> hold(listLock);
+    known = list.size();
+  }
+  int pairing = pairUntil ? (int32_t)(pairUntil - millis()) / 1000 : 0;
+  // Other hubs are not counted yet: they will say so themselves once hubs talk to each other.
+  screen::draw({name.c_str(), isMain, Zigbee.connected(), 0, known, hostAt && millis() - hostAt < HOST_MS, pairing, notice});
+  if (!memcmp(shown, screen::dots, sizeof shown)) return;
+  memcpy(shown, screen::dots, sizeof shown);
+  if (!tell({0x21, 0, 127, 0x22, 0, 7})) return;
+  for (size_t i = 0; i < sizeof shown; i += 16) {
+    Wire.beginTransmission(SCREEN_ADDRESS);
+    Wire.write((uint8_t)0x40);
+    Wire.write(shown + i, 16);
+    Wire.endTransmission();
+  }
+}
+
+// ---- Commands
+
+static std::string helloLine() {
+  char chip[13];
+  uint64_t mac = ESP.getEfuseMac();
+  for (int i = 0; i < 6; i++) snprintf(chip + i * 2, 3, "%02X", (uint8_t)(mac >> (8 * i)));
+  return std::string("HELLO:houselights-hub:") + VERSION + ":" + chip + (isMain ? ":main:" : ":extra:") + name + "\n";
+}
+
+static void sayHello() { sayAll(helloLine()); }
+
+static volatile uint8_t joinFailure;  // why it could not join: written by the Wi-Fi task
+
+static std::string wifiLine() {
+  bool on = WiFi.isConnected();
+  int why = joinFailure;
+  const char *state = network.empty() ? "off"
+                      : on            ? "on"
+                      : why == WIFI_REASON_NO_AP_FOUND ? "no-network"
+                      : why == WIFI_REASON_AUTH_FAIL || why == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT || why == WIFI_REASON_HANDSHAKE_TIMEOUT
+                          ? "wrong-password"
+                          : "joining";
+  return std::string("WIFI:") + HUB_BOARD + "\t" + state + "\t" + (on ? WiFi.localIP().toString().c_str() : "") + "\t" +
+         (on ? std::to_string(WiFi.RSSI()) : "") + "\t" + network + "\n";
+}
+
+// ---- The key
+
+static std::string hexOf(const uint8_t *bytes, size_t count) {
+  std::string text;
+  char pair[3];
+  for (size_t i = 0; i < count; i++) snprintf(pair, sizeof pair, "%02x", bytes[i]), text += pair;
+  return text;
+}
+
+static bool isHex(const std::string &text, size_t length) {
+  return text.size() == length && text.find_first_not_of("0123456789abcdef") == std::string::npos;
+}
+
+/** Proof of the key for one purpose, so that an answer to one question never answers another. */
+static std::string proof(const std::string &text) {
+  uint8_t out[32];
+  mbedtls_md_hmac(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), (const uint8_t *)key.data(), key.size(), (const uint8_t *)text.data(),
+                  text.size(), out);
+  return hexOf(out, sizeof out);
+}
+
+static bool same(const std::string &a, const std::string &b) {
+  uint8_t differ = a.size() != b.size();
+  for (size_t i = 0; i < a.size() && i < b.size(); i++) differ |= a[i] ^ b[i];
+  return !differ;
+}
+
+// ---- A new program over Wi-Fi
+
+/** Takes over until the program is in or has failed; Zigbee runs on in its own task. `rest`: UPDATE's three parts. */
+static void takeProgram(Caller &c, const std::string &rest) {
+  // It would be written over the old program, which is about to come back.
+  if (!trialOver && !zigbeeRuns) return answer("ERR:the last update has no Zigbee, wait three minutes");
+  size_t first = rest.find(':'), second = rest.find(':', first + 1);
+  if (first == std::string::npos || second == std::string::npos) return answer("ERR:which program?");
+  size_t size = strtoul(rest.c_str(), nullptr, 10);
+  std::string sum = rest.substr(first + 1, second - first - 1);
+  // The proof names the program, so nobody on the way can put another in its place.
+  if (!isHex(sum, 64) || !same(rest.substr(second + 1), proof("update:" + c.challenge + ":" + sum))) return answer("ERR:wrong key");
+  if (!size || !Update.begin(size)) return answer("ERR:no room for that program");
+  notice = "Updating";
+  serviceScreen();
+  answer("OK:send");
+  mbedtls_sha256_context sha;
+  mbedtls_sha256_init(&sha);
+  mbedtls_sha256_starts(&sha, 0);
+  static uint8_t part[4096];
+  size_t got = 0;
+  uint32_t at = millis();
+  while (got < size && millis() - at < 15000) {
+    int n = recv(c.net.fd(), part, std::min(sizeof part, size - got), MSG_DONTWAIT);
+    if (n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK)) break;
+    if (n < 0) {
+      delay(2);
+      continue;
+    }
+    mbedtls_sha256_update(&sha, part, n);
+    if (Update.write(part, n) != (size_t)n) break;
+    got += n, at = millis();
+    delay(1);
+  }
+  uint8_t out[32];
+  mbedtls_sha256_finish(&sha, out);
+  mbedtls_sha256_free(&sha);
+  notice = zigbeeRuns ? nullptr : "No Zigbee";
+  if (got != size || !same(hexOf(out, sizeof out), sum)) {
+    Update.abort();
+    return answer("ERR:the program did not arrive whole");
+  }
+  if (!Update.end(true)) return answer("ERR:%s", Update.errorString());
+  answer("OK:updated");
+  delay(500);
+  ESP.restart();
+}
+
+/** The core asks: a new program is not kept just because it started. See trustProgram(). */
+extern "C" bool verifyRollbackLater() { return true; }
+
+/** Keeps a new program once somebody with the key has reached it, so the next one can come too, and its Zigbee started.
+ *  Otherwise the old one comes back by itself: a hub high on a wall must never need a cable because of an update. */
+static void trustProgram(bool reached) {
+  if (trialOver) return;
+  esp_ota_img_states_t state;
+  if (esp_ota_get_state_partition(esp_ota_get_running_partition(), &state) != ESP_OK || state != ESP_OTA_IMG_PENDING_VERIFY) {
+    trialOver = true;
+  } else if (reached && zigbeeRuns) {
+    trialOver = true;
+    esp_ota_mark_app_valid_cancel_rollback();
+  } else if (millis() > TRUST_MS) {
+    esp_ota_mark_app_invalid_rollback_and_reboot();
+  }
+}
+
+static bool readAddress(const std::string &text, esp_zb_ieee_addr_t a) {
+  if (text.size() != 16 || text.find_first_not_of("0123456789ABCDEFabcdef") != std::string::npos) return false;
+  for (int i = 0; i < 8; i++) a[7 - i] = strtoul(text.substr(i * 2, 2).c_str(), nullptr, 16);
+  return true;
+}
+
+// ---- Set times: the hub keeps them and does them, so they also happen with every Mac off
+
+static std::vector<Timed> times, coming;  // coming: being told, until the last one is there
+static std::string timesLabel = "-", comingLabel;  // with the place after it, when it was told one
+static std::vector<Job> jobs;
+static std::atomic<bool> clockKnown;     // written by the network's task too
+static std::atomic<uint32_t> netClockAt;  // when the internet last said the time, 0 for never
+static time_t skipped, ranAt;
+static int ranOf, ranMissed;
+
+// Kept under one of two keys in turn, and "timesNow" says which counts. Program 5 knew only the first.
+static const char *const TIMES_KEYS[] = {"times", "times2"};
+
+static const uint8_t SUN_BYTE = 200;  // in place of the hour: and then 1 for rise or 2 for set, with the minutes from it
+
+/** With their label in one piece, so that a power cut leaves the old ones or the new ones, never a mixture. */
+static std::string packTimes(const std::string &label, const std::vector<Timed> &times) {
+  std::string packed = label + "\n";
+  for (auto &t : times) {
+    for (int part : {t.sun ? SUN_BYTE + t.sun : t.at / 100, t.sun ? t.from + 128 : t.at % 100, (int)t.days, (int)t.on, t.all ? 255 : (int)t.which.size()}) packed.push_back((char)part);
+    packed += pack(t.which);
+  }
+  return packed;
+}
+
+static void loadTimes() {
+  const char *key = TIMES_KEYS[memory.getBool("timesNow", false)];
+  std::string packed(memory.getBytesLength(key), 0);
+  if (!packed.empty()) memory.getBytes(key, &packed[0], packed.size());
+  auto byte = [&](size_t i) { return (uint8_t)packed[i]; };
+  size_t begin = packed.find('\n');
+  if (begin == std::string::npos) begin = packed.size();
+  else timesLabel = packed.substr(0, begin);
+  for (size_t i = begin + 1; i + 5 <= packed.size();) {
+    bool sun = byte(i) > SUN_BYTE;
+    Timed t{(uint16_t)(sun ? 0 : byte(i) * 100 + byte(i + 1)), byte(i + 2), byte(i + 3) == 1, byte(i + 4) == 255, {},
+            (uint8_t)(sun ? byte(i) - SUN_BYTE : 0), (int16_t)(sun ? byte(i + 1) - 128 : 0)};
+    size_t count = t.all ? 0 : byte(i + 4);
+    for (i += 5; count-- && i + 9 <= packed.size(); i += 9) {
+      Light l;
+      memcpy(l.address, &packed[i], 8);
+      l.endpoint = byte(i + 8);
+      t.which.push_back(l);
+    }
+    times.push_back(t);
+  }
+  skipped = memory.getLong64("skip", 0);
+}
+
+static void useZone(const std::string &zone) {
+  setenv("TZ", zone.c_str(), 1);
+  tzset();
+}
+
+/** In autumn an hour comes twice. Set times go by the first one. */
+static bool isSecond(time_t moment) {
+  tm at, before;
+  time_t earlier = moment - 3600;
+  localtime_r(&moment, &at), localtime_r(&earlier, &before);
+  return at.tm_hour == before.tm_hour && at.tm_min == before.tm_min;
+}
+
+/** Sunrise or sunset of the day with this noon on the wall, to the minute and good to about two; 0 when the sun does not rise or
+ *  set that day, or the place is not known. The usual equation: https://en.wikipedia.org/wiki/Sunrise_equation */
+static time_t sunAt(time_t wallNoon, bool rise) {
+  int north, east;
+  size_t place = timesLabel.find(':');
+  if (place == std::string::npos || sscanf(timesLabel.c_str() + place, ":%d:%d", &north, &east) != 2) return 0;
+  static const double RAD = M_PI / 180, NOON_2000 = 10957.5;  // in days since 1970, as all of these are from there
+  double noon = round(wallNoon / 86400.0 - NOON_2000 + east / 36000.0) - east / 36000.0;
+  double anomaly = (357.5291 + 0.98560028 * noon) * RAD;
+  double along = anomaly + (1.9148 * sin(anomaly) + 0.02 * sin(2 * anomaly) + 0.0003 * sin(3 * anomaly) + 282.9372) * RAD;
+  double middle = noon + 0.0053 * sin(anomaly) - 0.0069 * sin(2 * along);
+  double tilt = asin(sin(along) * sin(23.4397 * RAD)), lat = north / 100.0 * RAD;
+  double half = (sin(-0.833 * RAD) - sin(lat) * sin(tilt)) / (cos(lat) * cos(tilt));
+  if (!(half >= -1 && half <= 1)) return 0;
+  return (time_t)round((middle + (rise ? -1 : 1) * acos(half) / (2 * M_PI) + NOON_2000) * 1440) * 60;
+}
+
+/** When it comes on the day that is so many days after this moment's; 0 when it does not come that day. After sunset may be after
+ *  midnight, and still belongs to the day before. */
+static time_t momentOn(const Timed &t, time_t near, int day) {
+  tm at;
+  localtime_r(&near, &at);
+  at.tm_mday += day, at.tm_hour = t.sun ? 12 : t.at / 100, at.tm_min = t.sun ? 0 : t.at % 100, at.tm_sec = 0, at.tm_isdst = -1;
+  time_t moment = mktime(&at);
+  if (!(t.days >> (at.tm_wday + 6) % 7 & 1)) return 0;
+  if (t.sun) {
+    time_t sun = sunAt(moment, t.sun == 1);
+    return sun ? sun + t.from * 60 : 0;
+  }
+  // An hour that the change to summer time leaves out does not come that day.
+  if (at.tm_hour * 100 + at.tm_min != t.at) return 0;
+  return isSecond(moment) ? moment - 3600 : moment;
+}
+
+static bool isDue(const Timed &t, time_t moment) {
+  for (int day = -1; day <= 1; day++)
+    if (momentOn(t, moment, day) == moment) return true;
+  return false;
+}
+
+/** The next moment something is set for, or 0. */
+static time_t nextTime() {
+  time_t now = time(nullptr), next = 0;
+  if (!clockKnown) return 0;
+  for (auto &t : times)
+    for (int day = -1; day <= 8; day++) {
+      time_t moment = momentOn(t, now, day);
+      if (moment <= now) continue;
+      if (!next || moment < next) next = moment;
+      break;
+    }
+  return next;
+}
+
+static std::string timesLine() {
+  return "TIMES:" + timesLabel.substr(0, timesLabel.find(':')) + (clockKnown ? ":1:" : ":0:") + std::to_string((long long)nextTime()) + ":" + std::to_string((long long)skipped) +
+         ":" + std::to_string((long long)ranAt) + ":" + std::to_string(ranOf) + ":" + std::to_string(ranMissed);
+}
+
+/** One after another, so that a whole building does not talk at once. What is asked for last counts. */
+static void ask(const Light &light, bool on, bool sure) {
+  jobs.erase(std::remove_if(jobs.begin(), jobs.end(), [&](Job &j) { return sameLight(j.light, light); }), jobs.end());
+  jobs.push_back({light, on, sure});
+}
+
+static void doJobs() {
+  static uint32_t sentAt;
+  static bool again;
+  static const uint32_t APART_MS = 60, ANSWER_MS = 10000;
+  if (jobs.empty()) return (void)(again = false);
+  if (millis() - sentAt < APART_MS) return;
+  // Done as soon as the light says so: what a hand on the wall does after that is left alone.
+  {
+    std::lock_guard<std::mutex> hold(listLock);
+    jobs.erase(std::remove_if(jobs.begin(), jobs.end(),
+                              [](Job &j) {
+                                if (!j.sent) return false;
+                                for (auto &l : list)
+                                  if (sameLight(l, j.light)) return l.on == (int)j.on;
+                                return true;  // taken off the list meanwhile
+                              }),
+               jobs.end());
+  }
+  auto next = std::find_if(jobs.begin(), jobs.end(), [](Job &j) { return j.sent == 0; });
+  if (next == jobs.end() && again) next = std::find_if(jobs.begin(), jobs.end(), [](Job &j) { return j.sent == 1; });
+  if (next != jobs.end()) {
+    sentAt = millis(), next->sent++;
+    if (next->sure) {
+      std::lock_guard<std::mutex> hold(listLock);
+      for (auto &l : list)
+        if (sameLight(l, next->light)) l.on = -1;  // only what it says from now on counts
+    }
+    if (Zigbee.connected()) {
+      if (next->on) lights.lightOn(next->light.endpoint, next->light.address);
+      else lights.lightOff(next->light.endpoint, next->light.address);
+      lights.getLightState(next->light.endpoint, next->light.address);  // its answer comes back through heard()
+    }
+    if (!next->sure) jobs.erase(next);
+    return;
+  }
+  // All of them are sent. They have time to answer; those that do not are asked once more.
+  if (jobs.empty() || millis() - sentAt < ANSWER_MS) return;
+  if (again) ranMissed = jobs.size(), jobs.clear();
+  again = !again;
+}
+
+static void runTimes(time_t moment) {
+  bool any = false;
+  for (auto &t : times) {
+    if (moment == skipped || !isDue(t, moment)) continue;
+    if (!any) any = true, ranAt = moment, ranOf = ranMissed = 0;
+    std::vector<Light> now;
+    {
+      std::lock_guard<std::mutex> hold(listLock);
+      for (auto &l : list)
+        if (t.all || std::any_of(t.which.begin(), t.which.end(), [&](const Light &w) { return sameLight(w, l); })) now.push_back(l);
+    }
+    for (auto &l : now) ask(l, t.on, true);
+  }
+  if (any) ranOf = std::count_if(jobs.begin(), jobs.end(), [](Job &j) { return j.sure; });
+}
+
+/** Every minute once, in order. One that was missed, because the power was out or the time not known, is not made up for. */
+static void serviceTimes() {
+  static time_t minute;
+  if (!clockKnown) return;
+  time_t now = time(nullptr) / 60;
+  // Set back an hour or less: it waits, rather than do the same again. Anything more was a wrong clock.
+  if (!minute || now > minute + 10 || now < minute - 60) minute = now;
+  while (minute < now) runTimes(++minute * 60);
+}
+
+static bool readLights(const std::string &text, std::vector<Light> &to);
+
+/** `<hhmm, rise+0 or set-15>:<days>:<on|off>:<* or lights>` */
+static bool readTimed(const std::string &text, Timed &t) {
+  unsigned at = 0;
+  int from = 0, sun = !text.compare(0, 4, "rise") ? 1 : !text.compare(0, 3, "set") ? 2 : 0;
+  std::string rest = text;
+  if (sun) {
+    char *end;
+    from = strtol(text.c_str() + (sun == 1 ? 4 : 3), &end, 10);
+    if (from < -120 || from > 120 || *end != ':') return false;
+    rest = std::string("0") + end;
+  }
+  char days[8] = "", state[4] = "";
+  int used = 0;
+  if (sscanf(rest.c_str(), "%4u:%7[1-7]:%3[a-z]:%n", &at, days, state, &used) != 3 || !used || at / 100 > 23 || at % 100 > 59) return false;
+  if (strcmp(state, "on") && strcmp(state, "off")) return false;
+  t = {(uint16_t)at, 0, !strcmp(state, "on"), rest.substr(used) == "*", {}, (uint8_t)sun, (int16_t)from};
+  for (char *d = days; *d; d++) t.days |= 1 << (*d - '1');
+  return t.all || readLights(rest.substr(used), t.which);
+}
+
+static void joinWifi();
+
+static bool readLights(const std::string &text, std::vector<Light> &to) {
+  for (size_t at = 0; at < text.size();) {
+    size_t end = std::min(text.find(',', at), text.size());
+    std::string one = text.substr(at, end - at);
+    Light l;
+    int endpoint = one.size() > 17 && one[16] == ':' ? atoi(one.c_str() + 17) : 0;
+    if (endpoint < 1 || endpoint > 240 || !readAddress(one.substr(0, 16), l.address) || to.size() >= LIGHTS_MOST) return false;
+    l.endpoint = endpoint;
+    to.push_back(l);
+    at = end + 1;
+  }
+  return !to.empty();
+}
+
+/** Written beside the ones that count, which are only let go once these are safely there. */
+static bool keepTimes(const std::string &packed) {
+  bool now = memory.getBool("timesNow", false), next = !now;
+  if (memory.isKey(TIMES_KEYS[next])) memory.remove(TIMES_KEYS[next]);  // left by a power cut, and in the way
+  if (memory.putBytes(TIMES_KEYS[next], packed.data(), packed.size()) != packed.size() || !memory.putBool("timesNow", next)) {
+    if (memory.isKey(TIMES_KEYS[next])) memory.remove(TIMES_KEYS[next]);
+    return false;
+  }
+  if (memory.isKey(TIMES_KEYS[now])) memory.remove(TIMES_KEYS[now]);
+  return true;
+}
+
+/** All of them have arrived. */
+static void takeTimes() {
+  bool kept = keepTimes(packTimes(comingLabel, coming));
+  if (kept) times = std::move(coming), timesLabel = comingLabel;
+  coming.clear(), comingCount = 0;
+  answer(kept ? "OK:times" : "ERR:no room for those times, so the old ones stay");
+}
+
+static void onLine(const std::string &line) {
+  size_t colon = line.find(':');
+  std::string kind = line.substr(0, colon), rest = colon == std::string::npos ? "" : line.substr(colon + 1);
+  bool panel = asking && asking->panel;
+  if (panel && kind != "HELLO" && kind != "LIGHTS" && kind != "SET") return answer("ERR:only for HouseLights");
+  if (!panel) hostAt = millis() | 1;  // the screen's dot for HouseLights
+  if (kind == "HELLO") {
+    trustProgram(!panel && (asking || network.empty()));  // a new program is good when HouseLights can bring the next one
+    answer("%s", helloLine().substr(0, helloLine().size() - 1).c_str());
+    std::string wifi = wifiLine();
+    answer("%s", wifi.substr(0, wifi.size() - 1).c_str());
+    if (!panel && isMain) answer("%s", timesLine().c_str());
+    return;
+  }
+  if (kind == "TIMES") {
+    size_t at = rest.find(':');
+    char *end = nullptr;
+    size_t count = at == std::string::npos ? TIMES_MOST + 1 : strtoul(rest.c_str() + at + 1, &end, 10);
+    std::string place = end ? end : "";
+    int north = 0, east = 0, used = 0;
+    if (!place.empty() && (sscanf(place.c_str(), ":%6d:%6d%n", &north, &east, &used) != 2 || (size_t)used != place.size() || abs(north) > 9000 || abs(east) > 18000))
+      return answer("ERR:what place?");
+    if (!isMain) return answer("ERR:only the main hub keeps times");
+    if (count > TIMES_MOST || !at || at > 32) return answer("ERR:which times?");
+    comingLabel = rest.substr(0, at) + place, comingCount = count, comingFrom = asking;
+    coming.clear();
+    return count ? void() : takeTimes();
+  }
+  if (kind == "AT") {
+    Timed t;
+    if (!comingCount || comingFrom != asking) return answer("ERR:TIMES first");  // two who tell at once are not mixed
+    if (!readTimed(rest, t)) return comingCount = 0, answer("ERR:not a time");  // all of them or none
+    coming.push_back(t);
+    return coming.size() < comingCount ? void() : takeTimes();
+  }
+  if (kind == "CLOCK") {
+    size_t at = rest.find(':');
+    long long now = strtoll(rest.c_str(), nullptr, 10);
+    std::string zone = at == std::string::npos ? "" : rest.substr(at + 1);
+    if (now < 1700000000 || zone.empty() || zone.size() > 60) return answer("ERR:what time?");
+    if (zone != memory.getString("zone", "").c_str()) memory.putString("zone", zone.c_str());
+    useZone(zone);
+    // The internet's time is better than a Mac's, unless that was long ago.
+    if (!netClockAt || millis() - netClockAt > 86400000) {
+      timeval tv = {(time_t)now, 0};
+      if (settimeofday(&tv, nullptr)) return answer("ERR:the clock could not be set");
+    }
+    clockKnown = true;
+    return answer("OK:clock");
+  }
+  if (kind == "SKIP") {
+    skipped = strtoll(rest.c_str(), nullptr, 10);
+    memory.putLong64("skip", skipped);
+    return answer("OK:skip");
+  }
+  if (kind == "NET") {
+    if (asking) return answer("ERR:only over USB");
+    size_t a = rest.find('\t'), b = rest.find('\t', a + 1);
+    std::string newKey = b == std::string::npos ? "" : rest.substr(b + 1);
+    if (a == std::string::npos || (a && !isHex(newKey, 32))) return answer("ERR:network, password and key");
+    network = rest.substr(0, a), password = a ? rest.substr(a + 1, b - a - 1) : "", key = a ? newKey : "";
+    memory.putString("network", network.c_str());
+    memory.putString("password", password.c_str());
+    memory.putString("key", key.c_str());
+    for (auto &c : callers) drop(c);
+    joinWifi();
+    return answer("OK:wifi");
+  }
+  if (kind == "UPDATE") return asking ? takeProgram(*asking, rest) : answer("ERR:only over Wi-Fi");
+  if (kind == "NAME" && !rest.empty()) {
+    name = rest.substr(0, 20);
+    memory.putString("name", name.c_str());
+    return sayHello();
+  }
+  if (kind == "MAIN" && (rest == "1" || rest == "0")) {
+    if (isMain == (rest == "1")) return sayHello();
+    {
+      std::lock_guard<std::mutex> hold(listLock);
+      if (isMain && !list.empty()) return answer("ERR:it has lights, which it would forget");
+    }
+    memory.remove("gone");
+    memory.putBool("main", rest == "1");
+    memory.remove("lights");
+    for (auto *key : TIMES_KEYS) memory.remove(key);
+    memory.remove("timesNow");
+    answer("OK:restarting");
+    Serial.flush();
+    delay(200);
+    return Zigbee.factoryReset(true);
+  }
+  if (kind == "PAIR") {
+    if (!isMain) return answer("ERR:only the main hub lets new switches in");
+    if (!zigbeeRuns) return answer("ERR:no Zigbee network");
+    int seconds = constrain(atoi(rest.c_str()), 0, PAIR_MOST);
+    if (seconds) Zigbee.openNetwork(seconds);
+    else Zigbee.closeNetwork();
+    pairUntil = seconds ? (millis() + seconds * 1000) | 1 : 0;
+    joinUntil = (millis() + seconds * 1000 + JOIN_GRACE_MS) | 1;
+    return answer("OK:pairing %d", seconds);
+  }
+  if (kind == "LIGHTS") {
+    std::string all;
+    {
+      std::lock_guard<std::mutex> hold(listLock);
+      for (auto &l : list) all += lightLine(l);
+      all += "LIGHTS:" + std::to_string(list.size()) + "\n";
+    }
+    if (asking) return sendTo(*asking, all);
+    return (void)Serial.print(all.c_str());
+  }
+  if (kind == "SET" || kind == "FORGET") {
+    esp_zb_ieee_addr_t address;
+    if (!readAddress(rest.substr(0, 16), address)) return answer("ERR:which light?");
+    if (kind == "FORGET") {
+      int only = rest.size() > 17 ? atoi(rest.c_str() + 17) : 0;  // one half of a double switch
+      if (zigbeeRuns) {
+        // The library's list too, or takeNew() would bring it straight back.
+        ZigbeeStill still;
+        for (auto *d : lights.getBoundDevices())
+          if (!memcmp(d->ieee_addr, address, 8) && (!only || d->endpoint == only)) lights.removeBoundDevice(d);
+      }
+      std::lock_guard<std::mutex> hold(listLock);
+      for (size_t i = list.size(); i--;) {
+        if (memcmp(list[i].address, address, 8) || (only && list[i].endpoint != only)) continue;
+        if (gone.size() >= LIGHTS_MOST) gone.erase(gone.begin());
+        gone.push_back(list[i]);
+        list.erase(list.begin() + i), listChanged = true;
+      }
+      return answer("OK:forgotten");
+    }
+    int endpoint = 0;
+    char state[4] = "";
+    if (rest.size() < 20 || sscanf(rest.c_str() + 16, ":%d:%3s", &endpoint, state) != 2 || endpoint < 1 || endpoint > 240 ||
+        (strcmp(state, "on") && strcmp(state, "off")))
+      return answer("ERR:on or off?");
+    if (!Zigbee.connected()) return answer("ERR:no Zigbee network");
+    Light light;
+    memcpy(light.address, address, 8), light.endpoint = endpoint;
+    if (jobs.size() >= 2 * LIGHTS_MOST) return answer("ERR:too much at once");
+    return ask(light, !strcmp(state, "on"), false);
+  }
+  answer("ERR:unknown command");
+}
+
+static void serviceUsb() {
+  static std::string line;
+  static bool tooLong;
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == '\r') continue;
+    if (c != '\n') {
+      if (line.size() < LINE_MOST) line += c;
+      else tooLong = true;
+      continue;
+    }
+    if (!tooLong && !line.empty()) onLine(line);
+    line.clear(), tooLong = false;
+  }
+}
+
+// ---- Wi-Fi
+
+static void joinWifi() {
+  joinFailure = 0;
+  server.end();
+  WiFi.disconnect(true);
+  if (network.empty()) return (void)WiFi.mode(WIFI_OFF);
+  WiFi.persistent(false);
+  WiFi.setHostname("houselights-hub");
+  WiFi.mode(WIFI_STA);
+  // Wi-Fi and Zigbee take turns on one radio: Wi-Fi has to rest in between, and the driver has to know of both.
+  WiFi.setSleep(WIFI_PS_MIN_MODEM);
+  esp_coex_wifi_i154_enable();
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);  // the strongest access point, not the first one heard
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(network.c_str(), password.c_str());
+}
+
+static void onWifiLine(Caller &c, const std::string &line) {
+  asking = &c;
+  if (c.proven) {
+    onLine(line);
+  } else {
+    // KEY:<64 hex>:<32 hex>
+    std::string proven = line.size() == 101 ? line.substr(4, 64) : "", theirs = line.size() == 101 ? line.substr(69) : "";
+    std::string rest = c.challenge + ":" + WiFi.localIP().toString().c_str();
+    bool host = same(proven, proof("hub:" + rest));
+    c.panel = !host && same(proven, proof("room:" + rest));
+    if (line.compare(0, 4, "KEY:") || !isHex(theirs, 32) || (!host && !c.panel)) {
+      answer("ERR:wrong key");
+      drop(c);
+    } else {
+      c.proven = true;
+      answer("OK:key:%s", proof("house:" + theirs).c_str());
+    }
+  }
+  asking = nullptr;
+}
+
+static void serviceWifi() {
+  static bool wasOn;
+  static uint32_t joinAt, shoutAt, listenAt;
+  static NetworkUDP udp;
+  if (network.empty()) return;
+  bool on = WiFi.isConnected();
+  if (on != wasOn) wasOn = on, joinAt = millis(), sayAll(wifiLine());
+  static bool asksTime;
+  if (on && !asksTime) {
+    asksTime = true;
+    sntp_set_time_sync_notification_cb([](timeval *) { netClockAt = millis() | 1, clockKnown = true; });
+    configTzTime(memory.getString("zone", "UTC0").c_str(), "pool.ntp.org");
+  }
+  if (!on) {
+    for (auto &c : callers) drop(c);
+    if (server) server.end();  // a new one for the new connection
+    if (millis() - joinAt > REJOIN_MS) joinAt = millis(), WiFi.disconnect(), WiFi.begin(network.c_str(), password.c_str());
+    return;
+  }
+  if (!server) {  // begin() does not say when it fails
+    if (listenAt && millis() - listenAt < 1000) return;
+    listenAt = millis() | 1;
+    server.end();  // begin() leaves its socket behind when it fails
+    server.begin(), server.setNoDelay(true);
+    if (!server) return;
+  }
+  if (millis() - shoutAt > SHOUT_MS) {
+    shoutAt = millis();
+    std::string hello = helloLine();
+    if (udp.beginPacket(WiFi.broadcastIP(), WIFI_PORT)) udp.write((const uint8_t *)hello.data(), hello.size()), udp.endPacket();
+  }
+  if (NetworkClient visitor = server.accept()) {
+    // When it is full, the one who has gone longest without proving the key makes room: strangers cannot keep HouseLights out.
+    Caller *room = nullptr;
+    for (auto &c : callers)
+      if (!c.there) room = &c;
+    if (!room)
+      for (auto &c : callers)
+        if (!c.proven && (!room || (int32_t)(c.since - room->since) < 0)) room = &c;
+    if (!room) {
+      visitor.stop();
+    } else {
+      uint8_t random[16];
+      esp_fill_random(random, sizeof random);
+      drop(*room);
+      room->net = visitor;
+      room->challenge = hexOf(random, sizeof random);
+      room->there = true;
+      room->since = room->heardAt = millis();
+      sendTo(*room, helloLine() + "CHALLENGE:" + room->challenge + "\n");
+    }
+  }
+  for (auto &c : callers) {
+    if (!c.there) continue;
+    // One line at a time: what follows UPDATE is the program, and belongs to takeProgram().
+    char b;
+    int n = 0;
+    for (int most = 600; most && c.there && (n = recv(c.net.fd(), &b, 1, MSG_DONTWAIT)) == 1; most--) {
+      c.heardAt = millis();
+      if (b == '\r') continue;
+      if (b != '\n') {
+        if (c.line.size() < (c.proven ? LINE_MOST : STRANGER_MOST)) c.line += b;
+        else c.tooLong = true;
+        continue;
+      }
+      std::string line;
+      std::swap(line, c.line);
+      bool whole = !c.tooLong && !line.empty();
+      c.tooLong = false;
+      if (whole) onWifiLine(c, line);
+    }
+    if (!c.there) continue;
+    bool gone = n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK);
+    if (gone || millis() - c.heardAt > CALLER_MS || (!c.proven && millis() - c.since > PROVE_MS)) drop(c);
+  }
+}
+
+/** One light after another, so that every one is asked now and then without crowding the radio. */
+static void askOne() {
+  static uint32_t at;
+  static size_t next;
+  if (!Zigbee.connected()) return;
+  Light l;
+  {
+    std::lock_guard<std::mutex> hold(listLock);
+    if (list.empty() || millis() - at < ASK_MS / list.size()) return;
+    l = list[next++ % list.size()];
+  }
+  at = millis();
+  lights.getLightState(l.endpoint, l.address);
+}
+
+void setup() {
+  Serial.setTxTimeoutMs(5);
+  Serial.begin(115200);
+  memory.begin("hub");
+  name = memory.getString("name", "Hub").c_str();
+  isMain = memory.getBool("main", true);
+  network = memory.getString("network", "").c_str();
+  password = memory.getString("password", "").c_str();
+  key = memory.getString("key", "").c_str();
+  loadList("lights", list);
+  loadList("gone", gone);
+  loadTimes();
+  useZone(memory.getString("zone", "UTC0").c_str());
+  startScreen();
+  serviceScreen();
+
+  lights.setManufacturerAndModel("HouseLights", "Hub");
+  lights.allowMultipleBinding(true);
+  lights.onLightStateChangeWithSource(heard);
+  // The library only speaks once it knows of a light.
+  for (auto &l : list) {
+    auto *d = new zb_device_params_t();
+    memcpy(d->ieee_addr, l.address, 8);
+    d->endpoint = l.endpoint;
+    d->short_addr = 0xFFFF;
+    lights.addBoundDevice(d);
+  }
+  Zigbee.addEndpoint(&lights);
+  // Without Zigbee it still answers and takes updates.
+  zigbeeRuns = Zigbee.begin(isMain ? ZIGBEE_COORDINATOR : ZIGBEE_ROUTER);
+  if (!zigbeeRuns) notice = "No Zigbee";
+
+  WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) { joinFailure = info.wifi_sta_disconnected.reason; },
+               ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+  WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t) { joinFailure = 0; }, ARDUINO_EVENT_WIFI_STA_GOT_IP);
+  if (!network.empty()) joinWifi();
+}
+
+void loop() {
+  static uint32_t helloAt;
+  if (millis() - helloAt > HELLO_MS) helloAt = millis(), sayHello();
+  if (pairUntil && (int32_t)(millis() - pairUntil) >= 0) pairUntil = 0;
+  serviceUsb();
+  serviceWifi();
+  trustProgram(false);
+  takeNew();
+  tellNews();
+  saveList();
+  serviceTimes();
+  doJobs();
+  askOne();
+  serviceScreen();
+  delay(5);
+}

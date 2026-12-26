@@ -1,0 +1,47 @@
+partdown 3
+part "Controller board (stand-in)" {
+  use base = part("base.part")
+  bought
+  mass 5 g
+  color "#2c6e4f"
+  designation "Seeed Studio XIAO ESP32-C5, pre-soldered"
+
+  let z0 = base.low + base.plastic
+  let z1 = z0 + 1.21 mm
+  let l = base.board_l
+
+  // The board, by the maker's drawing
+  sketch board_plan on xy(z0) { board = rect(17.78 mm, l, center: [0, l / 2], corner: 1.5 mm) }
+  board = extrude(board_plan, 1.21 mm)
+
+  // The black plastic of both pin rows
+  // rough: the usual height, 2.5 mm
+  sketch strip_plan on xy(base.low) {
+    strip_a = rect(2.54 mm, 17.78 mm, center: [-7.62 mm, l - 10.41 mm])
+    strip_b = rect(2.54 mm, 17.78 mm, center: [7.62 mm, l - 10.41 mm])
+  }
+  strips = extrude(strip_plan, base.plastic)
+
+  // Fourteen pins, with their tips above the board
+  sketch pin_plan on xy(base.low - base.xiao_pin) {
+    pins = repeat(rect(0.64 mm, 0.64 mm), at: grid(center: [0, l - 10.41 mm], count: [2, 7], step: [15.24 mm, 2.54 mm]))
+  }
+  pins = extrude(pin_plan, z1 + 1.2 mm - base.low + base.xiao_pin)
+
+  // The USB socket
+  sketch usb_plan on xy(z1) { usb = rect(8.95 mm, 7.37 mm, center: [0, l - 19.615 mm], corner: 1 mm) }
+  usb = extrude(usb_plan, 3.3 mm)
+
+  // rough: the radio's metal can, both buttons and the antenna socket as plain blocks; heights are guesses
+  sketch can_plan on xy(z1) { can = rect(12 mm, 10 mm, center: [0, 11.3 mm]) }
+  can = extrude(can_plan, 2.4 mm)
+  sketch button_plan on xy(z1) {
+    boot = rect(3 mm, 2.62 mm, center: [4.06 mm, l - 1.41 mm])
+    reset = rect(3 mm, 2.62 mm, center: [-4.42 mm, l - 1.41 mm])
+  }
+  buttons = extrude(button_plan, 2 mm)
+  sketch socket_plan on xy(z1) { socket = rect(2.6 mm, 2.68 mm, center: [0, l - 1.54 mm]) }
+  socket = extrude(socket_plan, 1.25 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

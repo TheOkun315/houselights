@@ -1,0 +1,8 @@
+Name,Universe,Address,Manufacturer,Model,Mode,X,Y
+Front left,1,1,Generic,Dimmer RGBW,5 channels,3.3,3.6
+Front right,1,6,Generic,Dimmer RGBW,5 channels,6.7,3.6
+Back left,1,11,Generic,RGBW,4 channels,3.0,0.9
+Back right,1,15,Generic,RGBW,4 channels,7.0,0.9
+Pulpit,1,19,Generic,Dimmer,1 channels,6.0,2.2
+Piano,1,20,Generic,Dimmer,1 channels,3.8,2.1
+House,1,21,Generic,Dimmer,1 channels,5.0,5.2

@@ -1,0 +1,85 @@
+partdown 3
+part "Wire test strip" {
+  material "PETG"
+  color "#f2f1ec"
+  made by print(walls: 3, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  // why: the user wants just a small flat rectangle; 4 mm leaves 1.8 mm under the channels
+  param thick: length = 4 mm in 3 mm..6 mm "Thickness"
+  param deep: length = 2.2 mm in 1.2 mm..2.6 mm "Channel depth"
+
+  // The small flat rectangle that everything is cut into
+  sketch tile_plan on xy { tile = rect(30 mm, 39 mm, center: [15 mm, 7.5 mm], corner: 1.5 mm) }
+  tile = extrude(tile_plan, thick)
+
+  // Six channels, open at one end, that a jacketed wire pushes into
+  // why: the user wants to find the width where the wire stays put on its own; keep widths and marks in step
+  sketch channel_plan on xy(thick) {
+    w0 = rect(20 mm, 1.7 mm, center: [20 mm, -9.5 mm])
+    w1 = rect(20 mm, 1.8 mm, center: [20 mm, -5.7 mm])
+    w2 = rect(20 mm, 1.9 mm, center: [20 mm, -1.9 mm])
+    w3 = rect(20 mm, 2.0 mm, center: [20 mm, 1.9 mm])
+    w4 = rect(20 mm, 2.1 mm, center: [20 mm, 5.7 mm])
+    w5 = rect(20 mm, 2.2 mm, center: [20 mm, 9.5 mm])
+  }
+  channels = cut(channel_plan, depth: deep)
+
+  // Two rows of four slots, each with room for one bare wire end and one pin, side by side
+  // why: the user wants the exact size where the bare end sits snug; the marks give each row's first and last slot, 0.1 mm a step
+  // rough: a usual four-pin header, 0.64 mm square pins 2.54 mm apart, not measured on the real screen
+  sketch slot_plan on xy(thick) {
+    r0s0 = rect(1 mm, 1.2 mm, center: [11.19 mm, 17.600 mm])
+    r0s1 = rect(1 mm, 1.3 mm, center: [13.73 mm, 17.650 mm])
+    r0s2 = rect(1 mm, 1.4 mm, center: [16.27 mm, 17.700 mm])
+    r0s3 = rect(1 mm, 1.5 mm, center: [18.81 mm, 17.750 mm])
+    r1s0 = rect(1 mm, 1.25 mm, center: [11.19 mm, 23.625 mm])
+    r1s1 = rect(1 mm, 1.35 mm, center: [13.73 mm, 23.675 mm])
+    r1s2 = rect(1 mm, 1.45 mm, center: [16.27 mm, 23.725 mm])
+    r1s3 = rect(1 mm, 1.55 mm, center: [18.81 mm, 23.775 mm])
+  }
+  slots = cut(slot_plan)
+
+  // Grooves that let the bent wire pass under the header's plastic
+  sketch groove_plan on xy(thick) {
+    r0s0 = rect(1 mm, 3.2 mm, center: [11.19 mm, 15.60 mm])
+    r0s1 = rect(1 mm, 3.2 mm, center: [13.73 mm, 15.60 mm])
+    r0s2 = rect(1 mm, 3.2 mm, center: [16.27 mm, 15.60 mm])
+    r0s3 = rect(1 mm, 3.2 mm, center: [18.81 mm, 15.60 mm])
+    r1s0 = rect(1 mm, 3.2 mm, center: [11.19 mm, 21.60 mm])
+    r1s1 = rect(1 mm, 3.2 mm, center: [13.73 mm, 21.60 mm])
+    r1s2 = rect(1 mm, 3.2 mm, center: [16.27 mm, 21.60 mm])
+    r1s3 = rect(1 mm, 3.2 mm, center: [18.81 mm, 21.60 mm])
+  }
+  grooves = cut(groove_plan, depth: 1.2 mm)
+
+  // Wider feet, so a squashed first layer can't close the slots
+  sketch foot_plan on xy {
+    r0s0 = rect(1.4 mm, 1.60 mm, center: [11.19 mm, 17.600 mm])
+    r0s1 = rect(1.4 mm, 1.70 mm, center: [13.73 mm, 17.650 mm])
+    r0s2 = rect(1.4 mm, 1.80 mm, center: [16.27 mm, 17.700 mm])
+    r0s3 = rect(1.4 mm, 1.90 mm, center: [18.81 mm, 17.750 mm])
+    r1s0 = rect(1.4 mm, 1.65 mm, center: [11.19 mm, 23.625 mm])
+    r1s1 = rect(1.4 mm, 1.75 mm, center: [13.73 mm, 23.675 mm])
+    r1s2 = rect(1.4 mm, 1.85 mm, center: [16.27 mm, 23.725 mm])
+    r1s3 = rect(1.4 mm, 1.95 mm, center: [18.81 mm, 23.775 mm])
+  }
+  feet = cut(foot_plan, depth: 0.4 mm, from: -0.4 mm)
+
+  // Each channel's drawn width in mm, and each slot row's first and last
+  sketch marks_plan on xy(thick) {
+    m0 = text("1.7", height: 3 mm, font: bold, at: [8.6 mm, -11.0 mm], align: right)
+    m1 = text("1.8", height: 3 mm, font: bold, at: [8.6 mm, -7.2 mm], align: right)
+    m2 = text("1.9", height: 3 mm, font: bold, at: [8.6 mm, -3.4 mm], align: right)
+    m3 = text("2.0", height: 3 mm, font: bold, at: [8.6 mm, 0.4 mm], align: right)
+    m4 = text("2.1", height: 3 mm, font: bold, at: [8.6 mm, 4.2 mm], align: right)
+    m5 = text("2.2", height: 3 mm, font: bold, at: [8.6 mm, 8.0 mm], align: right)
+    p0a = text("1.2", height: 3 mm, font: bold, at: [9.6 mm, 16.2 mm], align: right)
+    p0b = text("1.5", height: 3 mm, font: bold, at: [20.4 mm, 16.2 mm], align: left)
+    p1a = text("1.25", height: 3 mm, font: bold, at: [9.6 mm, 22.2 mm], align: right)
+    p1b = text("1.55", height: 3 mm, font: bold, at: [20.4 mm, 22.2 mm], align: left)
+  }
+  marks = cut(marks_plan, depth: 0.6 mm)
+
+  frame print_bed = place(tile.bottom, at: [0, 0])
+}

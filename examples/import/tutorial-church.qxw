@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE Workspace>
+<Workspace xmlns="http://www.qlcplus.org/Workspace" CurrentWindow="FixtureManager">
+ <Creator>
+  <Name>Q Light Controller Plus</Name>
+  <Version>4.13.1</Version>
+  <Author>HouseLights example</Author>
+ </Creator>
+ <Engine>
+  <Fixture>
+   <Manufacturer>Generic</Manufacturer>
+   <Model>Dimmer RGBW</Model>
+   <Mode>5 Channel</Mode>
+   <ID>0</ID>
+   <Name>Front left</Name>
+   <Universe>0</Universe>
+   <Address>0</Address>
+   <Channels>5</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Generic</Manufacturer>
+   <Model>Dimmer RGBW</Model>
+   <Mode>5 Channel</Mode>
+   <ID>1</ID>
+   <Name>Front right</Name>
+   <Universe>0</Universe>
+   <Address>5</Address>
+   <Channels>5</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Generic</Manufacturer>
+   <Model>RGBW</Model>
+   <Mode>4 Channel</Mode>
+   <ID>2</ID>
+   <Name>Back left</Name>
+   <Universe>0</Universe>
+   <Address>10</Address>
+   <Channels>4</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Generic</Manufacturer>
+   <Model>RGBW</Model>
+   <Mode>4 Channel</Mode>
+   <ID>3</ID>
+   <Name>Back right</Name>
+   <Universe>0</Universe>
+   <Address>14</Address>
+   <Channels>4</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Generic</Manufacturer>
+   <Model>Dimmer</Model>
+   <Mode>1 Channel</Mode>
+   <ID>4</ID>
+   <Name>Pulpit</Name>
+   <Universe>0</Universe>
+   <Address>18</Address>
+   <Channels>1</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Generic</Manufacturer>
+   <Model>Dimmer</Model>
+   <Mode>1 Channel</Mode>
+   <ID>5</ID>
+   <Name>Piano</Name>
+   <Universe>0</Universe>
+   <Address>19</Address>
+   <Channels>1</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Generic</Manufacturer>
+   <Model>Dimmer</Model>
+   <Mode>1 Channel</Mode>
+   <ID>6</ID>
+   <Name>House</Name>
+   <Universe>0</Universe>
+   <Address>20</Address>
+   <Channels>1</Channels>
+  </Fixture>
+ </Engine>
+ <Monitor DisplayMode="1" ShowLabels="1">
+  <MonFixItem ID="0" XPos="3300" YPos="3600"/>
+  <MonFixItem ID="1" XPos="6700" YPos="3600"/>
+  <MonFixItem ID="2" XPos="3000" YPos="900"/>
+  <MonFixItem ID="3" XPos="7000" YPos="900"/>
+  <MonFixItem ID="4" XPos="6000" YPos="2200"/>
+  <MonFixItem ID="5" XPos="3800" YPos="2100"/>
+  <MonFixItem ID="6" XPos="5000" YPos="5200"/>
+ </Monitor>
+</Workspace>

@@ -1,0 +1,109 @@
+partdown 3
+part "Front cover" {
+  use base = part("base.part")
+  material "PETG"
+  color "#b3202a"
+  made by print(walls: 4, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  param skin: length = 1 mm in 0.8 mm..1.6 mm "Skin over the pins and ribbon"
+  // rough: allows 0.5 mm over the pin tips and the glass, which both stand about 2 mm above the screen's board
+  param pin_gap: length = 0.5 mm in 0.3 mm..1 mm "Gap over the pin tips"
+  param tip_h: length = 2 mm in 1 mm..3 mm "Pin tips above the screen's board"
+  param slack: length = 0.2 mm in 0.1 mm..0.4 mm "Gap around the screen"
+  param hold_gap: length = 0.1 mm in 0 mm..0.3 mm "Gap over the held corners"
+  param ribbon_w: length = 15 mm in 13 mm..16 mm "Ribbon hollow width"
+  param window_w: length = 25 mm in 20 mm..26 mm "Window width"
+  param window_h: length = 18 mm in 12 mm..19 mm "Window height"
+  param pilot_d: length = 2.6 mm in 2.5 mm..2.8 mm "Screw pilot hole"
+  // rough: the flat antenna's size is unknown, so its place is as large as this side allows
+  param antenna_deep: length = 0.6 mm in 0.4 mm..1 mm "Antenna recess depth"
+
+  let low = base.low
+  let pcb_top = base.deck + base.plastic + 1 mm
+  let roof = pcb_top + tip_h + pin_gap
+  let front = roof + skin
+  let hold = pcb_top + hold_gap
+  let xiao_top = base.low + base.plastic + 1.21 mm
+  let xiao_roof = xiao_top + 3.7 mm
+  let scr = base.scr
+  let scr_top = base.scr_top
+  let half = 13.5 mm + slack
+
+  // The shell, as one block that the hollows are cut from behind
+  sketch body_plan on xy(low) { body = rect(base.wide, base.y1 - base.y0, center: [0, (base.y0 + base.y1) / 2], corner: 3 mm) }
+  body = extrude(body_plan, front - low)
+  front_edge = chamfer(edges(body.top, body.sides), 0.8 mm)
+
+  // Room for the controller
+  sketch room_plan on xy(xiao_roof) { room = rect(18.4 mm, scr - slack + 0.3 mm, center: [0, (scr - slack - 0.3 mm) / 2]) }
+  room = cut(room_plan, depth: xiao_roof - low)
+
+  // Fits around the raised deck
+  sketch deck_plan on xy(base.deck + 0.2 mm) { deck_room = rect(2 * half, scr_top + slack - (base.board_l - 1.5 mm), center: [0, (scr_top + slack + base.board_l - 1.5 mm) / 2]) }
+  deck_room = cut(deck_plan, depth: base.step + 0.2 mm)
+
+  // The pocket whose walls place the screen's board; its ceiling stops the bare corners
+  // why: nothing is pegged into the board's corner holes, as their places are only photo guesses
+  sketch board_plan on xy(hold) { board_room = rect(2 * half, 27 mm + 2 * slack, center: [0, base.scr_mid]) }
+  board_room = cut(board_plan, depth: hold - low)
+
+  // Clears the glass all over, so that nothing presses on it
+  // why: the user set 3.5 mm as the safe edge above and below the glass
+  sketch glass_plan on xy(roof) { glass_room = rect(2 * half, 20.8 mm, center: [0, base.scr_mid]) }
+  glass_room = cut(glass_plan, depth: roof - low)
+
+  // Hollows behind the front, over the pin tips and over the ribbon
+  // why: the user asked for a thinner cover at both ends of the screen, so that neither gets pressed
+  sketch relief_plan on xy(roof) {
+    pins = rect(12 mm, 3.5 mm + slack, center: [0, scr_top + slack / 2 - 1.75 mm])
+    ribbon = rect(ribbon_w, 3.7 mm + slack, center: [0, scr + 1.85 mm - slack / 2])
+  }
+  reliefs = cut(relief_plan, depth: roof - low)
+
+  // The window
+  sketch window_plan on body.top { window = rect(window_w, window_h, center: [0, base.scr_mid], corner: 1 mm) }
+  window = cut(window_plan, depth: skin + 0.5 mm)
+  window_edge = chamfer(edges(body.top, window.walls), 0.4 mm)
+
+  // Four fingers that hold the controller's bare corners down
+  sketch finger_plan on xy(xiao_top + hold_gap) {
+    finger_a = rect(2 mm, 1.8 mm, center: [-8.4 mm, 0.6 mm])
+    finger_b = rect(2 mm, 1.8 mm, center: [8.4 mm, 0.6 mm])
+    finger_c = rect(1.8 mm, 1.6 mm, center: [-8.5 mm, base.board_l - 0.9 mm])
+    finger_d = rect(1.8 mm, 1.6 mm, center: [8.5 mm, base.board_l - 0.9 mm])
+  }
+  fingers = extrude(finger_plan, xiao_roof - xiao_top)
+
+  // Opening around the USB socket
+  sketch usb_plan on xy(xiao_roof) { usb = rect(9.8 mm, 3 mm, center: [0, base.y0 + 1.2 mm]) }
+  usb = cut(usb_plan, depth: xiao_roof - low)
+
+  // Holes to reach the two buttons with a paper clip
+  sketch button_plan on body.top { buttons = repeat(circle(d: 2.2 mm), at: [[-4.42 mm, base.board_l - 1.41 mm], [4.06 mm, base.board_l - 1.41 mm]]) }
+  buttons = cut(button_plan, depth: front - xiao_roof + 0.2 mm)
+
+  // Air openings over the controller
+  sketch vent_plan on body.top { vents = repeat(slot(from: [0, 6.5 mm], to: [0, 14 mm], width: 1.4 mm), at: row(from: [-6 mm, 0], to: [6 mm, 0], count: 5)) }
+  vents = cut(vent_plan, depth: front - xiao_roof + 0.2 mm)
+
+  // Air slots straight through both sides, over the controller
+  // why: a wall covers the openings in the back, and these stay open
+  sketch side_vent_plan on yz(base.wide / 2) { side_vents = repeat(slot(from: [0, low + 3.4 mm], to: [0, low + 6 mm], width: 2 mm), at: row(from: [5.8 mm, 0], to: [18.2 mm, 0], count: 5)) }
+  side_vents = cut(side_vent_plan)
+
+  // The way out for the antenna's thin cable
+  sketch cable_plan on xy(low + 4.4 mm) { cable = rect(9 mm, 2.2 mm, center: [13 mm, base.board_l + 1.7 mm]) }
+  cable = cut(cable_plan, depth: 4.4 mm)
+
+  // A shallow place on the side for the flat antenna
+  sketch antenna_plan on body.right { antenna = rect(34 mm, 6.6 mm, center: [base.board_l + 17.6 mm, low + 3.9 mm]) }
+  antenna = cut(antenna_plan, depth: antenna_deep)
+
+  // Pilot holes that the screws cut their own thread in
+  sketch pilot_plan on xy(low + 6.9 mm) { pilots = repeat(circle(d: pilot_d), at: base.screws) }
+  pilots = cut(pilot_plan, depth: 6.9 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(body.top, at: [0, 0])
+}

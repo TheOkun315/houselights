@@ -1,0 +1,759 @@
+{
+  "format": 1,
+  "name": "Demo church",
+  "profiles": [],
+  "fixtures": [
+    {
+      "id": "house-1",
+      "name": "House 1",
+      "profile": "generic-dimmer",
+      "address": 1,
+      "x": 0.2,
+      "y": 0.8,
+      "followsMaster": true,
+      "house": true
+    },
+    {
+      "id": "house-2",
+      "name": "House 2",
+      "profile": "generic-dimmer",
+      "address": 2,
+      "x": 0.4,
+      "y": 0.8,
+      "followsMaster": true,
+      "house": true
+    },
+    {
+      "id": "house-3",
+      "name": "House 3",
+      "profile": "generic-dimmer",
+      "address": 3,
+      "x": 0.6000000000000001,
+      "y": 0.8,
+      "followsMaster": true,
+      "house": true
+    },
+    {
+      "id": "house-4",
+      "name": "House 4",
+      "profile": "generic-dimmer",
+      "address": 4,
+      "x": 0.8,
+      "y": 0.8,
+      "followsMaster": true,
+      "house": true
+    },
+    {
+      "id": "front-1",
+      "name": "Front 1",
+      "profile": "generic-rgbw",
+      "address": 10,
+      "x": 0.23,
+      "y": 0.58,
+      "followsMaster": true,
+      "house": false
+    },
+    {
+      "id": "front-2",
+      "name": "Front 2",
+      "profile": "generic-rgbw",
+      "address": 14,
+      "x": 0.41000000000000003,
+      "y": 0.58,
+      "followsMaster": true,
+      "house": false
+    },
+    {
+      "id": "front-3",
+      "name": "Front 3",
+      "profile": "generic-rgbw",
+      "address": 18,
+      "x": 0.59,
+      "y": 0.58,
+      "followsMaster": true,
+      "house": false
+    },
+    {
+      "id": "front-4",
+      "name": "Front 4",
+      "profile": "generic-rgbw",
+      "address": 22,
+      "x": 0.77,
+      "y": 0.58,
+      "followsMaster": true,
+      "house": false
+    },
+    {
+      "id": "back-1",
+      "name": "Back 1",
+      "profile": "generic-drgb",
+      "address": 30,
+      "x": 0.23,
+      "y": 0.12,
+      "followsMaster": true,
+      "house": false
+    },
+    {
+      "id": "back-2",
+      "name": "Back 2",
+      "profile": "generic-drgb",
+      "address": 34,
+      "x": 0.41000000000000003,
+      "y": 0.12,
+      "followsMaster": true,
+      "house": false
+    },
+    {
+      "id": "back-3",
+      "name": "Back 3",
+      "profile": "generic-drgb",
+      "address": 38,
+      "x": 0.59,
+      "y": 0.12,
+      "followsMaster": true,
+      "house": false
+    },
+    {
+      "id": "back-4",
+      "name": "Back 4",
+      "profile": "generic-drgb",
+      "address": 42,
+      "x": 0.77,
+      "y": 0.12,
+      "followsMaster": true,
+      "house": false
+    },
+    {
+      "id": "head-left",
+      "name": "Head left",
+      "profile": "generic-moving-head",
+      "address": 50,
+      "x": 0.1,
+      "y": 0.3,
+      "followsMaster": true,
+      "house": false
+    },
+    {
+      "id": "head-right",
+      "name": "Head right",
+      "profile": "generic-moving-head",
+      "address": 60,
+      "x": 0.9,
+      "y": 0.3,
+      "followsMaster": true,
+      "house": false
+    },
+    {
+      "id": "sign",
+      "name": "Cross sign",
+      "profile": "generic-switch",
+      "address": 70,
+      "x": 0.5,
+      "y": 0.25,
+      "followsMaster": false,
+      "house": false
+    }
+  ],
+  "groups": [
+    {
+      "id": "g-house",
+      "name": "House",
+      "fixtures": [
+        "house-1",
+        "house-2",
+        "house-3",
+        "house-4"
+      ]
+    },
+    {
+      "id": "g-front",
+      "name": "Front",
+      "fixtures": [
+        "front-1",
+        "front-2",
+        "front-3",
+        "front-4"
+      ]
+    },
+    {
+      "id": "g-back",
+      "name": "Back",
+      "fixtures": [
+        "back-1",
+        "back-2",
+        "back-3",
+        "back-4"
+      ]
+    },
+    {
+      "id": "g-heads",
+      "name": "Heads",
+      "fixtures": [
+        "head-left",
+        "head-right"
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "house-full",
+      "name": "House Full",
+      "color": "#ffb84d",
+      "fade": 2,
+      "look": {
+        "house-1": {
+          "Dimmer": 255
+        },
+        "house-2": {
+          "Dimmer": 255
+        },
+        "house-3": {
+          "Dimmer": 255
+        },
+        "house-4": {
+          "Dimmer": 255
+        }
+      }
+    },
+    {
+      "id": "house-50",
+      "name": "House 50",
+      "color": "#ffb84d",
+      "fade": 2,
+      "look": {
+        "house-1": {
+          "Dimmer": 128
+        },
+        "house-2": {
+          "Dimmer": 128
+        },
+        "house-3": {
+          "Dimmer": 128
+        },
+        "house-4": {
+          "Dimmer": 128
+        }
+      }
+    },
+    {
+      "id": "house-off",
+      "name": "House Off",
+      "color": "#9aa3ad",
+      "fade": 3,
+      "look": {
+        "house-1": {
+          "Dimmer": 0
+        },
+        "house-2": {
+          "Dimmer": 0
+        },
+        "house-3": {
+          "Dimmer": 0
+        },
+        "house-4": {
+          "Dimmer": 0
+        }
+      }
+    },
+    {
+      "id": "walk-in",
+      "name": "Walk-in",
+      "color": "#3fc1d9",
+      "fade": 4,
+      "look": {
+        "front-1": {
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 255,
+          "Virtual dimmer": 150
+        },
+        "front-2": {
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 255,
+          "Virtual dimmer": 150
+        },
+        "front-3": {
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 255,
+          "Virtual dimmer": 150
+        },
+        "front-4": {
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 255,
+          "Virtual dimmer": 150
+        },
+        "back-1": {
+          "Dimmer": 200,
+          "Red": 0,
+          "Green": 150,
+          "Blue": 255
+        },
+        "back-2": {
+          "Dimmer": 200,
+          "Red": 0,
+          "Green": 150,
+          "Blue": 255
+        },
+        "back-3": {
+          "Dimmer": 200,
+          "Red": 0,
+          "Green": 150,
+          "Blue": 255
+        },
+        "back-4": {
+          "Dimmer": 200,
+          "Red": 0,
+          "Green": 150,
+          "Blue": 255
+        },
+        "head-left": {
+          "Pan": 150,
+          "Pan fine": 0,
+          "Tilt": 128,
+          "Tilt fine": 0,
+          "Dimmer": 0,
+          "Strobe": 0,
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 0
+        },
+        "head-right": {
+          "Pan": 105,
+          "Pan fine": 0,
+          "Tilt": 128,
+          "Tilt fine": 0,
+          "Dimmer": 0,
+          "Strobe": 0,
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 0
+        },
+        "sign": {
+          "Switch": 255
+        }
+      }
+    },
+    {
+      "id": "worship",
+      "name": "Worship",
+      "color": "#a97bff",
+      "fade": 3,
+      "look": {
+        "front-1": {
+          "Red": 255,
+          "Green": 90,
+          "Blue": 0,
+          "White": 60,
+          "Virtual dimmer": 110
+        },
+        "front-2": {
+          "Red": 255,
+          "Green": 90,
+          "Blue": 0,
+          "White": 60,
+          "Virtual dimmer": 110
+        },
+        "front-3": {
+          "Red": 255,
+          "Green": 90,
+          "Blue": 0,
+          "White": 60,
+          "Virtual dimmer": 110
+        },
+        "front-4": {
+          "Red": 255,
+          "Green": 90,
+          "Blue": 0,
+          "White": 60,
+          "Virtual dimmer": 110
+        },
+        "back-1": {
+          "Dimmer": 255,
+          "Red": 122,
+          "Green": 0,
+          "Blue": 255
+        },
+        "back-2": {
+          "Dimmer": 255,
+          "Red": 122,
+          "Green": 0,
+          "Blue": 255
+        },
+        "back-3": {
+          "Dimmer": 255,
+          "Red": 122,
+          "Green": 0,
+          "Blue": 255
+        },
+        "back-4": {
+          "Dimmer": 255,
+          "Red": 122,
+          "Green": 0,
+          "Blue": 255
+        },
+        "head-left": {
+          "Pan": 150,
+          "Pan fine": 0,
+          "Tilt": 90,
+          "Tilt fine": 0,
+          "Dimmer": 255,
+          "Strobe": 0,
+          "Red": 255,
+          "Green": 0,
+          "Blue": 150,
+          "White": 0
+        },
+        "head-right": {
+          "Pan": 105,
+          "Pan fine": 0,
+          "Tilt": 90,
+          "Tilt fine": 0,
+          "Dimmer": 255,
+          "Strobe": 0,
+          "Red": 255,
+          "Green": 0,
+          "Blue": 150,
+          "White": 0
+        },
+        "sign": {
+          "Switch": 255
+        }
+      }
+    },
+    {
+      "id": "sermon",
+      "name": "Sermon",
+      "color": "#5b8cff",
+      "fade": 3,
+      "look": {
+        "front-1": {
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 255,
+          "Virtual dimmer": 255
+        },
+        "front-2": {
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 255,
+          "Virtual dimmer": 255
+        },
+        "front-3": {
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 255,
+          "Virtual dimmer": 255
+        },
+        "front-4": {
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 255,
+          "Virtual dimmer": 255
+        },
+        "back-1": {
+          "Dimmer": 90,
+          "Red": 0,
+          "Green": 40,
+          "Blue": 255
+        },
+        "back-2": {
+          "Dimmer": 90,
+          "Red": 0,
+          "Green": 40,
+          "Blue": 255
+        },
+        "back-3": {
+          "Dimmer": 90,
+          "Red": 0,
+          "Green": 40,
+          "Blue": 255
+        },
+        "back-4": {
+          "Dimmer": 90,
+          "Red": 0,
+          "Green": 40,
+          "Blue": 255
+        },
+        "head-left": {
+          "Pan": 150,
+          "Pan fine": 0,
+          "Tilt": 128,
+          "Tilt fine": 0,
+          "Dimmer": 0,
+          "Strobe": 0,
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 0
+        },
+        "head-right": {
+          "Pan": 105,
+          "Pan fine": 0,
+          "Tilt": 128,
+          "Tilt fine": 0,
+          "Dimmer": 0,
+          "Strobe": 0,
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 0
+        },
+        "sign": {
+          "Switch": 255
+        }
+      }
+    },
+    {
+      "id": "stage-dark",
+      "name": "Stage Dark",
+      "color": "#9aa3ad",
+      "fade": 3,
+      "look": {
+        "front-1": {
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 255,
+          "Virtual dimmer": 0
+        },
+        "front-2": {
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 255,
+          "Virtual dimmer": 0
+        },
+        "front-3": {
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 255,
+          "Virtual dimmer": 0
+        },
+        "front-4": {
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 255,
+          "Virtual dimmer": 0
+        },
+        "back-1": {
+          "Dimmer": 0,
+          "Red": 0,
+          "Green": 40,
+          "Blue": 255
+        },
+        "back-2": {
+          "Dimmer": 0,
+          "Red": 0,
+          "Green": 40,
+          "Blue": 255
+        },
+        "back-3": {
+          "Dimmer": 0,
+          "Red": 0,
+          "Green": 40,
+          "Blue": 255
+        },
+        "back-4": {
+          "Dimmer": 0,
+          "Red": 0,
+          "Green": 40,
+          "Blue": 255
+        },
+        "head-left": {
+          "Pan": 150,
+          "Pan fine": 0,
+          "Tilt": 128,
+          "Tilt fine": 0,
+          "Dimmer": 0,
+          "Strobe": 0,
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 0
+        },
+        "head-right": {
+          "Pan": 105,
+          "Pan fine": 0,
+          "Tilt": 128,
+          "Tilt fine": 0,
+          "Dimmer": 0,
+          "Strobe": 0,
+          "Red": 0,
+          "Green": 0,
+          "Blue": 0,
+          "White": 0
+        }
+      }
+    }
+  ],
+  "cues": [
+    {
+      "id": "c1",
+      "name": "Doors open",
+      "scene": "walk-in",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "c2",
+      "name": "First song",
+      "scene": "worship",
+      "fade": 5,
+      "follow": null
+    },
+    {
+      "id": "c3",
+      "name": "Message",
+      "scene": "sermon",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "c4",
+      "name": "Last song",
+      "scene": "worship",
+      "fade": null,
+      "follow": null
+    },
+    {
+      "id": "c5",
+      "name": "Doors close",
+      "scene": "walk-in",
+      "fade": null,
+      "follow": null
+    }
+  ],
+  "macros": [
+    {
+      "id": "m-start",
+      "name": "Start of service",
+      "color": "#4ccb8a",
+      "repeat": false,
+      "steps": [
+        {
+          "wait": 0,
+          "action": {
+            "do": "fireScene",
+            "scene": "house-50",
+            "fade": 4
+          }
+        },
+        {
+          "wait": 4,
+          "action": {
+            "do": "fireScene",
+            "scene": "worship",
+            "fade": 3
+          }
+        },
+        {
+          "wait": 3,
+          "action": {
+            "do": "fireScene",
+            "scene": "house-off",
+            "fade": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "m-chase",
+      "name": "Colour chase",
+      "color": "#e665b5",
+      "repeat": true,
+      "steps": [
+        {
+          "wait": 1.5,
+          "action": {
+            "do": "setColor",
+            "target": {
+              "group": "g-back"
+            },
+            "color": "#ff0060",
+            "fade": 1
+          }
+        },
+        {
+          "wait": 1.5,
+          "action": {
+            "do": "setColor",
+            "target": {
+              "group": "g-back"
+            },
+            "color": "#7a00ff",
+            "fade": 1
+          }
+        },
+        {
+          "wait": 1.5,
+          "action": {
+            "do": "setColor",
+            "target": {
+              "group": "g-back"
+            },
+            "color": "#0060ff",
+            "fade": 1
+          }
+        },
+        {
+          "wait": 1.5,
+          "action": {
+            "do": "setColor",
+            "target": {
+              "group": "g-back"
+            },
+            "color": "#00ffc0",
+            "fade": 1
+          }
+        }
+      ]
+    }
+  ],
+  "stage": [
+    {
+      "id": "platform",
+      "label": "Platform",
+      "x": 0.14,
+      "y": 0.06,
+      "width": 0.72,
+      "height": 0.42
+    },
+    {
+      "id": "screen",
+      "label": "Screen",
+      "x": 0.36,
+      "y": 0.02,
+      "width": 0.28,
+      "height": 0.05
+    },
+    {
+      "id": "seating",
+      "label": "Seating",
+      "x": 0.14,
+      "y": 0.68,
+      "width": 0.72,
+      "height": 0.28
+    }
+  ],
+  "osc": {
+    "enabled": true,
+    "port": 7700,
+    "network": false,
+    "mappings": []
+  }
+}

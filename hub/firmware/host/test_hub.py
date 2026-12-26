@@ -1,0 +1,541 @@
+"""Tries the real hub program (run.sh) from outside: what it lets in, what it refuses, and how it takes a new program.
+
+    python3 hub/firmware/host/test_hub.py        (about half a minute; port 7703 has to be free)
+"""
+import calendar, hashlib, hmac, math, os, socket, subprocess, sys, tempfile, time, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+HUB = os.path.join(HERE, "../.pio/host/hub")
+KEY = "00112233445566778899aabbccddeeff"
+ALL = []
+
+
+def proof(text, key=KEY):
+    return hmac.new(key.encode(), text.encode(), hashlib.sha256).hexdigest()
+
+
+def sun(north, east, near, rise):
+    """Sunrise or sunset about that UTC day, by NOAA's equations (https://gml.noaa.gov/grad/solcalc/calcdetails.html)."""
+    day = near // 86400
+    moment = day * 86400 + 43200 - east * 240
+    for _ in range(3):
+        c = (moment / 86400 + 2440587.5 - 2451545) / 36525
+        mean = (280.46646 + c * (36000.76983 + c * 0.0003032)) % 360
+        anomaly = math.radians(357.52911 + c * (35999.05029 - 0.0001537 * c))
+        round_ = 0.016708634 - c * 0.000042037
+        centre = math.sin(anomaly) * (1.914602 - c * 0.004817) + math.sin(2 * anomaly) * 0.019993 + math.sin(3 * anomaly) * 0.000289
+        node = math.radians(125.04 - 1934.136 * c)
+        along = math.radians(mean + centre - 0.00569 - 0.00478 * math.sin(node))
+        lean = math.radians(23.439291 - 0.0130042 * c + 0.00256 * math.cos(node))
+        tilt = math.asin(math.sin(lean) * math.sin(along))
+        y, m = math.tan(lean / 2) ** 2, math.radians(mean)
+        late = 4 * math.degrees(y * math.sin(2 * m) - 2 * round_ * math.sin(anomaly) + 4 * round_ * y * math.sin(anomaly) * math.cos(2 * m)
+                                - y * y / 2 * math.sin(4 * m) - 1.25 * round_ ** 2 * math.sin(2 * anomaly))
+        half = math.degrees(math.acos(math.cos(math.radians(90.833)) / (math.cos(math.radians(north)) * math.cos(tilt)) - math.tan(math.radians(north)) * math.tan(tilt)))
+        moment = day * 86400 + (720 - 4 * (east + (half if rise else -half)) - late) * 60
+    return moment
+
+
+class Lines:
+    def __init__(self, read):
+        self.read, self.rest = read, b""
+
+    def until(self, start, seconds=4):
+        end = time.time() + seconds
+        while time.time() < end:
+            while b"\n" in self.rest:
+                line, self.rest = self.rest.split(b"\n", 1)
+                if line.decode().startswith(start):
+                    return line.decode()
+            more = self.read()
+            if more is None:
+                return None
+            self.rest += more
+        return None
+
+
+class Caller(Lines):
+    def __init__(self, key=KEY, prove=True):
+        self.net = socket.create_connection(("127.0.0.1", 7703), 3)
+        self.net.settimeout(0.05)
+        ALL.append(self.net)
+        super().__init__(self.receive)
+        self.hello = self.until("HELLO:")
+        self.challenge = self.until("CHALLENGE:")[10:]
+        if prove:
+            self.say(f"KEY:{proof('hub:' + self.challenge + ':127.0.0.1', key)}:{'ab' * 16}")
+
+    def receive(self):
+        try:
+            return self.net.recv(4096) or None
+        except TimeoutError:
+            return b""
+        except OSError:
+            return None
+
+    def say(self, line):
+        self.net.sendall(line.encode() + b"\n")
+
+
+class TheHub(unittest.TestCase):
+    program = HUB
+
+    def start(self, folder=None, **env):
+        self.folder = folder or tempfile.mkdtemp()
+        self.hub = subprocess.Popen([self.program], stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=self.folder, env={**os.environ, **env})
+        os.set_blocking(self.hub.stdout.fileno(), False)
+        self.usb = Lines(lambda: self.hub.stdout.read() or (time.sleep(0.02) or b""))
+        self.addCleanup(self.stop)
+
+    def stop(self):
+        while ALL:
+            ALL.pop().close()
+        self.hub.kill(), self.hub.wait(), self.hub.stdin.close(), self.hub.stdout.close()
+
+    def type(self, line):
+        self.hub.stdin.write(line.encode() + b"\n"), self.hub.stdin.flush()
+
+    def on_wifi(self, **env):
+        self.start(**env)
+        self.type(f"NET:Church\tlong enough\t{KEY}")
+        self.assertEqual(self.usb.until("OK:wifi"), "OK:wifi")
+        time.sleep(0.2)
+
+    def test_usb_sets_up_wifi_and_says_how_it_went(self):
+        self.start()
+        self.type("HELLO")
+        self.assertEqual(self.usb.until("WIFI:"), "WIFI:xiao\toff\t\t\t")
+        with self.assertRaises(OSError):
+            socket.create_connection(("127.0.0.1", 7703), 1)
+        for network, password, state in (("Elsewhere", "long enough", "no-network"), ("Church", "wrong", "wrong-password")):
+            self.type(f"NET:{network}\t{password}\t{KEY}\nHELLO")
+            self.assertEqual(self.usb.until("WIFI:"), f"WIFI:xiao\t{state}\t\t\t{network}")
+        self.type("NET:Church\tlong enough\tnot a key")
+        self.assertTrue(self.usb.until("ERR:network"))
+        self.type(f"NET:Church\tlong enough\t{KEY}\nHELLO")
+        self.assertEqual(self.usb.until("WIFI:"), "WIFI:xiao\ton\t127.0.0.1\t-58\tChurch")
+
+    def test_nobody_gets_in_without_the_key(self):
+        self.on_wifi()
+        self.type("PAIR:60")
+        light = self.usb.until("LIGHT:").rsplit(":", 1)[0][6:]
+        for caller in (Caller(key="f" * 32), Caller(prove=False)):
+            try:
+                caller.say(f"SET:{light}:on")
+            except OSError:
+                pass  # hung up already
+            self.assertEqual(caller.until("ERR:"), "ERR:wrong key")
+            self.assertIsNone(caller.until("LIGHT", 1), "closed, and told nothing")
+        # A proof made for one connection is no good on the next.
+        first, second = Caller(prove=False), Caller(prove=False)
+        self.assertNotEqual(first.challenge, second.challenge)
+        second.say(f"KEY:{proof('hub:' + first.challenge + ':127.0.0.1')}:{'ab' * 16}")
+        self.assertEqual(second.until("ERR:"), "ERR:wrong key")
+        # A room's panel switches lights and does nothing else.
+        panel = Caller(prove=False)
+        panel.say(f"KEY:{proof('room:' + panel.challenge + ':127.0.0.1')}:{'ab' * 16}")
+        self.assertTrue(panel.until("OK:key:"))
+        for line in ("MAIN:0", "PAIR:60", "FORGET:00158D0001A2B3C4", "TIMES:x:0", "CLOCK:1800000000:UTC0", "SKIP:0", "NAME:x", "NET:a\tb\tc", "UPDATE:1:x:y"):
+            panel.say(line)
+            self.assertEqual(panel.until("ERR:"), "ERR:only for HouseLights", line)
+        panel.say("LIGHTS")
+        self.assertTrue(panel.until("LIGHTS:"))
+        # Nor is a proof any good that was made for somebody at another address, who passes on this hub's question.
+        first.say(f"KEY:{proof('hub:' + first.challenge + ':127.0.0.2')}:{'ab' * 16}")
+        self.assertEqual(first.until("ERR:"), "ERR:wrong key")
+        # Silent ones are let go, so they cannot keep others out.
+        crowd = [Caller(prove=False) for _ in range(9)]
+        inside = Caller()
+        self.assertTrue(inside.until("OK:key:"), "a full house of strangers makes room")
+        crowd += [Caller(prove=False) for _ in range(9)]
+        inside.say("LIGHTS")
+        self.assertTrue(inside.until("LIGHTS:"), "and they cannot push out who has the key")
+        time.sleep(5.5)
+        self.assertIsNone(crowd[-1].until("nothing", 1))
+
+    def test_lights_over_wifi(self):
+        self.on_wifi()
+        one, two = Caller(), Caller()
+        for caller in (one, two):
+            self.assertEqual(caller.until("OK:key:"), "OK:key:" + proof("house:" + "ab" * 16), "the hub proves it too")
+        one.say("NET:Other\tpassword\t" + KEY)
+        self.assertEqual(one.until("ERR:"), "ERR:only over USB")
+        one.say("x" * 5000)  # too long: left out, and the next line counts again
+        one.say("PAIR:60")
+        self.assertEqual(one.until("OK:pairing"), "OK:pairing 60")
+        light = two.until("LIGHT:")[6:].rsplit(":", 1)[0]
+        two.say(f"SET:{light}:on")
+        for caller in (one, two, self.usb):
+            self.assertEqual(caller.until(f"LIGHT:{light}:on"), f"LIGHT:{light}:on", "everybody hears it")
+        one.say("NAME:Front hall\nLIGHTS")
+        self.assertEqual(one.until("LIGHTS:"), "LIGHTS:1")
+        self.assertTrue(two.until("HELLO:").endswith(":main:Front hall"))
+        # Forgotten means gone, until it is added again.
+        one.say(f"FORGET:{light}")
+        self.assertEqual(one.until("OK:forgotten"), "OK:forgotten")
+        self.assertIsNone(one.until("LIGHT:", 1.5))
+        one.say("LIGHTS")
+        self.assertEqual(one.until("LIGHTS:"), "LIGHTS:0")
+        one.say("PAIR:60")
+        self.assertTrue(one.until(f"LIGHT:{light}"))
+
+    def lights(self):
+        self.type("LIGHTS")
+        found = []
+        while (line := self.usb.until("LIGHT")) and not line.startswith("LIGHTS:"):
+            found.append(line[6:].rsplit(":", 1)[0])
+        return sorted(set(found))
+
+    def test_a_forgotten_light_stays_forgotten(self):
+        self.start(HUB_KEEP="1")
+        self.type("PAIR:60")
+        address = self.usb.until("LIGHT:")[6:22]
+        time.sleep(0.6)
+        self.assertEqual(self.lights(), [address + ":1", address + ":2"])
+        self.type("MAIN:0")
+        self.assertTrue(self.usb.until("ERR:").startswith("ERR:it has lights"))
+        self.type("PAIR:0")
+        self.type(f"FORGET:{address}:1")  # half of a double switch
+        time.sleep(1)
+        self.assertEqual(self.lights(), [address + ":2"])
+        self.stop()
+        self.start(self.folder, HUB_KEEP="1")  # Zigbee's own table brings both back
+        time.sleep(1)
+        self.assertEqual(self.lights(), [address + ":2"])
+        self.type(f"FORGET:{address}")
+        time.sleep(1)
+        self.stop()
+        self.start(self.folder, HUB_KEEP="1")
+        time.sleep(1)
+        self.assertEqual(self.lights(), [])
+        self.type("PAIR:60")  # added again
+        time.sleep(1)
+        self.assertEqual(self.lights(), [address + ":1", address + ":2"])
+        self.stop()
+        self.start(self.folder, HUB_KEEP="1")
+        time.sleep(1)
+        self.assertEqual(self.lights(), [address + ":1", address + ":2"])
+
+    def test_without_zigbee_it_still_answers(self):
+        self.on_wifi(HUB_NO_ZIGBEE="1")
+        caller = Caller()
+        self.assertTrue(caller.until("OK:key:"))
+        caller.say("PAIR:60\nFORGET:00158D0001A2B3C4\nHELLO")
+        self.assertEqual(caller.until("ERR:"), "ERR:no Zigbee network")
+        self.assertTrue(caller.until("WIFI:"))
+        # Another network and back: it listens again.
+        self.type(f"NET:Elsewhere\tlong enough\t{KEY}")
+        self.assertEqual(self.usb.until("OK:wifi"), "OK:wifi")
+        time.sleep(0.2)
+        with self.assertRaises(OSError):
+            socket.create_connection(("127.0.0.1", 7703), 1)
+        self.type(f"NET:Church\tlong enough\t{KEY}")
+        time.sleep(1.5)
+        self.assertTrue(Caller().until("OK:key:"))
+
+    def clock(self, text, zone="UTC0"):
+        """Tells the hub it is this moment, in its own zone."""
+        at = calendar.timegm(time.strptime(text, "%Y-%m-%d %H:%M:%S"))
+        self.type(f"CLOCK:{at}:{zone}")
+        self.assertEqual(self.usb.until("OK:clock"), "OK:clock")
+        return at
+
+    def times(self):
+        self.type("HELLO")
+        return self.usb.until("TIMES:").split(":")[1:]
+
+    def test_set_times_without_any_mac(self):
+        self.start(HUB_KEEP="1")
+        self.type("PAIR:60")
+        address = self.usb.until("LIGHT:")[6:22]
+        time.sleep(0.6)
+        self.assertEqual(self.times(), ["-", "0", "0", "0", "0", "0", "0"])
+        for wrong in ("AT:2200:7:off:*", "TIMES:x:99", "TIMES:x:1\nAT:2460:7:off:*", "TIMES:x:1\nAT:2200:8:off:*", "TIMES:x:1\nAT:2200:7:off:zz",
+                      "TIMES:x:1\nAT:2200:7:maybe:*", "CLOCK:5:UTC0", "CLOCK:1800000000:"):
+            self.type(wrong)
+            self.assertTrue(self.usb.until("ERR:"), wrong)
+        # 27 December 2026 is day 7. Everything on at ten, then one off again: the later line counts.
+        self.type(f"TIMES:abc:3\nAT:2200:7:on:*\nAT:2200:67:off:{address}:1\nAT:0600:1:off:*")
+        self.assertEqual(self.usb.until("OK:times"), "OK:times")
+        self.assertEqual(self.times()[:3], ["abc", "0", "0"], "it does not know the time yet, so it does nothing")
+        self.stop()
+        self.start(self.folder, HUB_KEEP="1", HUB_DEAF="1")  # kept over a power cut
+        time.sleep(0.5)
+        now = self.clock("2026-12-28 04:59:57", "MST7")  # 21:59:57 on Sunday there
+        self.assertEqual(self.times(), ["abc", "1", str(now + 3), "0", "0", "0", "0"])
+        self.assertEqual(self.usb.until(f"LIGHT:{address}:1:off", 6), f"LIGHT:{address}:1:off")
+        time.sleep(1)
+        self.assertEqual(self.times(), ["abc", "1", str(now + 3 + 8 * 3600), "0", str(now + 3), "2", "0"])
+        open(os.path.join(self.folder, "wall"), "w").close()  # a hand on the switch, after the light had done it: left alone
+        self.assertTrue(self.usb.until(f"LIGHT:{address}:1:on"))
+        # The second light missed it: it is asked again.
+        self.assertEqual(self.usb.until(f"LIGHT:{address}:2:on", 14), f"LIGHT:{address}:2:on")
+        self.type("LIGHTS")
+        self.assertEqual(self.usb.until(f"LIGHT:{address}:1"), f"LIGHT:{address}:1:on")
+        # Set back half an hour: not a second time.
+        self.clock("2026-12-28 04:59:58", "MST7")
+        self.assertIsNone(self.usb.until(f"LIGHT:{address}:1:off", 4))
+        # Skipped once, and remembered.
+        now = self.clock("2027-01-04 04:59:50", "MST7")
+        self.type(f"SKIP:{now + 10}")
+        self.assertTrue(self.usb.until("OK:skip"))
+        self.assertEqual(self.times()[2:4], [str(now + 10)] * 2)
+        self.clock("2027-01-04 04:59:58", "MST7")
+        self.assertIsNone(self.usb.until(f"LIGHT:{address}:1:off", 4))
+        self.assertEqual(self.times()[2], str(now + 10 + 8 * 3600))
+        # None at all, and that is kept too.
+        self.type("TIMES:-:0")
+        self.assertTrue(self.usb.until("OK:times"))
+        self.stop()
+        self.start(self.folder, HUB_KEEP="1")
+        self.assertEqual(self.times()[0], "-")
+
+    def test_set_times_count_a_dead_light_as_missed(self):
+        self.start(HUB_KEEP="1")
+        self.type("PAIR:60")
+        address = self.usb.until("LIGHT:")[6:22]
+        for light in "12":
+            self.type(f"SET:{address}:{light}:on")
+            self.assertTrue(self.usb.until(f"LIGHT:{address}:{light}:on"))
+        # It said on, and has no power now: that old word is not an answer.
+        open(os.path.join(self.folder, "unplugged"), "w").close()
+        self.type("TIMES:abc:1\nAT:2200:7:on:*")
+        self.assertTrue(self.usb.until("OK:times"))
+        now = self.clock("2026-12-27 21:59:59")
+        time.sleep(22.5)
+        self.assertEqual(self.times()[4:], [str(now + 1), "2", "1"])
+        self.type("LIGHTS")
+        self.assertEqual(self.usb.until(f"LIGHT:{address}:2"), f"LIGHT:{address}:2:?")
+
+    def test_set_times_keep_to_the_clock_on_the_wall(self):
+        self.start()
+        self.type("TIMES:abc:2\nAT:0230:7:on:*\nAT:0900:7:on:*\n")
+        self.assertTrue(self.usb.until("OK:times"))
+        zone = "MST7MDT,M3.2.0,M11.1.0"
+        at = lambda text: str(calendar.timegm(time.strptime(text, "%Y-%m-%d %H:%M")))
+        self.clock("2027-03-13 18:00:00", zone)
+        self.assertEqual(self.times()[2], at("2027-03-14 15:00"), "half past two does not come that night, and nine is an hour earlier")
+        self.clock("2027-03-21 07:00:00", zone)
+        self.assertEqual(self.times()[2], at("2027-03-21 08:30"))
+        # In autumn half past one comes twice: only the first counts.
+        self.type("TIMES:abd:1\nAT:0130:7:on:*")
+        self.assertTrue(self.usb.until("OK:times"))
+        self.clock("2027-11-07 06:00:00", zone)
+        self.assertEqual(self.times()[2], at("2027-11-07 07:30"))
+        self.clock("2027-11-07 08:29:58", zone)
+        time.sleep(3)
+        self.assertEqual(self.times()[2:5], [at("2027-11-14 08:30"), "0", "0"], "it did not run")
+
+    def test_set_times_by_the_sun(self):
+        self.start(HUB_KEEP="1")
+        for wrong in ("TIMES:x:1:9100:0", "TIMES:x:1:10", "TIMES:x:1:10:20:30", "TIMES:x:1:3345:-11207\nAT:set-121:7:on:*",
+                      "TIMES:x:1:3345:-11207\nAT:set+x:7:on:*"):
+            self.type(wrong)
+            self.assertTrue(self.usb.until("ERR:"), wrong)
+        every = "1234567"
+        at = lambda text: calendar.timegm(time.strptime(text, "%Y-%m-%d %H:%M"))
+        # Another way to work it out (NOAA's), all over the world and the year.
+        places = [(3345, -11207, "MST7"), (5151, -13, "GMT0BST,M3.5.0/1,M10.5.0"), (-3387, 15121, "AEST-10AEDT,M10.1.0,M4.1.0/3"),
+                  (-1383, -17177, "<+13>-13"), (6484, -14772, "AKST9AKDT,M3.2.0,M11.1.0"), (0, 17900, "<+12>-12")]
+        for north, east, zone in places:
+            for rise in (True, False):
+                self.type(f"TIMES:abc:1:{north}:{east}\nAT:{'rise' if rise else 'set'}+0:{every}:on:*")
+                self.assertTrue(self.usb.until("OK:times"))
+                for day in ("2026-12-26", "2027-03-14", "2027-06-21", "2028-02-29"):
+                    now = self.clock(day + " 00:30:00", zone)
+                    said = self.times()
+                    self.assertEqual(said[0], "abc")
+                    near = [sun(north / 100, east / 100, now + d * 86400, rise) for d in (-1, 0, 1, 2)]
+                    right = min(m for m in near if m > now - 180)
+                    if abs(right - now) < 180: continue  # just about now: either one is right
+                    self.assertLess(abs(int(said[2]) - right), 180, (north, east, day, rise))
+        # Two hours after sunset in Fairbanks is after midnight, and still belongs to Monday.
+        self.type("TIMES:abc:1:6484:-14772\nAT:set+120:1:on:*")
+        self.assertTrue(self.usb.until("OK:times"))
+        zone = "AKST9AKDT,M3.2.0,M11.1.0"
+        now = self.clock("2027-06-14 20:00:00", zone)
+        due = int(self.times()[2])
+        self.assertTrue(at("2027-06-15 09:30") < due < at("2027-06-15 11:30"), due)
+        self.restart()  # kept over a power cut, with the place
+        self.type(f"CLOCK:{due - 2}:{zone}")
+        self.assertTrue(self.usb.until("OK:clock"))
+        self.assertEqual(self.times()[2], str(due))
+        time.sleep(3.2)
+        self.assertEqual(self.times()[4], str(due), "it ran")
+        # No place, or no sunset that day: it does not come.
+        self.type("TIMES:abc:1\nAT:set+0:1:on:*")
+        self.assertTrue(self.usb.until("OK:times"))
+        self.assertEqual(self.times()[2], "0")
+        self.type(f"TIMES:abc:1:7800:1500\nAT:set+0:{every}:on:*")
+        self.assertTrue(self.usb.until("OK:times"))
+        self.clock("2027-06-14 12:00:00")
+        self.assertEqual(self.times()[2], "0")
+
+    def restart(self):
+        self.stop()
+        self.start(self.folder, HUB_KEEP="1")
+
+    def test_set_times_that_cannot_be_saved_leave_the_old_ones(self):
+        self.start(HUB_KEEP="1")
+        full = os.path.join(self.folder, "full")
+        self.type("TIMES:abc:1\nAT:2200:7:on:*")
+        self.assertEqual(self.usb.until("OK:times"), "OK:times")
+        open(full, "w").close()
+        self.type("TIMES:def:1\nAT:2300:7:off:*")
+        self.assertTrue(self.usb.until("ERR:no room"))
+        self.assertEqual(self.times()[0], "abc")
+        self.restart()
+        self.assertEqual(self.times()[0], "abc")
+        os.remove(full)
+        for label in ("def", "ghi"):  # from one key to the other, and back
+            self.type(f"TIMES:{label}:1\nAT:2300:7:off:*")
+            self.assertEqual(self.usb.until("OK:times"), "OK:times")
+            self.restart()
+            self.assertEqual(self.times()[0], label)
+
+    def test_set_times_saved_by_program_5_still_load(self):
+        folder = tempfile.mkdtemp()
+        with open(os.path.join(folder, "memory"), "w") as memory:  # one key, "times": Sunday at ten, everything on
+            memory.write("times x" + (b"old\n" + bytes([22, 0, 64, 1, 255])).hex() + "\n")
+        self.start(folder, HUB_KEEP="1")
+        now = self.clock("2026-12-27 21:00:00")
+        self.assertEqual(self.times()[:3], ["old", "1", str(now + 3600)])
+        self.type("TIMES:new:0")
+        self.assertEqual(self.usb.until("OK:times"), "OK:times")
+        self.restart()
+        self.assertEqual(self.times()[0], "new")
+
+    def test_a_list_that_cannot_be_saved_is_saved_later(self):
+        self.start(HUB_KEEP="1")
+        full = os.path.join(self.folder, "full")
+
+        def saved():
+            with open(os.path.join(self.folder, "memory")) as memory:
+                return any(line.startswith("lights ") for line in memory)
+
+        open(full, "w").close()
+        self.type("PAIR:60")
+        address = self.usb.until("LIGHT:")[6:22]
+        time.sleep(1)
+        os.remove(full)
+        time.sleep(3)
+        self.assertFalse(os.path.exists(os.path.join(self.folder, "memory")) and saved(), "not tried again at once")
+        time.sleep(28)
+        self.assertTrue(saved())
+        os.remove(os.path.join(self.folder, "table"))  # only the hub's own list is left
+        self.restart()
+        self.assertEqual(self.lights(), [address + ":1", address + ":2"])
+        # The last one forgotten: an empty list is kept too.
+        self.type(f"FORGET:{address}")
+        self.assertTrue(self.usb.until("OK:forgotten"))
+        time.sleep(0.5)
+        self.assertFalse(saved())
+
+    def test_two_who_tell_times_at_once_are_not_mixed(self):
+        self.on_wifi()
+        one, two = Caller(), Caller()
+        for caller in (one, two):
+            self.assertTrue(caller.until("OK:key:"))
+        one.say("TIMES:one:2\nAT:2200:7:on:*")
+        time.sleep(0.2)
+        two.say("TIMES:two:1")
+        time.sleep(0.2)
+        one.say("AT:2300:7:on:*")
+        self.assertEqual(one.until("ERR:"), "ERR:TIMES first")
+        two.say("AT:0600:1:off:*")
+        self.assertEqual(two.until("OK:times"), "OK:times")
+        two.say("TIMES:three:1")
+        time.sleep(0.2)
+        two.net.close()  # hung up in the middle: nothing changes
+        time.sleep(0.2)
+        one.say("AT:0600:1:off:*\nHELLO")
+        self.assertEqual(one.until("ERR:"), "ERR:TIMES first")
+        self.assertTrue(one.until("TIMES:").startswith("TIMES:two:"))
+        for i in range(200):
+            one.say(f"SET:{i:016X}:1:on")
+        self.assertEqual(one.until("ERR:"), "ERR:too much at once")
+
+    def test_a_helper_keeps_no_times(self):
+        self.start(HUB_KEEP="1")
+        self.type("TIMES:abc:1\nAT:0900:7:on:*\nMAIN:0")
+        self.hub.wait(3)
+        self.stop()
+        self.start(self.folder, HUB_KEEP="1")
+        self.type("TIMES:abc:1")
+        self.assertEqual(self.usb.until("ERR:"), "ERR:only the main hub keeps times")
+
+    def update(self, caller, program, claimed=None, key=KEY, send=None):
+        total = hashlib.sha256(claimed or program).hexdigest()
+        caller.say(f"UPDATE:{len(program)}:{total}:{proof(f'update:{caller.challenge}:{total}', key)}")
+        answer = caller.until("OK:send") if key == KEY else caller.until("ERR:")
+        if answer != "OK:send":
+            return answer
+        caller.net.settimeout(5)
+        caller.net.sendall(program if send is None else send)
+        caller.net.settimeout(0.05)
+        return None
+
+    def test_a_program_arrives_whole_or_not_at_all(self):
+        self.on_wifi()
+        program = os.urandom(700_000)
+        file = os.path.join(self.folder, "update.bin")
+        caller = Caller()
+        self.assertTrue(caller.until("OK:key:"))
+        self.assertEqual(self.update(caller, program, key="f" * 32), "ERR:wrong key")
+        self.update(caller, program, claimed=b"another one")
+        self.assertEqual(caller.until("ERR:"), "ERR:the program did not arrive whole")
+        self.assertFalse(os.path.exists(file))
+        # The connection is cut half way: the hub goes on with its old program.
+        cut = Caller()
+        self.assertTrue(cut.until("OK:key:"))
+        self.update(cut, program, send=program[:300_000])
+        cut.net.close()
+        time.sleep(0.5)
+        self.assertFalse(os.path.exists(file))
+        self.assertIsNone(self.hub.poll())
+        last = Caller()
+        self.assertTrue(last.until("OK:key:"))
+        self.update(last, program)
+        self.assertEqual(last.until("OK:updated", 10), "OK:updated")
+        self.assertEqual(self.hub.wait(5), 7, "it restarts")
+        with open(file, "rb") as got:
+            self.assertEqual(got.read(), program)
+
+    def test_a_new_program_nobody_can_reach_is_given_up(self):
+        subprocess.run(["bash", os.path.join(HERE, "run.sh"), "--build"], env={**os.environ, "TRUST": "3000"}, check=True)
+        self.program = HUB + "3000"
+        self.on_wifi(HUB_NEW="1")
+        self.type("HELLO")  # a cable proves nothing about Wi-Fi
+        self.assertTrue(self.usb.until("#back to the old program", 6))
+        self.assertEqual(self.hub.wait(3), 8)
+        self.stop()
+        self.on_wifi(HUB_NEW="1")
+        caller = Caller()
+        self.assertTrue(caller.until("OK:key:"))
+        caller.say("HELLO")
+        self.assertTrue(self.usb.until("#kept the new program", 3))
+        time.sleep(3)
+        self.assertIsNone(self.hub.poll())
+        self.stop()
+        # Reached, but without Zigbee: not kept, and nothing is written over the old program meanwhile.
+        self.on_wifi(HUB_NEW="1", HUB_NO_ZIGBEE="1")
+        caller = Caller()
+        self.assertTrue(caller.until("OK:key:"))
+        caller.say("HELLO")
+        self.assertTrue(caller.until("WIFI:"))
+        self.assertTrue(self.update(caller, b"x" * 100, key="f" * 32).startswith("ERR:the last update has no Zigbee"))
+        self.assertIsNone(self.usb.until("#kept", 0.5))
+        self.assertTrue(self.usb.until("#back to the old program", 6))
+        self.assertEqual(self.hub.wait(3), 8)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        unittest.main()
+    subprocess.run(["bash", os.path.join(HERE, "run.sh"), "--build"], check=True)
+    # Those that need the port take turns; the others, over "USB" only, run beside them.
+    names = [n for n in dir(TheHub) if n.startswith("test_")]
+    alone = [n for n in names if any(word in n for word in ("set_times", "forgotten", "helper", "saved"))]
+    groups = [[n for n in names if n not in alone]] + [[n] for n in alone]
+    runs = [subprocess.Popen([sys.executable, __file__, *(f"TheHub.{n}" for n in group)]) for group in groups]
+    sys.exit(max(run.wait() for run in runs))
