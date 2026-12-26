@@ -13,7 +13,7 @@ Version 0.73.1 Beta; touch panel program 50. See [CHANGELOG.md](CHANGELOG.md) fo
 
 A Mac app that controls DMX stage lights through a DMXking ultraDMX MAX, or through other DMX interfaces (see [below](#other-dmx-interfaces)). It keeps running in the background while ProPresenter is in front, and takes button presses from the touch panel.
 
-**First used on a church's lights in December 2026**, through the DMXking, with a show imported from Lightkey. Some parts have only been tried with a simulated interface so far: [what has been tried](docs/what-is-tried.md) lists which. Finish the [five-minute test](#first-time-at-church-five-minute-test) before relying on it in a service.
+**It has not run a live service yet.** It was first tried on a church's lights in December 2026, through the DMXking, with a show imported from Lightkey. Some parts have only been tried with a simulated interface so far: [what has been tried](docs/what-is-tried.md) lists which. Finish the [five-minute test](#first-time-at-church-five-minute-test) before relying on it in a service.
 
 ## Install
 

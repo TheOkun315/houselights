@@ -1510,7 +1510,7 @@ Panel program: **27**.
 
 ## 0.9.0 Beta (21 December 2026)
 
-The first beta. Everything below is new since the proof of concept shown at church on 20 December.
+The first beta. Everything below is new since the proof of concept of 20 December.
 Panel program: **26** (offered under Remote › Touch panels › Update all).
 
 ### Safer during a service
