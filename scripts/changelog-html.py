@@ -56,6 +56,22 @@ def history(home, page, other, spanish):
     head = home.read_text().split("<body>")[0]
     head = re.sub(r"<title>.*?</title>", "<title>" + ("HouseLights · historial de versiones" if spanish else "HouseLights · release history") + "</title>", head)
     head = re.sub(r'<meta name="description"[^>]*>\n|<link rel="(?:canonical|alternate)"[^>]*>\n|<meta property=[^>]*>\n', "", head)
+    # The home page has no list down the side; this page does.
+    head = head.replace("</style>", """  .layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+  .layout > nav { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 28px 18px; border-right: 1px solid #ffffff1f; }
+  .layout > nav .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 19px; margin-bottom: 8px; }
+  .layout > nav h4 { margin: 18px 0 4px; font-size: 13px; }
+  .layout > nav a:not(.lang) { display: block; padding: 4px 0; color: inherit; font-size: 14px; text-decoration: none; }
+  .layout > nav a:not(.lang):hover { text-decoration: underline; }
+  .layout > main { padding: 28px 40px 80px; min-width: 0; margin: 0; }
+  .layout > main > section { padding-top: 0; }
+  .layout h1 { font-size: clamp(30px, 5vw, 44px); }
+  @media (max-width: 860px) {
+    .layout { display: block; }
+    .layout > nav { position: static; height: auto; max-height: 260px; border-right: 0; border-bottom: 1px solid #ffffff1f; }
+    .layout > main { padding: 24px 18px 60px; }
+  }
+</style>""")
     pieces = [dated(release, spanish) for release in releases]
     words = dict(back="Volver a la página principal", versions="Versiones", title="Historial de versiones", switch="English", lang="en",
                  note="<p>Las notas de cada versión están en inglés.</p>") if spanish else \

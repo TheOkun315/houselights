@@ -13,151 +13,117 @@
 <meta property="og:image" content="https://houselights.theokun.com/img/banner.jpg">
 <title>HouseLights · stage lighting for the Mac</title>
 <style>
-  :root {
-    --bg: #111317; --panel: #191c21; --raised: #22262c; --line: #2f343c; --text: #eceef1; --muted: #a2a9b3;
-    --accent: #ffb84d; --good: #4ccb8a; --blue: #5b8cff;
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; scroll-padding-top: 20px; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  a { color: var(--accent); }
-  .layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
-  nav { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 28px 18px; border-right: 1px solid var(--line); }
-  nav .brand { font-weight: 700; font-size: 19px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
-  nav .brand img { margin: -6px -2px -6px -6px; }
-  nav h4 { margin: 18px 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-  nav a { display: block; padding: 4px 8px; margin: 0 -8px; border-radius: 6px; color: var(--text); text-decoration: none; font-size: 14px; }
-  nav a:hover { background: var(--raised); }
-  main { padding: 40px 48px 80px; min-width: 0; }
-  section { padding-bottom: 28px; margin-bottom: 36px; border-bottom: 1px solid var(--line); }
-  section:last-child { border-bottom: none; }
-  h1 { font-size: 40px; line-height: 1.15; margin: 0 0 10px; }
-  h2 { font-size: 26px; margin: 0 0 12px; }
-  h3 { font-size: 18px; margin: 26px 0 8px; }
-  p, li { color: #cfd4da; }
-  .lead { font-size: 19px; color: #c9ced6; max-width: 520px; }
-  /* The banner sits behind the headline: dark on the left, the lit stage on the right. */
-  .hero { position: relative; margin: -40px -48px 28px; padding: 64px 48px 40px; min-height: 380px;
-          background: linear-gradient(90deg, #111317 0%, #111317cc 30%, #11131700 62%), url("img/banner.jpg") right center / cover no-repeat;
-          border-bottom: 1px solid var(--line); }
-  /* A picture above each tutorial (art by ChatGPT); it fades into the page at its edges. */
-  .tut-art { display: block; width: 100%; height: auto; max-height: 280px; object-fit: cover; border-radius: 12px; margin: 8px 0 18px; }
-  .hero h1 { max-width: 560px; text-shadow: 0 2px 18px #000c; }
-  @media (max-width: 860px) { .hero { margin: -28px -18px 24px; padding: 40px 18px 28px; min-height: 300px; } }
-  .boards { width: 100%; border-collapse: collapse; margin: 10px 0 8px; font-size: 15px; }
-  .boards th, .boards td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
-  .boards thead th { color: var(--text); }
-  .boards tbody th { color: var(--muted); font-weight: 500; width: 120px; }
-  .version { margin: 4px 0 14px; color: var(--muted); font-size: 14px; }
-  #whats-new h3 { margin-top: 18px; }
-  #whats-new h4 { margin: 14px 0 4px; color: var(--accent); }
-  .give { display: inline-flex; align-items: center; gap: 8px; margin: 20px 0 6px; padding: 12px 20px; border-radius: 10px; border: 2px solid var(--accent); color: var(--accent); font-weight: 700; text-decoration: none; font-size: 16px; }
-  .give:hover, .give:focus-visible { background: var(--accent); color: #1b1405; }
-  .get { display: inline-flex; align-items: center; gap: 10px; margin: 20px 12px 6px 0; padding: 14px 24px; border-radius: 10px; background: var(--accent); color: #1b1405; font-weight: 700; text-decoration: none; font-size: 17px; }
-  .small { font-size: 13px; color: var(--muted); }
-  figure { margin: 18px 0; }
-  figure img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
-  figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
-  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: start; }
-  .shots img { background: #000; }
-  .phone { max-width: 260px; }
-  .features { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-top: 16px; }
-  .feature { padding: 16px 18px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
-  .feature > b { display: block; margin-bottom: 4px; color: var(--text); }
-  .feature span b { color: var(--text); font-weight: 600; }
-  .feature span { color: var(--muted); font-size: 14px; }
-  ol, ul { padding-left: 22px; }
-  li { margin: 4px 0; }
-  .note { padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 8px 8px 0; margin: 14px 0; }
-  .note.safe { border-color: var(--good); }
-  kbd, code { font: 13.5px ui-monospace, Menlo, monospace; background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; color: var(--text); }
-  b.ui { color: var(--text); font-weight: 600; }
-  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
-  td, th { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-weight: 600; }
-  @media (max-width: 860px) {
-    .layout { grid-template-columns: 1fr; }
-    nav { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
-    main { padding: 28px 18px 60px; }
-    h1 { font-size: 30px; }
-  }
-  /* English / Español: a small switch under the name, on every page (beside it, Firefox cut it off). */
-  nav .lang { display: inline-block; margin: 0 0 14px; padding: 2px 10px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); font-size: 12px; font-weight: 600; text-decoration: none; }
-  nav .lang:hover { background: var(--accent); color: #1b1405; }
+
+  :root { color-scheme: dark; --bg:#0b1019; --surface:#131c28; --raised:#1d2938; --line:#344355; --text:#f4f6f8; --soft:#d2dae3; --muted:#b5c1cd; --amber:#ffc56d; --amber-ink:#241706; --blue:#76a8ff; --good:#73ddb0; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; scroll-padding-top:1.5rem; }
+  body { margin:0; background:radial-gradient(ellipse 70% 30% at 85% 0%,#183155 0%,transparent 75%),var(--bg); color:var(--text); font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; }
+  a { color:var(--amber); text-underline-offset:.18em; }
+  a:hover { color:#ffdb9e; }
+  :focus-visible { outline:3px solid var(--blue); outline-offset:4px; border-radius:3px; }
+  .skip { position:absolute; left:1rem; top:-8rem; padding:.65rem 1rem; background:var(--amber); color:var(--amber-ink); z-index:20; }
+  .skip:focus { top:.5rem; }
+  .site-header { border-bottom:1px solid var(--line); background:#0d1520ed; }
+  .header-inner { max-width:1180px; margin:auto; padding:1.15rem clamp(1.1rem,4vw,3rem); display:flex; align-items:center; justify-content:space-between; gap:1.5rem; }
+  .brand-group { min-width:fit-content; }
+  .brand { display:flex; align-items:center; gap:.6rem; color:var(--text); font-size:1.26rem; font-weight:800; letter-spacing:.015em; line-height:1.1; text-decoration:none; }
+  .brand img { width:36px; height:36px; }
+  .lang { display:block; width:fit-content; margin:.45rem 0 0 2.85rem; padding:.15rem .55rem; border:1px solid #7e91a6; border-radius:999px; font-size:.76rem; line-height:1.4; text-decoration:none; }
+  .primary-nav { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.3rem 1.15rem; }
+  .primary-nav a { color:var(--soft); text-decoration:none; font-weight:650; font-size:.92rem; white-space:nowrap; }
+  .primary-nav a:hover { color:var(--amber); }
+  .primary-nav .nav-download { padding:.45rem .8rem; border:1px solid var(--amber); border-radius:.5rem; color:var(--amber); }
+  main { max-width:1180px; margin:auto; padding:0 clamp(1.1rem,4vw,3rem) 4rem; }
+  section { padding:3.7rem 0; border-bottom:1px solid var(--line); scroll-margin-top:1rem; }
+  section > :is(p,ol,ul,.note) { max-width:78ch; }
+  h1,h2,h3,h4 { line-height:1.22; letter-spacing:-.025em; }
+  h1 { margin:.4rem 0 1.25rem; font-size:clamp(2.5rem,5.8vw,5.1rem); max-width:11ch; }
+  h2 { margin:0 0 1.1rem; font-size:clamp(1.85rem,3vw,2.7rem); }
+  h3 { margin:2.25rem 0 .7rem; font-size:1.3rem; }
+  h4 { margin:1.3rem 0 .4rem; font-size:1rem; }
+  p,li { color:var(--soft); }
+  p { margin:.65rem 0 1rem; }
+  li { margin:.45rem 0; }
+  ol,ul { padding-left:1.45rem; }
+  .small,figcaption,.version { color:var(--muted); font-size:.875rem; }
+  .lead { color:var(--text); font-size:clamp(1.05rem,1.5vw,1.22rem); max-width:58ch; }
+  .eyebrow { margin:0; color:var(--amber); font-size:.76rem; font-weight:800; letter-spacing:.15em; text-transform:uppercase; }
+  #overview { padding-top:0; }
+  .hero { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:clamp(1rem,3vw,3rem); align-items:center; padding:3.7rem 0 2.2rem; }
+  .hero-copy { min-width:0; }
+  .hero-copy > .small { max-width:64ch; }
+  .hero-art { position:relative; min-height:480px; overflow:hidden; border:1px solid #3d5470; border-radius:1.1rem; background:#0b1728; box-shadow:0 26px 80px #0009; }
+  .hero-art img { width:100%; height:100%; position:absolute; inset:0; object-fit:cover; object-position:64% center; }
+  .hero-art::after { content:""; position:absolute; inset:40% 0 0; background:linear-gradient(transparent,#0a111fe8); pointer-events:none; }
+  .hero-art figcaption { position:absolute; left:1.4rem; bottom:1.25rem; z-index:1; color:#f2f4f7; font-size:.9rem; }
+  .hero-art figcaption strong { display:block; color:var(--amber); font-size:1.15rem; }
+  .actions { display:flex; flex-wrap:wrap; align-items:center; gap:.7rem 1rem; margin:1.45rem 0 .8rem; }
+  .get,.give { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; min-height:3.1rem; padding:.6rem 1.1rem; border-radius:.55rem; font-weight:750; line-height:1.2; text-decoration:none; text-align:center; }
+  .get { background:var(--amber); color:var(--amber-ink); border:2px solid var(--amber); box-shadow:0 10px 28px #ffc56d21; }
+  .get:hover { background:#ffda9b; border-color:#ffda9b; color:var(--amber-ink); }
+  .give { background:transparent; color:var(--amber); border:2px solid #8d6b38; }
+  .give:hover { background:#47321b; color:#ffe0a8; }
+  .hero-link { display:inline-block; margin:0 0 1rem; font-weight:650; }
+  .hero-note { margin:0 0 2.2rem; max-width:82ch; }
+  .section-intro { color:var(--muted); max-width:65ch; margin-top:-.3rem; }
+  .path { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; margin-top:2rem; }
+  .path-card { position:relative; min-width:0; padding:1.5rem; background:linear-gradient(150deg,#1c2a3b,#121c2a); border:1px solid #43566b; border-radius:1rem; }
+  .path-card:not(:last-child)::after { content:"→"; position:absolute; z-index:1; right:-1.15rem; top:43%; width:1.4rem; height:1.4rem; display:grid; place-items:center; border-radius:50%; background:var(--amber); color:var(--amber-ink); font-weight:900; }
+  .path-card .step { margin:0 0 1rem; color:var(--amber); font-size:.76rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+  .path-card h3 { margin:.75rem 0 .55rem; font-size:1.3rem; }
+  .path-card p { margin:0; }
+  .icon { display:block; width:2rem; height:2rem; color:var(--amber); flex:none; }
+  .path-card .icon { width:2.7rem; height:2.7rem; }
+  .proof-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(190px,.38fr); gap:1rem; align-items:stretch; }
+  figure { margin:1.2rem 0; }
+  figure img { display:block; width:100%; height:auto; background:#101620; border:1px solid var(--line); border-radius:.7rem; }
+  .proof-main { grid-row:span 2; }
+  .proof-grid figure { min-width:0; margin:0; padding:.65rem; background:var(--surface); border:1px solid var(--line); border-radius:.85rem; }
+  .proof-grid .proof-phone { max-width:280px; }
+  .proof-grid figcaption { padding:.55rem .4rem .3rem; }
+  .proof-grid .proof-main figcaption { max-width:70ch; }
+  .proof-grid .proof-phone img { max-height:390px; object-fit:cover; object-position:top; }
+  #download { border:1px solid #6e5a3b; border-radius:1rem; padding:2rem clamp(1.1rem,3vw,2.3rem); margin:3.7rem 0 0; background:linear-gradient(125deg,#30291f,#182335 60%,#111b29); }
+  #download .get { margin:.3rem 0; }
+  .version { margin:.35rem 0 1.2rem; }
+  .features { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); gap:.8rem; margin-top:1rem; }
+  .feature { padding:1.2rem; background:var(--surface); border:1px solid var(--line); border-radius:.75rem; }
+  .feature > b { display:block; margin:.6rem 0 .35rem; color:var(--text); font-size:1.05rem; }
+  .feature span { display:block; color:var(--soft); font-size:.92rem; }
+  .feature span b { color:var(--text); }
+  .guide-intro { padding:3rem 0 .2rem; }
+  .guide-intro p { max-width:65ch; }
+  .topic-index { margin:2.5rem 0 0; border:1px solid var(--line); border-radius:.7rem; background:var(--surface); }
+  .topic-index summary { cursor:pointer; padding:.8rem 1rem; color:var(--amber); font-weight:750; }
+  .topic-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:.2rem 1rem; padding:0 1rem 1rem; }
+  .topic-links h4 { grid-column:1/-1; color:var(--muted); margin:1rem 0 0; font-size:.76rem; text-transform:uppercase; letter-spacing:.1em; }
+  .topic-links a { color:var(--soft); padding:.22rem 0; }
+  .tut-art { display:block; width:100%; max-height:320px; object-fit:cover; border-radius:.8rem; margin:0 0 1.5rem; }
+  .shots { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:1rem; align-items:start; }
+  .phone { max-width:270px; }
+  .note { max-width:78ch; margin:1.2rem 0; padding:.85rem 1rem; border-left:3px solid var(--amber); border-radius:0 .6rem .6rem 0; background:var(--surface); }
+  .note.safe { border-color:var(--good); }
+  kbd,code { padding:.1rem .32rem; border:1px solid var(--line); border-radius:.25rem; background:var(--raised); color:var(--text); font: .86em ui-monospace,SFMono-Regular,Menlo,monospace; }
+  b.ui { color:var(--text); font-weight:700; }
+  table { display:block; width:100%; overflow-x:auto; border-collapse:collapse; margin:1rem 0; font-size:.9rem; }
+  th,td { min-width:7rem; padding:.55rem .65rem; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); }
+  th { color:var(--text); }
+  td { color:var(--soft); }
+  .boards th:first-child { min-width:7rem; }
+  #whats-new h3 { margin-top:1.1rem; }
+  #whats-new h4 { color:var(--amber); }
+  footer { padding-top:2rem; }
+  @media (max-width:800px) { .hero { grid-template-columns:1fr; padding-top:2.3rem; } .hero-art { min-height:320px; margin:0; } .proof-grid { grid-template-columns:1fr 1fr; } .proof-main { grid-column:1/-1; grid-row:auto; } .path { grid-template-columns:1fr; } .path-card:not(:last-child)::after { right:50%; top:auto; bottom:-1.2rem; transform:translateX(50%); content:"↓"; } }
+  @media (max-width:600px) { .header-inner { align-items:flex-start; flex-direction:column; gap:.7rem; } .primary-nav { justify-content:flex-start; gap:.6rem 1rem; } .hero-art { min-height:260px; } .proof-grid { grid-template-columns:1fr; } .proof-main { grid-column:auto; } .proof-grid .proof-phone { max-width:240px; } section { padding:2.8rem 0; } h1 { max-width:13ch; } .get,.give { width:100%; } .actions { align-items:stretch; } }
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
 </style>
 </head>
 <body>
-<div class="layout">
-<nav>
-  <div class="brand"><img src="img/logo.png" alt="" width="34" height="34"> HouseLights</div>
-  <a class="lang" href="index-es.html" lang="es" hreflang="es">Español</a>
-  <a href="#overview">Overview</a>
-  <a href="#features">Features</a>
-  <a href="#download">Download and install</a>
-  <h4>Getting started</h4>
-  <a href="#first-test">First time at church</a>
-  <a href="#from-lightkey">Moving over from another app</a>
-  <a href="#set-up-lights">Setting up lights</a>
-  <h4>Tutorials</h4>
-  <a href="tutorial.html"><b>Step-by-step tutorial</b></a>
-  <a href="#scenes">Scenes and presets</a>
-  <a href="#cues">Cue list and macros</a>
-  <a href="#panels">Touch panels</a>
-  <a href="#compatible-panels">Compatible panels</a>
-  <a href="#phone">Phone remote</a>
-  <a href="#propresenter">Following ProPresenter</a>
-  <a href="#midi">MIDI from ProPresenter</a>
-  <h4>Help</h4>
-  <a href="#service">During a service</a>
-  <a href="#shows">Show files</a>
-  <a href="#whats-new">What's new</a>
-  <a href="#trouble">Troubleshooting</a>
-</nav>
-
-<main>
-<section id="overview">
-  <div class="hero">
-  <h1>Stage lighting, ready for service</h1>
-  <p class="lead">Made for church volunteers, HouseLights runs stage and house lights from a Mac, touch panels or phones. It keeps the look in place through show changes or a lost connection, so you can work through a service with confidence.</p>
-  <a class="get" href="HouseLights.zip" download>Download HouseLights</a>
-  <!-- The Spanish page (index-es.html) links to the Spanish donation page instead. -->
-  <a class="give" href="https://www.somosnuevavida.com/en/donar" target="_blank" rel="noopener">Donate</a>
-  <p class="small">For Macs with Apple Silicon, from the first M1 with 8 GB, and macOS 13.3 or later. The zip holds the app, example shows and the full README. HouseLights is free; gifts go to the church where it was made.</p>
-  </div>
-  <figure><img src="img/live.jpg" alt="The Live screen: scene buttons with colour strips, and the cue list with GO" loading="lazy">
-    <figcaption>Live: every scene is a button, with a strip showing the colours it puts on stage. The cue list on the right steps through the service with <kbd>Space</kbd>: the cue that is on is amber, the next one says <b class="ui">Next</b>, and a cue that follows by itself counts down. Above <b class="ui">GO</b>, the current and next cue are spelled out in full, and <b class="ui">Control from ProPresenter…</b> opens the MIDI settings.</figcaption></figure>
-</section>
-
-<section id="features">
-  <h2>Features</h2>
-  <h3>Running a service</h3>
-  <div class="features">
-    <div class="feature"><b>Scenes and presets</b><span>Make a scene for each part of the service and build it from reusable colour or brightness presets. Change a preset once to update the scenes that use it.</span></div>
-    <div class="feature"><b class="ui">GO</b><span>Step through the cue list with fades; the next cue is clear, and automatic cues show a countdown with <b class="ui">Stop auto</b> beside it.</span></div>
-    <div class="feature"><b>Macros</b><span>Run several steps from one button, such as dimming the house and starting a scene.</span></div>
-    <div class="feature"><b class="ui">From a song…</b><span>Pick a song, the lights, colours and effects (and haze, if you have a machine): HouseLights listens to the song (a file, a link to one, or played to the Mac's microphone) and makes a light show that follows its quiet and loud parts, as one button to press when it starts.</span></div>
-    <div class="feature"><b>Light effects</b><span>Rainbow, Chase, Pulse, Flicker, Strobe and Circle, on any group of lights. Add one to a scene, or give it its own button to switch on over any scene.</span></div>
-    <div class="feature"><b>ProPresenter and OSC</b><span>Scenes can follow what ProPresenter shows, or start from MIDI notes on its slides, and a MIDI fader box can work the master or a group. OSC can also control HouseLights from another tool on the church network.</span></div>
-  </div>
-  <h3>Touch panels and phones</h3>
-  <div class="features">
-    <div class="feature"><b>Touch panels</b><span>Panels show the open show's scenes and greet you with their name and version at start-up. A key protects settings and updates over Wi-Fi; if church Wi-Fi changes, a panel opens its own rescue network.</span></div>
-    <div class="feature"><b>Phone remote</b><span>On the church Wi-Fi, a phone or tablet can press scenes, adjust the master and use <b class="ui">Blackout</b> after entering the PIN.</span></div>
-  </div>
-  <h3>Setting up lights</h3>
-  <div class="features">
-    <div class="feature"><b class="ui">Import lights…</b><span>Bring over another HouseLights show, a spreadsheet patch, QLC+ workspace, MVR rig or Lightkey file. Tick what to bring in: lights and universes, stage places, and from shows and Lightkey projects also presets, scenes, the cue list, macros and MIDI.</span></div>
-    <div class="feature"><b>Fixture library</b><span>Find lights in the built-in library without internet, or add your own device types. Place them on a stage plan to see the look.</span></div>
-    <div class="feature"><b class="ui">Also send to</b><span>Send the same channels to an Art-Net or sACN adapter alongside the DMXking for a second output. A bigger rig can use up to four universes (2,048 channels) over the network.</span></div>
-  </div>
-  <h3>Safety</h3>
-  <div class="features">
-    <div class="feature"><b class="ui">Blackout</b><span>Turn lights off until you press it again. <b class="ui">Panic</b> stops everything and brings the house lights up.</span></div>
-    <div class="feature"><b>Holding the look</b><span>Opening a show sends nothing until you act. If the app or connection stops, the DMXking holds the last look.</span></div>
-    <div class="feature"><b>Ten languages</b><span>The window, menus and phone remote come in English, Spanish, Portuguese, French, German, Korean, Chinese, Indonesian, Filipino and Vietnamese; <b class="ui">HouseLights › Language</b> switches at once. Anyone can add a language with a language pack.</span></div>
-    <div class="feature"><b>Saves and backups</b><span>Changes save as you work, and HouseLights keeps recovery copies. Importing a show backs up the one it replaces.</span></div>
-  </div>
-</section>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="header-inner"><div class="brand-group"><a class="brand" href="#overview"><img src="img/logo.png" alt="" width="36" height="36">HouseLights</a><a class="lang" href="index-es.html" lang="es" hreflang="es">Español</a></div><nav class="primary-nav" aria-label="Primary"><a href="#how-it-works">How it works</a><a href="#see-it">See the app</a><a class="nav-download" href="#download">Download</a><a href="#features">Features</a><a href="#guides">Help</a></nav></div></header>
+<main id="main">
+<section id="overview"><div class="hero"><div class="hero-copy"><p class="eyebrow">FREE MAC APP · MADE FOR CHURCH VOLUNTEERS</p><h1>Your church lights, ready at a touch.</h1><p class="lead">Build a scene for each moment of a service, then run stage and house lights from the Mac, a wall touch panel or a phone. HouseLights keeps the look in place through show changes or a lost connection.</p><div class="actions"><a class="get" href="HouseLights.zip" download>Download HouseLights for Mac — free</a><a class="give" href="https://www.somosnuevavida.com/en/donar" target="_blank" rel="noopener">Donate</a></div><a class="hero-link" href="#how-it-works">See how it works ↓</a><p class="small">For Macs with Apple Silicon, from the first M1 with 8 GB, and macOS 13.3 or later. The zip holds the app, example shows and the full README. HouseLights is free; gifts go to the church where it was made.</p></div><figure class="hero-art"><img src="img/banner.jpg" alt="" width="1600" height="640"><figcaption><strong>One place for every moment</strong>Illustration of stage lighting</figcaption></figure></div></section><section id="how-it-works"><p class="eyebrow">How it works</p><h2>From your lights to one button per moment</h2><p class="section-intro">Set up the lights your church already has, prepare the looks, and press the right button when the moment comes.</p><div class="path"><article class="path-card"><p class="step">01 · YOUR LIGHTS</p><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 3h16M12 3v3M8 6h8v5H8zM8 11l-4 9h16l-4-9"/></svg><h3>Start with your lights</h3><p>Add your lights in Patch and see them on a stage plan.</p></article><article class="path-card"><p class="step">02 · YOUR MOMENTS</p><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8m-8 3h5"/></svg><h3>Make scenes</h3><p>Save a look for each part of the service. Put scenes in a cue list if you want to step through them with GO.</p></article><article class="path-card"><p class="step">03 · YOUR CHOICE</p><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m7 10 3 3 6-6"/></svg><h3>Press from where you are</h3><p>Run a scene from the Mac, a touch panel or a phone on the church Wi-Fi.</p></article></div></section><section id="see-it"><h2>See the screens you will use</h2><p class="section-intro">These images come from the included example show.</p><div class="proof-grid"><div class="proof-main"><figure><img src="img/live.jpg" alt="The Live screen: scene buttons with colour strips, and the cue list with GO" loading="lazy">
+    <figcaption>Live: every scene is a button, with a strip showing the colours it puts on stage. The cue list on the right steps through the service with <kbd>Space</kbd>: the cue that is on is amber, the next one says <b class="ui">Next</b>, and a cue that follows by itself counts down. Above <b class="ui">GO</b>, the current and next cue are spelled out in full, and <b class="ui">Control from ProPresenter…</b> opens the MIDI settings.</figcaption></figure></div><figure><img src="img/panel-4in.png" alt="Touch panel showing scene buttons" width="480" height="320" loading="lazy"><figcaption>A touch panel puts the scene buttons on a desk or wall.</figcaption></figure><figure class="proof-phone"><img src="img/phone.jpg" alt="Phone remote showing scene buttons" width="693" height="1499" loading="lazy"><figcaption>The phone remote puts those buttons on the church Wi-Fi.</figcaption></figure></div></section>
 
 <section id="download">
   <h2>Download and install</h2>
@@ -172,7 +138,40 @@
   <div class="note"><b>Installing on several Macs:</b> copy the zip and your show files to a flash drive. On each Mac install the app as above, then use <b class="ui">File › Open Show…</b> to open your show.</div>
   <div class="note"><b>Updating:</b> HouseLights checks for a newer version by itself every few hours (or choose <b class="ui">HouseLights › Check for Updates…</b>). When there is one, <b class="ui">Update</b> and the new number appear in the top bar: press it to see what is new, then <b class="ui">Install now</b>. It never installs by itself, so never in the middle of a service; it restarts HouseLights in a few seconds, and your shows and settings stay. Downloading the newer zip and dragging the new app over the old one works too.</div>
 </section>
+<section id="features">
+  <h2>Features</h2>
+  <h3>Running a service</h3>
+  <div class="features">
+    <div class="feature"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 3h16M12 3v3M8 6h8v5H8zM8 11l-4 9h16l-4-9"/></svg><b>Scenes and presets</b><span>Make a scene for each part of the service and build it from reusable colour or brightness presets. Change a preset once to update the scenes that use it.</span></div>
+    <div class="feature"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8m-8 3h5"/></svg><b class="ui">GO</b><span>Step through the cue list with fades; the next cue is clear, and automatic cues show a countdown with <b class="ui">Stop auto</b> beside it.</span></div>
+    <div class="feature"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m7 10 3 3 6-6"/></svg><b>Macros</b><span>Run several steps from one button, such as dimming the house and starting a scene.</span></div>
+    <div class="feature"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 13c3-7 5 7 8 0s5-7 7 0 3 0 5-2"/></svg><b class="ui">From a song…</b><span>Pick a song, the lights, colours and effects (and haze, if you have a machine): HouseLights listens to the song (a file, a link to one, or played to the Mac's microphone) and makes a light show that follows its quiet and loud parts, as one button to press when it starts.</span></div>
+    <div class="feature"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 18h16M5 7l4 4-4 4m7-7h8m-8 4h8"/></svg><b>Light effects</b><span>Rainbow, Chase, Pulse, Flicker, Strobe and Circle, on any group of lights. Add one to a scene, or give it its own button to switch on over any scene.</span></div>
+    <div class="feature"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 5h6v6H5zM13 13h6v6h-6zM11 8h4v5M5 19h6"/></svg><b>ProPresenter and OSC</b><span>Scenes can follow what ProPresenter shows, or start from MIDI notes on its slides, and a MIDI fader box can work the master or a group. OSC can also control HouseLights from another tool on the church network.</span></div>
+  </div>
+  <h3>Touch panels and phones</h3>
+  <div class="features">
+    <div class="feature"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h4v3H7zM13 8h4v3h-4zM7 14h10"/></svg><b>Touch panels</b><span>Panels show the open show's scenes and greet you with their name and version at start-up. A key protects settings and updates over Wi-Fi; if church Wi-Fi changes, a panel opens its own rescue network.</span></div>
+    <div class="feature"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 5h4m-4 13h4"/></svg><b>Phone remote</b><span>On the church Wi-Fi, a phone or tablet can press scenes, adjust the master and use <b class="ui">Blackout</b> after entering the PIN.</span></div>
+  </div>
+  <h3>Setting up lights</h3>
+  <div class="features">
+    <div class="feature"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16v4H4zM7 9v10h10V9M10 14h4"/></svg><b class="ui">Import lights…</b><span>Bring over another HouseLights show, a spreadsheet patch, QLC+ workspace, MVR rig or Lightkey file. Tick what to bring in: lights and universes, stage places, and from shows and Lightkey projects also presets, scenes, the cue list, macros and MIDI.</span></div>
+    <div class="feature"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19h16M7 16V7l5-3 5 3v9M9 12h6"/></svg><b>Fixture library</b><span>Find lights in the built-in library without internet, or add your own device types. Place them on a stage plan to see the look.</span></div>
+    <div class="feature"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7h5l3 5h10M3 17h5l3-5h10M17 4l4 3-4 3m0 4 4 3-4 3"/></svg><b class="ui">Also send to</b><span>Send the same channels to an Art-Net or sACN adapter alongside the DMXking for a second output. A bigger rig can use up to four universes (2,048 channels) over the network.</span></div>
+  </div>
+  <h3>Safety</h3>
+  <div class="features">
+    <div class="feature"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2 4 6v6c0 5 3 8 8 10 5-2 8-5 8-10V6l-8-4Zm-3 10 2 2 4-4"/></svg><b class="ui">Blackout</b><span>Turn lights off until you press it again. <b class="ui">Panic</b> stops everything and brings the house lights up.</span></div>
+    <div class="feature"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h16M4 14h16M7 6h10M7 18h10"/></svg><b>Holding the look</b><span>Opening a show sends nothing until you act. If the app or connection stops, the DMXking holds the last look.</span></div>
+    <div class="feature"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-3 3-3 15 0 18m0-18c3 3 3 15 0 18"/></svg><b>Ten languages</b><span>The window, menus and phone remote come in English, Spanish, Portuguese, French, German, Korean, Chinese, Indonesian, Filipino and Vietnamese; <b class="ui">HouseLights › Language</b> switches at once. Anyone can add a language with a language pack.</span></div>
+    <div class="feature"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h12l2 2v16H5zM8 3v6h8V3M8 21v-8h8v8"/></svg><b>Saves and backups</b><span>Changes save as you work, and HouseLights keeps recovery copies. Importing a show backs up the one it replaces.</span></div>
+  </div>
+</section>
 
+
+
+<div class="guide-intro" id="guides"><h2>Help for every step</h2><p>Start with the step-by-step tutorial, or jump to a topic below. Everything is explained on this page.</p><p><a href="tutorial.html">Step-by-step tutorial →</a></p><details class="topic-index"><summary>Find a topic on this page</summary><nav class="topic-links" aria-label="Find a topic on this page"><h4>Start here</h4><a href="#first-test">First time at church</a><a href="#from-lightkey">Moving from another app</a><a href="#set-up-lights">Setting up lights</a><h4>Run a service</h4><a href="#scenes">Scenes and presets</a><a href="#cues">Cue list and macros</a><a href="#panels">Touch panels</a><a href="#compatible-panels">Compatible panels</a><a href="#phone">Phone remote</a><a href="#propresenter">Following ProPresenter</a><a href="#midi">MIDI from ProPresenter</a><h4>Reference</h4><a href="#service">During a service</a><a href="#shows">Show files</a><a href="#whats-new">What’s new</a><a href="#trouble">Troubleshooting</a></nav></details></div>
 <section id="first-test">
   <img class="tut-art" src="img/tutorial-first-time.jpg" alt="" width="1200" height="500" loading="lazy">
   <h2>First time at church: a five-minute test</h2>
@@ -438,7 +437,5 @@
 <footer><p class="small">HouseLights is free software under the GNU GPL v3; <a href="https://github.com/TheOkun315/houselights">its source is on GitHub</a>. If it helps your church, you can <a href="https://www.somosnuevavida.com/en/donar" target="_blank" rel="noopener">donate to the church where it was made</a>.</p>
 <p class="small">Lightkey is a trademark of Monospace GmbH; QLC+, grandMA3 and Vectorworks are trademarks of their owners. HouseLights is independent and not affiliated with any of them.</p></footer>
 </main>
-</div>
-
 </body>
 </html>
