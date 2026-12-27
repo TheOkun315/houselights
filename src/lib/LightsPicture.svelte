@@ -44,13 +44,14 @@
     for (const p of list) g.roundRect(p.x, p.y, p.w, p.h, p.r);
   };
 
-  function draw(g: CanvasRenderingContext2D, place: Place, pixels: number, accent: string) {
+  /** `x`, `y`: its middle, in the canvas's own pixels. */
+  function draw(g: CanvasRenderingContext2D, place: Place, pixels: number, accent: string, x = place.x * width * pixels, y = place.y * height * pixels) {
     const { drawing: d, selected } = place;
     const view = (lights ?? app.live?.fixtures)?.[place.id];
     const level = Math.min(1, Math.max(0, view?.brightness ?? 0));
     const color = [1, 3, 5].map((at) => parseInt((view?.color ?? "#ffffff").slice(at, at + 2), 16));
     const size = scale * pixels;
-    g.setTransform(size, 0, 0, size, place.x * width * pixels, place.y * height * pixels);
+    g.setTransform(size, 0, 0, size, x, y);
     if (place.turned) g.rotate(Math.PI / 2);
     g.translate(-d.w / 2, -d.h / 2);
     if (level > 0) {
@@ -90,6 +91,20 @@
     }
   }
 
+  /** One light drawn many times: painted once, then put in all its places. The glow is what takes the time. */
+  let stamp: HTMLCanvasElement | undefined;
+  function stampAll(g: CanvasRenderingContext2D, same: Place[], pixels: number, accent: string) {
+    stamp ??= document.createElement("canvas");
+    const side = 2 * Math.ceil((Math.hypot(same[0].drawing.w, same[0].drawing.h) / 2 + 2 * glow.reach + 4) * scale * pixels);
+    if (stamp.width < side) stamp.width = stamp.height = side;
+    const on = stamp.getContext("2d")!;
+    on.setTransform(1, 0, 0, 1, 0, 0);
+    on.clearRect(0, 0, stamp.width, stamp.height);
+    draw(on, same[0], pixels, accent, side / 2, side / 2);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    for (const p of same) g.drawImage(stamp, 0, 0, side, side, Math.round(p.x * width * pixels) - side / 2, Math.round(p.y * height * pixels) - side / 2, side, side);
+  }
+
   $effect(() => {
     const pixels = devicePixelRatio.current ?? 1;
     const g = canvas.getContext("2d");
@@ -99,7 +114,13 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, w, h);
     const accent = places.some((p) => p.selected) ? getComputedStyle(canvas).color : "";
-    for (const place of places) draw(g, place, pixels, accent);
+    for (let i = 0; i < places.length; ) {
+      let next = i + 1;
+      while (next < places.length && places[next].id === places[i].id && places[next].selected === places[i].selected) next++;
+      if (next - i < 4) for (; i < next; i++) draw(g, places[i], pixels, accent);
+      else stampAll(g, places.slice(i, next), pixels, accent);
+      i = next;
+    }
   });
 </script>
 

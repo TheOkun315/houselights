@@ -7,12 +7,14 @@
   import { app, newId, numberOf, percent, putFader, typing } from "../app.svelte";
   import Inspector from "../Inspector.svelte";
   import { t } from "../i18n.svelte";
+  import { beside, moved, MOST_PLACES } from "../again";
 
   type Point = { x: number; y: number };
   type Drag =
-    | { kind: "box"; from: Point; to: Point; keep: string[] }
-    /** `only`: the place that was pressed, among several: let go without moving, it is the only one picked. */
-    | { kind: "lights"; spots: Set<string>; from: Point; by: Point; only?: string }
+    /** `whole`: the lights that were picked with all their copies before this box. */
+    | { kind: "box"; from: Point; to: Point; keep: string[]; whole: Set<string> }
+    /** `only`: what a press on one among several picks when it is let go without moving. */
+    | { kind: "lights"; spots: Set<string>; from: Point; by: Point; only?: string[] }
     | { kind: "object" | "resize"; id: string; from: Point; by: Point };
 
   const show = $derived(app.show);
@@ -105,6 +107,10 @@
   let nudging: ReturnType<typeof setTimeout> | undefined;
   const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   function nudge(e: KeyboardEvent) {
+    if (e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "d" && marked.length && !e.repeat && !typing() && !document.querySelector("dialog[open]")) {
+      e.preventDefault();
+      return void drawAgain();
+    }
     const arrow = ARROWS[e.key];
     if (!arrow || !arranging || app.locked || e.metaKey || e.altKey || e.ctrlKey || typing() || document.querySelector("dialog[open]")) return;
     if (drag && !nudging) return;
@@ -132,43 +138,97 @@
     if (id) void tick().then(() => plan?.querySelector(`[data-light="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" }));
   });
 
+  /** The picked drawings while arranging, each with its light. */
+  const marked = $derived(arranging ? show.fixtures.flatMap((f) => [f, ...(f.copies ?? [])].flatMap(({ x, y }, at) => (chosen.has(spotOf(f.id, at)) ? [{ id: f.id, x, y }] : []))) : []);
+  const placesOf = (f: Fixture) => 1 + (f.copies?.length ?? 0);
+  const markedOf = $derived(show.fixtures.filter((f) => marked.some((p) => p.id === f.id)).map((f) => ({ places: placesOf(f), marked: marked.filter((p) => p.id === f.id).length })));
+
+  /** The picked drawings once more, in the same arrangement. The new ones are picked, ready to be moved together. */
+  async function drawAgain() {
+    settle();
+    if (drag || !marked.length || markedOf.some((f) => f.places + f.marked > MOST_PLACES)) return;
+    const set = marked;
+    const space = [...new Set(set.map((p) => p.id))].map((id) => sizes.get(id)!);
+    const room = { x: Math.max(...space.map((s) => s.w)) / plan.clientWidth + 0.01, y: Math.max(...space.map((s) => s.h)) / plan.clientHeight + 0.05 };
+    const by = beside(set, show.fixtures.flatMap((f) => [f, ...(f.copies ?? [])]), room);
+    let made: string[] = [];
+    const done = await app.edit((s) => {
+      made = [];
+      for (const p of set) {
+        const f = s.fixtures.find((f) => f.id === p.id);
+        if (!f) continue;
+        f.copies = [...(f.copies ?? []), moved(p, by)];
+        made.push(spotOf(f.id, f.copies.length));
+      }
+    });
+    if (done) pick(made);
+  }
+
+  /** Takes the picked drawings away. Of a light with all of them picked one stays: it is still a light. */
+  async function removeDrawings() {
+    settle();
+    if (drag) return;
+    const gone = new Set(chosen);
+    let left: string[] = [];
+    const done = await app.edit((s) => {
+      left = [];
+      for (const f of s.fixtures) {
+        const all = [f, ...(f.copies ?? [])].map(({ x, y }) => ({ x, y }));
+        const stay = all.filter((_, at) => !gone.has(spotOf(f.id, at)));
+        if (stay.length === all.length) continue;
+        const [own, ...copies] = stay.length ? stay : all.slice(0, 1);
+        Object.assign(f, own, { copies });
+        left.push(spotOf(f.id, copies.length));
+      }
+    });
+    if (done) pick(left);
+  }
+
   let pressed = { spot: "", at: 0 };
-  /** `at`: which of the light's places on the plan. While arranging, each place is picked and moved by itself: 3 of a light's
-   *  25, with 2 of another's. Pressed twice quickly, all places of that light, to move it as a whole. */
+  /** What a press picks while arranging: a copy only itself, so that 3 of a light's 25 move with 2 of another's; the light itself (the one
+   *  with the description) brings all its copies, and pressed again it is on its own. */
+  function touched(f: Fixture, at: number) {
+    const all = spotsOf(f);
+    return at || (chosen.size === all.length && all.every((spot) => chosen.has(spot))) ? [spotOf(f.id, at)] : all;
+  }
+  /** `at`: which of the light's places on the plan. A copy pressed twice quickly picks the whole light too. */
   function pressLight(e: PointerEvent, f: Fixture, at: number) {
     if (e.button !== 0) return e.stopPropagation();
     const add = e.shiftKey || e.metaKey;
     const spot = spotOf(f.id, at);
     // The plan takes the pointer for a drag, so the browser's own double-click never gets here.
-    const twice = arranging && !add && pressed.spot === spot && e.timeStamp - pressed.at < 400;
+    const twice = arranging && at > 0 && !add && pressed.spot === spot && e.timeStamp - pressed.at < 400;
     pressed = { spot, at: e.timeStamp };
+    const only = touched(f, at);
     if (twice) pick(spotsOf(f));
-    else if (add) more(f.id, spot);
-    else if (!arranging || !chosen.has(spot)) pick([spot]);
+    else if (add) more(f, at);
+    else if (!arranging || !chosen.has(spot)) pick(only);
     picked = undefined;
-    if (arranging && chosen.has(spot)) begin(e, { kind: "lights", spots: chosen, from: point(e), by: { x: 0, y: 0 }, only: add || twice ? undefined : spot });
+    if (arranging && chosen.has(spot)) begin(e, { kind: "lights", spots: chosen, from: point(e), by: { x: 0, y: 0 }, only: add || twice ? undefined : only });
     else e.stopPropagation();
   }
 
-  /** One more, or one less: a place while arranging, else a light. */
-  function more(id: string, spot: string) {
-    if (arranging) pick(chosen.has(spot) ? [...chosen].filter((s) => s !== spot) : [...chosen, spot]);
-    else pickLights(app.selected.includes(id) ? app.selected.filter((s) => s !== id) : [...app.selected, id]);
+  /** One more, or one less: a place while arranging, else a light. Let go of, also the light itself is only one place. */
+  function more(f: Fixture, at: number) {
+    const spot = spotOf(f.id, at);
+    if (arranging) pick(chosen.has(spot) ? [...chosen].filter((s) => s !== spot) : [...chosen, ...(at ? [spot] : spotsOf(f))]);
+    else pickLights(app.selected.includes(f.id) ? app.selected.filter((s) => s !== f.id) : [...app.selected, f.id]);
   }
 
   /** Chosen with Return or Space; with Shift or ⌘, one more. */
-  function keySelect(e: MouseEvent, id: string, at: number) {
+  function keySelect(e: MouseEvent, f: Fixture, at: number) {
     settle();
     picked = undefined;
-    if (e.shiftKey || e.metaKey) more(id, spotOf(id, at));
-    else pick([spotOf(id, at)]);
+    if (e.shiftKey || e.metaKey) more(f, at);
+    else pick(touched(f, at));
   }
 
   function pressPlan(e: PointerEvent) {
     const keep = e.shiftKey || e.metaKey ? [...(arranging ? chosen : app.selected)] : [];
+    const whole = new Set(show.fixtures.filter((f) => f.copies?.length && spotsOf(f).every((spot) => chosen.has(spot))).map((f) => f.id));
     if (!keep.length) pickLights([]);
     picked = undefined;
-    begin(e, { kind: "box", from: point(e), to: point(e), keep });
+    begin(e, { kind: "box", from: point(e), to: point(e), keep, whole });
   }
 
   function pressObject(e: PointerEvent, id: string, kind: "object" | "resize") {
@@ -187,8 +247,11 @@
       const [top, bottom] = [drag.from.y, to.y].sort((a, b) => a - b);
       const within = (p: Point) => p.x >= left && p.x <= right && p.y >= top && p.y <= bottom;
       const places = (f: Fixture) => [f, ...(f.copies ?? [])];
-      if (arranging) pick([...drag.keep, ...show.fixtures.flatMap((f) => places(f).flatMap((p, at) => (within(p) ? [spotOf(f.id, at)] : [])))]);
-      else pickLights([...new Set([...drag.keep, ...show.fixtures.filter((f) => places(f).some(within)).map((f) => f.id)])]);
+      const { keep, whole } = drag;
+      // The light itself in the box brings its copies too; in a box drawn again, only what is in it.
+      const caught = (f: Fixture) => (within(f) && !whole.has(f.id) ? spotsOf(f) : places(f).flatMap((p, at) => (within(p) ? [spotOf(f.id, at)] : [])));
+      if (arranging) pick([...keep, ...show.fixtures.flatMap(caught)]);
+      else pickLights([...new Set([...keep, ...show.fixtures.filter((f) => places(f).some(within)).map((f) => f.id)])]);
     } else drag.by = inside(drag, { x: to.x - drag.from.x, y: to.y - drag.from.y });
   }
 
@@ -204,7 +267,7 @@
     const done = drag;
     const still = done?.kind === "lights" && Math.abs(done.by.x) < 0.005 && Math.abs(done.by.y) < 0.005;
     if (still) {
-      if (done.only) pick([done.only]);
+      if (done.only) pick(done.only);
     } else if (done && done.kind !== "box" && (done.by.x || done.by.y)) {
       await app.edit((s) => {
         for (const f of done.kind === "lights" ? s.fixtures : []) {
@@ -334,7 +397,7 @@
           style:--w="{box.w}px" style:--h="{box.h}px" title={f.description ? t("stage.lightTitleWithDescription", { name: f.name, description: f.description, level: level(f.id) }) : t("stage.lightTitle", { name: f.name, level: level(f.id) })}
           onpointerenter={() => (hovered = f.id)}
           onpointerdown={(e) => pressLight(e, f, 0)}
-          onclick={(e) => e.detail === 0 && keySelect(e, f.id, 0)}>
+          onclick={(e) => e.detail === 0 && keySelect(e, f, 0)}>
           <span class="symbol"></span><span class="caption"><span class="name">{f.name}</span>{#if described && f.description}<small>{f.description}</small>{/if}</span>
         </button>
         <!-- The same light drawn again elsewhere: one light, so selecting any copy selects all of them, except while arranging. -->
@@ -344,7 +407,7 @@
             style:--w="{box.w}px" style:--h="{box.h}px" title={t("stage.copyTitle", { name: f.name, level: level(f.id) })}
             onpointerenter={() => (hovered = f.id)}
             onpointerdown={(e) => pressLight(e, f, i + 1)}
-            onclick={(e) => e.detail === 0 && keySelect(e, f.id, i + 1)}>
+            onclick={(e) => e.detail === 0 && keySelect(e, f, i + 1)}>
             <span class="symbol"></span><span class="caption"><span class="name">{f.name}</span></span>
           </button>
         {/each}
@@ -379,7 +442,8 @@
       </div>
     {/if}
   </div>
-  <Inspector {arranging} />
+  <Inspector {arranging} drawings={marked.length ? { count: marked.length, removable: markedOf.reduce((sum, f) => sum + Math.min(f.marked, f.places - 1), 0),
+    full: markedOf.some((f) => f.places + f.marked > MOST_PLACES), again: drawAgain, remove: removeDrawings } : undefined} />
 </div>
 
 <style>

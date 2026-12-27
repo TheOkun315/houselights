@@ -6,6 +6,15 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.82.0 Beta (27 December 2026)
+
+- **Draw a whole arrangement again:** in **Arrange stage**, pick the drawings you arranged and press **Draw these 10 again** (or ⌘D). The same
+  arrangement appears once more, below it or where there is room, already picked: drag it into place. **Remove 10 copies** takes the picked ones away.
+- **The light itself brings its copies:** clicking or boxing the original, the one with the description, picks all its copies too. Click it again, or
+  draw the box again, for only what you touched. A copy is still picked by itself.
+- **One light can be drawn in up to 100 places** (13 before), and drawing many is no more work for the Mac than before. Version 0.81.1 and older
+  show only the first 13.
+
 ## 0.81.1 Beta (27 December 2026)
 
 Found by a review of 0.81.0:

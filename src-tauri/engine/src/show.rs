@@ -141,7 +141,8 @@ pub struct Place {
     pub y: f32,
 }
 
-pub const MAX_COPIES: usize = 12;
+/// With the light itself 100 places; `MOST_PLACES` in src/lib/again.ts.
+pub const MAX_COPIES: usize = 99;
 
 /// How many dots a light drawn as `Shape::Dots` has, across and down. 1 to 16 each.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

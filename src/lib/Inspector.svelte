@@ -13,10 +13,15 @@
   import IntoScenesDialog from "./IntoScenesDialog.svelte";
   import Modal from "./Modal.svelte";
   import { t, tn, message } from "./i18n.svelte";
+  import { beside, moved, MOST_PLACES } from "./again";
 
   /** `under`: the controls for the selected lights, in the space under the plan where presets are edited too. Else the
    *  column beside it: the presets and the scene buttons, and the lights' controls only while arranging. */
-  let { under = false, arranging = false, extra }: { under?: boolean; arranging?: boolean; extra?: Snippet } = $props();
+  let { under = false, arranging = false, extra, drawings }: {
+    under?: boolean; arranging?: boolean; extra?: Snippet;
+    /** While arranging: the drawings picked on the plan, which are drawn again or taken away together. `full`: too many of one light. */
+    drawings?: { count: number; removable: number; full: boolean; again: () => void; remove: () => void };
+  } = $props();
   /** The controls open where the plan was: the second click of a double click on a light must not land on one of them. */
   let settled = $state(false);
   $effect(() => {
@@ -163,11 +168,10 @@
     const targets = new Set(ids);
     app.edit((s) => s.fixtures.filter((f) => targets.has(f.id)).forEach((f) => {
       const copies = f.copies ?? [];
-      if (copies.length >= 12) return;
+      if (copies.length + 1 >= MOST_PLACES) return;
       // Beside the last one drawn, staying on the plan.
       const from = copies.at(-1) ?? { x: f.x, y: f.y };
-      const x = from.x + 0.08 <= 0.97 ? from.x + 0.08 : Math.max(0.03, from.x - 0.08);
-      f.copies = [...copies, { x, y: from.y }];
+      f.copies = [...copies, moved(from, beside([from], s.fixtures.flatMap((f) => [f, ...(f.copies ?? [])])))];
     }));
   }
   function removeCopy() {
@@ -222,9 +226,15 @@
         </div>
       {/if}
       <div class="row small muted copies">
+        {#if drawings}
+          <button class="quiet" title="⌘D" disabled={drawings.full} onclick={drawings.again}>{drawings.count > 1 ? t("inspector.drawSetAgain", { count: drawings.count }) : t("inspector.drawAgain")}</button>
+          {#if drawings.removable}<button class="quiet" onclick={drawings.remove}>{drawings.removable > 1 ? t("inspector.removeSet", { count: drawings.removable }) : t("inspector.removeCopy")}</button>{/if}
+          <span>{drawings.full ? t("inspector.drawLimit", { count: MOST_PLACES }) : drawings.count > 1 ? t("inspector.drawSetHint") : copyCount ? t("inspector.drawnIn", { count: copyCount + 1 }) : t("inspector.drawSame")}</span>
+        {:else}
         <button class="quiet" onclick={addCopy}>{t("inspector.drawAgain")}</button>
         {#if fixtures.some((f) => f.copies?.length)}<button class="quiet" onclick={removeCopy}>{t("inspector.removeCopy")}</button>{/if}
         <span>{fixtures.length === 1 ? (copyCount ? t("inspector.drawnIn", { count: copyCount + 1 }) : t("inspector.drawSame")) : t("inspector.addsCopy")}</span>
+        {/if}
       </div>
       {#if fixtures.some((f) => TURNS.includes(f.shape))}
         <label class="row small muted upright"><input type="checkbox" checked={upright} onchange={(e) => reshape({ upright: e.currentTarget.checked })} /> {t("inspector.standing")}</label>
