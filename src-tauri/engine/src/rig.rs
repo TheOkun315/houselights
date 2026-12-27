@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::color::{self, Rgb};
 use crate::profile::{Role, VIRTUAL_DIMMER};
-use crate::show::{Action, EffectKind, Look, Scene, Show, Target, Values};
+use crate::show::{Action, EffectKind, Look, Scene, Show, Target, Values, STAGE};
 use crate::effects;
 use crate::{Frame, Frames, MAX_UNIVERSES, UNIVERSE_SIZE};
 
@@ -250,6 +250,9 @@ pub struct Live {
     /// How bright the house lights are set (0 to 1, the brightest of them, before master and blackout), for their
     /// fader: where a fade is going, so the fader does not crawl. `None` without lights marked as house lights.
     pub house: Option<f32>,
+    /// The faders on Live beside it (`Show::live_faders`), each with how bright its lights are set in the same way. Without
+    /// those that have nothing to dim.
+    pub faders: Vec<(String, f32)>,
     pub scenes: Vec<String>,
     pub macros: Vec<String>,
     /// Where each running macro is (in the order of `macros`): what the Live screen shows on its button.
@@ -337,6 +340,9 @@ pub struct Rig {
     /// Beats a minute, for effects that follow the tempo, and the recent taps that set it.
     tempo: f32,
     taps: Vec<Instant>,
+    /// How the lights of a fader that was pulled all the way down stood to each other, for when it goes up again.
+    /// Forgotten when anything else changes the look.
+    balance: BTreeMap<String, Vec<f32>>,
 }
 
 impl Rig {
@@ -362,6 +368,7 @@ impl Rig {
             effects: vec![],
             tempo: 120.0,
             taps: vec![],
+            balance: BTreeMap::new(),
             panics: 0,
             tests: BTreeMap::new(),
             check: None,
@@ -402,6 +409,7 @@ impl Rig {
 
     /// Switches to an edited show. Fixtures that are still there keep their levels and fades.
     pub fn set_show(&mut self, show: Arc<Show>, now: Instant) {
+        self.balance.clear();
         self.cross(show.is_example(), now);
         let mut old = std::mem::take(&mut self.units);
         for fixture in &show.fixtures {
@@ -560,6 +568,7 @@ impl Rig {
     /// A light set by hand ends Panic's look, as a scene does: Panic again then brings the house lights up again,
     /// instead of undoing to a look from before the edit (review 12).
     fn hand_changes_look(&mut self, now: Instant) {
+        self.balance.clear();
         self.finish_undo(now);
         self.end_check(true);
         self.panic_on = false;
@@ -765,6 +774,7 @@ impl Rig {
             Action::LookBefore => self.can_go_before(now),
             Action::SetIntensity { target, level: Some(level), .. } => level.is_finite() && !self.targets(target).is_empty(),
             Action::SetIntensity { .. } => false,
+            Action::MoveFader { fader, level } => level.is_finite() && self.fader_level(fader).is_some(),
             Action::SetColor { target, color, .. } => color::parse(color).is_some() && !self.targets(target).is_empty(),
             Action::TapTempo | Action::SetTempo { .. } => false,
         };
@@ -783,6 +793,7 @@ impl Rig {
         if changes_look {
             self.panic_on = false;
             self.before_panic = None;
+            if !matches!(action, Action::MoveFader { .. }) { self.balance.clear(); }
         }
         // While Panic's undo fades back to Blackout (it shows as off until then).
         if let Some((_, master)) = self.blackout_after_undo {
@@ -850,6 +861,8 @@ impl Rig {
                 }
             }
             Action::SetIntensity { .. } => {}
+            Action::MoveFader { fader, level } if level.is_finite() => self.move_fader(fader, level.clamp(0.0, 1.0) * 255.0, now),
+            Action::MoveFader { .. } => {}
             Action::SetColor { target, color, fade } => {
                 if let Some(rgb) = color::parse(color) {
                     for i in self.targets(target) {
@@ -1070,6 +1083,7 @@ fn retime(runs: &mut [Run], show: &Show, bpm: f32, now: Instant) {
             panic: self.panic_on,
             by_hand: self.by_hand,
             house: self.units.iter().filter(|u| u.house).filter_map(Unit::set_to).reduce(f32::max),
+            faders: self.show.live_faders().into_iter().filter_map(|f| Some((f.to_owned(), self.fader_level(f)?))).collect(),
             scenes: self.show.scenes.iter().filter(|s| self.is_active(&s.id)).map(|s| s.id.clone()).collect(),
             macros: self.runs.iter().map(|r| r.id.clone()).collect(),
             macro_progress: self.runs.iter().map(|r| MacroProgress {
@@ -1402,6 +1416,60 @@ fn retime(runs: &mut [Run], show: &Show, bpm: f32, now: Instant) {
             if let Some(slot) = unit.and_then(|u| u.slots.iter_mut().find(|s| s.name == name)) {
                 slot.owner = owner;
                 slot.level.go(level, back, now);
+            }
+        }
+    }
+
+    fn fader_lights(&self, fader: &str) -> Vec<usize> {
+        if fader == STAGE {
+            return (0..self.units.len()).filter(|&i| !self.units[i].house).collect();
+        }
+        self.targets(&Target::Group(fader.to_owned()))
+    }
+
+    /// How bright a fader's lights are set, 0 to 1: the brightest of them. A relay only counts among relays: it is on or off
+    /// whatever the dimmers beside it do.
+    fn fader_level(&self, fader: &str) -> Option<f32> {
+        let lights = self.fader_lights(fader);
+        let units = || lights.iter().map(|&i| &self.units[i]);
+        let dimmed = units().filter(|u| u.slots.iter().any(|s| s.role == Role::Dimmer)).filter_map(Unit::set_to).reduce(f32::max);
+        dimmed.or_else(|| units().filter_map(Unit::set_to).reduce(f32::max))
+    }
+
+    /// Brings the brightest light to `to` (0 to 255) and the others along in proportion; from dark, all to the same. As gentle as the
+    /// house lights' fader.
+    fn move_fader(&mut self, fader: &str, to: f32, now: Instant) {
+        let lights = self.fader_lights(fader);
+        let Some(level) = self.fader_level(fader) else { return };
+        let slots = |unit: &Unit| unit.slots.iter().filter(|s| s.is_intensity()).map(|s| s.level.to).collect::<Vec<_>>();
+        let set: Vec<f32> = lights.iter().flat_map(|&i| slots(&self.units[i])).collect();
+        let dimmers = lights.iter().any(|&i| self.units[i].slots.iter().any(|s| s.role == Role::Dimmer));
+        let shares: Option<Vec<f32>> = if level > 0.0 {
+            Some(set.iter().map(|v| (v / 255.0 / level).min(1.0)).collect())
+        } else {
+            self.balance.get(fader).filter(|b| b.len() == set.len()).cloned()
+        };
+        if to <= 0.0 {
+            if let Some(shares) = &shares { self.balance.insert(fader.to_owned(), shares.clone()); }
+        }
+        let mut at = 0;
+        for i in lights {
+            let unit = &mut self.units[i];
+            // Nothing to go by: as with the house lights, one without a colour comes up white.
+            let white = shares.is_none() && to > 0.0 && unit.has_no_color();
+            for slot in &mut unit.slots {
+                let to = if slot.is_intensity() {
+                    let share = shares.as_ref().map_or(1.0, |s| s[at]);
+                    at += 1;
+                    // Beside dimmers, a relay stays on until the fader is all the way down.
+                    if slot.role == Role::Switch && dimmers && share > 0.0 && to > 0.0 { 255.0 } else { to * share }
+                } else if white && slot.role.is_emitter() && slot.role != Role::Uv {
+                    255.0
+                } else {
+                    continue;
+                };
+                let gentle = (to - slot.level.at(now)).abs() / 255.0 * HOUSE_ALL_THE_WAY;
+                slot.level.go(to, length(slot.role, gentle), now);
             }
         }
     }

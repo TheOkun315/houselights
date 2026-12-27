@@ -185,7 +185,7 @@
 <section id="other-rooms"><div class="rooms"><figure><img src="img/rooms.jpg" alt="Illustration: a church cut open at dusk, with the sanctuary, a classroom, a hallway and a meeting room each lit" width="1200" height="800" loading="lazy"></figure><div><p class="eyebrow">In the works</p><h2>The other rooms, too</h2><p>LightUsher will also switch the building's ordinary lights, room by room or at set times, through Zigbee wall switches and a small hub you can build.</p><p>This part is written but <b>not tried on real switches yet</b>, so please don't count on it for now.</p><p><a href="https://github.com/TheOkun315/lightusher/tree/main/hub">How the hub is made →</a></p></div></div></section>
 <div class="guide-intro" id="guides"><h2>Help for every step</h2><p>Start with the step-by-step tutorial, or jump to a topic below. Everything is explained on this page.</p><p><a href="tutorial.html">Step-by-step tutorial →</a></p><details class="topic-index"><summary>Find a topic on this page</summary><nav class="topic-links" aria-label="Find a topic on this page"><h4>Start here</h4><a href="#first-test">First time at church</a><a href="#from-lightkey">Moving from another app</a><a href="#set-up-lights">Setting up lights</a><h4>Run a service</h4><a href="#scenes">Scenes and presets</a><a href="#cues">Cue list and macros</a><a href="#panels">Touch panels</a><a href="#compatible-panels">Compatible panels</a><a href="#phone">Phone remote</a><a href="#propresenter">Following ProPresenter</a><a href="#midi">MIDI from ProPresenter</a><h4>Reference</h4><a href="#service">During a service</a><a href="#shows">Show files</a><a href="#whats-new">What’s new</a><a href="#trouble">Troubleshooting</a></nav></details></div>
 <section id="first-test">
-  <img class="tut-art" src="img/tutorial-first-time.jpg" alt="" width="1200" height="500" loading="lazy">
+  <img class="tut-art" src="img/tutorial-first-time.jpg?2" alt="" width="1200" height="500" loading="lazy">
   <h2>First time at church: a five-minute test</h2>
   <p>Do this when nobody needs the lights.</p>
   <ol>
@@ -225,7 +225,7 @@
 </section>
 
 <section id="set-up-lights">
-  <img class="tut-art" src="img/tutorial-stage.jpg" alt="" width="1200" height="500" loading="lazy">
+  <img class="tut-art" src="img/tutorial-stage.jpg?2" alt="" width="1200" height="500" loading="lazy">
   <h2>Setting up lights</h2>
   <h3>Patch</h3>
   <p>Choose the device type (search by maker or model, and pick the mode set on the light itself), type its DMX address, and press <b class="ui">Add</b>. Drag lights on the address grid to move them; tick several and drag one to move them together. Give lights a short description, such as "Pulpit wash", when their names come from an old numbering.</p>
@@ -242,7 +242,7 @@
 </section>
 
 <section id="scenes">
-  <img class="tut-art" src="img/tutorial-scenes.jpg" alt="" width="1200" height="500" loading="lazy">
+  <img class="tut-art" src="img/tutorial-scenes.jpg?2" alt="" width="1200" height="500" loading="lazy">
   <h2>Tutorial: scenes and presets</h2>
   <h3>Record a scene</h3>
   <ol>
@@ -260,7 +260,7 @@
 </section>
 
 <section id="cues">
-  <img class="tut-art" src="img/tutorial-cues.jpg" alt="" width="1200" height="500" loading="lazy">
+  <img class="tut-art" src="img/tutorial-cues.jpg?2" alt="" width="1200" height="500" loading="lazy">
   <h2>Tutorial: cue list and macros</h2>
   <h3>Cue list</h3>
   <ol>
@@ -340,7 +340,7 @@
 </section>
 
 <section id="phone">
-  <img class="tut-art" src="img/tutorial-phone.jpg" alt="" width="1200" height="500" loading="lazy">
+  <img class="tut-art" src="img/tutorial-phone.jpg?2" alt="" width="1200" height="500" loading="lazy">
   <h2>Tutorial: phone remote</h2>
   <div class="shots">
     <div>
@@ -376,7 +376,7 @@
 </section>
 
 <section id="midi">
-  <img class="tut-art" src="img/tutorial-midi.jpg" alt="" width="1200" height="500" loading="lazy">
+  <img class="tut-art" src="img/tutorial-midi.jpg?2" alt="" width="1200" height="500" loading="lazy">
   <h2>Tutorial: MIDI from ProPresenter</h2>
   <p>LightUsher takes MIDI notes the way Lightkey does. It is a MIDI destination called <b class="ui">LightUsher</b>, and it can listen to other MIDI sources on the Mac, including a network session such as <b class="ui">Network Lightkey</b> if one is set up. Imported Lightkey notes keep their scene mappings; test the ProPresenter slides before a service.</p>
   <ul>
@@ -405,6 +405,7 @@
     <tr><td><b class="ui">GO</b> / <kbd>Space</kbd></td><td>Next cue in the cue list. Space works when you are not typing or editing buttons.</td></tr>
     <tr><td><b class="ui">Blackout</b></td><td>Lights off until you press it again. Lights with <b class="ui">Master</b> unticked in <b class="ui">Patch</b> stay on.</td></tr>
     <tr><td><b class="ui">House lights</b></td><td>A fader for the lights over the seats (<b class="ui">House light</b> in <b class="ui">Patch</b>): up for the talk, down for a song. They always change gently. On phones too.</td></tr>
+    <tr><td><b class="ui">Stage lights</b> and groups</td><td>Faders for the stage and for groups you choose, such as Speaker or Musicians (<b class="ui">Fader on Live</b> when you name a group). Push in the small buttons beside them to move several at once.</td></tr>
     <tr><td><b class="ui">Master</b></td><td>Changes brightness for lights with <b class="ui">Master</b> ticked in <b class="ui">Patch</b>.</td></tr>
     <tr><td><b class="ui">Panic</b></td><td>Stops everything and turns the house lights full on. If none is marked <b class="ui">House light</b>, every light comes on.</td></tr>
   </table>

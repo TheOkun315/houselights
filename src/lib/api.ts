@@ -80,6 +80,8 @@ export type Macro = { id: string; name: string; color: string; repeat: boolean; 
 export type StageObject = { id: string; label: string; x: number; y: number; width: number; height: number };
 
 /** `house`: every light ticked as a house light in Patch. */
+/** Among a show's faders: every light that is not a house light. */
+export const STAGE = "@stage";
 export type Target = "all" | "house" | { group: string } | { fixture: string };
 export type Action =
   | { do: "fireScene" | "releaseScene" | "toggleScene"; scene: string; fade: number | null }
@@ -89,6 +91,8 @@ export type Action =
   | { do: "setMaster"; level: number | null; fade: number }
   | { do: "blackout"; on: boolean | null }
   | { do: "setIntensity"; target: Target; level: number | null; fade: number }
+  /** A fader on Live: `fader` is a group's id or STAGE. Its lights keep their balance. */
+  | { do: "moveFader"; fader: string; level: number }
   | { do: "setColor"; target: Target; color: string; fade: number }
   | { do: "tapTempo" }
   | { do: "lookBefore" }
@@ -102,6 +106,8 @@ export type Show = {
   profiles: Profile[];
   fixtures: Fixture[];
   groups: Group[];
+  /** The faders on Live beside the house lights': groups' ids and STAGE. Not there until chosen: see `liveFaders`. */
+  faders?: string[] | null;
   presets: Preset[];
   effects?: Effect[];
   /** Effects never flash more than three times a second. */
@@ -154,6 +160,8 @@ export type Live = {
   byHand?: boolean;
   /** How bright the house lights are set, 0 to 1. Not there without lights ticked as house lights. */
   house?: number | null;
+  /** The other faders on Live, each with how bright its lights are set, 0 to 1. */
+  faders?: [string, number][];
   /** Beats a minute, for effects that follow the tempo. */
   tempo?: number;
   scenes: string[];

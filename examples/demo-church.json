@@ -145,7 +145,7 @@
     },
     {
       "id": "sign",
-      "name": "Cross sign",
+      "name": "Wall sign",
       "profile": "generic-switch",
       "address": 70,
       "x": 0.5,

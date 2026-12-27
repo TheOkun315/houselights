@@ -13,8 +13,10 @@
   } = $props();
 
   const show = $derived(app.show);
+  /** Not the faders on Live: `setIntensity` is what a mapping or a macro uses. */
+  type Kind = Exclude<Action["do"], "moveFader">;
   /** The kinds in the order shown. Each one's label is the key `action.<kind>`. */
-  const KINDS: Action["do"][] = [
+  const KINDS: Kind[] = [
     "fireScene", "releaseScene", "toggleScene", "setIntensity", "setColor", "setMaster", "blackout",
     "go", "back", "goToCue", "stopCues", "lookBefore", "runMacro", "panic", "tapTempo", "setTempo",
   ];
@@ -27,7 +29,7 @@
     }),
   );
 
-  function create(kind: Action["do"]): Action {
+  function create(kind: Kind): Action {
     const level = numbers ? null : 1;
     switch (kind) {
       case "fireScene":
@@ -60,7 +62,7 @@
 </script>
 
 <div class="row">
-  <select aria-label={t("action.action")} value={action.do} onchange={(e) => onchange(create(e.currentTarget.value as Action["do"]))}>
+  <select aria-label={t("action.action")} value={action.do} onchange={(e) => onchange(create(e.currentTarget.value as Kind))}>
     {#each kinds as kind (kind)}<option value={kind}>{t(`action.${kind}`)}</option>{/each}
   </select>
 

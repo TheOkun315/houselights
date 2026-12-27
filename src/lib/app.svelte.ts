@@ -416,6 +416,16 @@ async function streamed() {
   while (sending) await sending;
 }
 
+/** The faders on Live beside the house lights' own, as `Show::live_faders` in the engine: until chosen, the stage once there
+ * are house lights. */
+export const liveFaders = (show: Show): string[] => show.faders ?? (show.fixtures.some((f) => f.house) ? [api.STAGE] : []);
+export const faderName = (id: string): string => id === api.STAGE ? t("live.stageLights") : (app.show.groups.find((g) => g.id === id)?.name ?? id);
+/** Puts one on Live, or takes it off. */
+export function putFader(show: Show, id: string, on: boolean) {
+  const others = liveFaders(show).filter((x) => x !== id);
+  show.faders = on ? [...others, id] : others;
+}
+
 /** Black or white, whichever is readable on this colour. */
 export function inkOn(color: string): string {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));

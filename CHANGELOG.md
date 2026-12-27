@@ -6,6 +6,14 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.77.0 Beta (26 December 2026)
+
+- **Faders for groups on Live,** beside the house lights' own: Speaker, PARs, Musicians, whichever you like. Select the lights on **Stage**,
+  give the group a name and tick **Fader on Live**; one light alone can have one too. **Stage lights** (every light that is not a house
+  light) has one by itself. The lights of a fader keep their balance, also after it was all the way down, and never jump. Under
+  **Edit buttons** on Live you choose which ones are there.
+- **Link faders,** as on a console: push in the small buttons beside them, their lights come on, and those faders move together.
+
 ## 0.76.0 Beta (26 December 2026)
 
 - **Check the playlist…** shows what ProPresenter's playlist will start before the service does: every row, with the scene, cue or macro its

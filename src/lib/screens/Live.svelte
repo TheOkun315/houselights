@@ -4,11 +4,11 @@
   import type { Action, Effect, Macro, Preset, Scene } from "../api";
   import { locale, t, tn, pieces } from "../i18n.svelte";
   import EffectDialog from "../EffectDialog.svelte";
-  import { PALETTE, app, inkOn, newId, numberOf, typing } from "../app.svelte";
+  import { PALETTE, app, faderName, inkOn, liveFaders, newId, numberOf, putFader, typing } from "../app.svelte";
   import { drag } from "../drag";
   import Modal from "../Modal.svelte";
   import MacroDialog from "../MacroDialog.svelte";
-  import HouseFader from "../HouseFader.svelte";
+  import LiveFaders from "../LiveFaders.svelte";
   import PanelMessages from "../PanelMessages.svelte";
   import Rooms from "../Rooms.svelte";
   import ClockBar from "../ClockBar.svelte";
@@ -381,7 +381,7 @@
     {#if !app.apart}<HandBar />{/if}
     <ProPresenterBar />
     {#if !app.apart}<ClockBar />{/if}
-    <HouseFader />
+    <LiveFaders />
     <PanelMessages />
     {#if !app.apart}<Rooms />{/if}
     <div class="row head">
@@ -419,6 +419,15 @@
             <button class="tag chip" style:--color={fx.color} title={t("live.dragEffectHint")} onpointerdown={(e) => dragEffect(e, fx)} onclick={() => (effecting = fx)}>✦ {fx.name}</button>
           {:else}
             <span class="muted small">{t("live.noEffects")}</span>
+          {/each}
+        </div>
+        <div class="row">
+          <b class="grow">{t("live.faders")}</b>
+          <span class="muted small">{t("live.fadersHelp")}</span>
+        </div>
+        <div class="row">
+          {#each [api.STAGE, ...show.groups.map((g) => g.id)] as id (id)}
+            <label class="row small"><input type="checkbox" checked={liveFaders(show).includes(id)} onchange={(e) => { const on = e.currentTarget.checked; app.edit((s) => putFader(s, id, on)); }} /> {faderName(id)}</label>
           {/each}
         </div>
       </div>

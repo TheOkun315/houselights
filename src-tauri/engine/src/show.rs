@@ -23,6 +23,9 @@ pub struct Show {
     pub profiles: Vec<Profile>,
     pub fixtures: Vec<Fixture>,
     pub groups: Vec<Group>,
+    /// The faders on Live beside the house lights' own: groups, and `STAGE`. Not chosen yet: see `Show::live_faders`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub faders: Option<Vec<String>>,
     /// Building blocks that scenes are made of.
     pub presets: Vec<Preset>,
     #[serde(default)]
@@ -46,6 +49,8 @@ pub struct Show {
 }
 
 pub const FORMAT: u32 = 1;
+/// Among `Show::faders`: every light that is not a house light.
+pub const STAGE: &str = "@stage";
 /// Written first in every saved show, so a show file says what made it, with the version that saved it. LightUsher was
 /// called HouseLights until 0.73.1, and shows keep that mark so that those versions still open them. `NAME` counts too.
 /// Shows saved before 0.15.1 have no mark and still open.
@@ -61,6 +66,7 @@ impl Default for Show {
             profiles: vec![],
             fixtures: vec![],
             groups: vec![],
+            faders: None,
             presets: vec![],
             effects: vec![],
             gentle_flashing: false,
@@ -375,6 +381,9 @@ pub enum Action {
     Blackout { #[serde(default)] on: Option<bool> },
     Panic,
     SetIntensity { target: Target, #[serde(default)] level: Option<f32>, #[serde(default)] fade: f32 },
+    /// A fader on Live: brings the brightest of its lights to `level` and the others along, so that their balance stays (0.77.0).
+    /// `fader` is a group, or `STAGE`.
+    MoveFader { fader: String, level: f32 },
     /// `color` is `#rrggbb`.
     SetColor { target: Target, color: String, #[serde(default)] fade: f32 },
     /// One tap of the beat (23 Dec). Two or more taps less than two seconds apart set the tempo; any tap also puts
@@ -489,6 +498,16 @@ impl Default for PanelSettings {
 }
 
 impl Show {
+    /// The faders on Live beside the house lights' own. Until somebody chooses: the stage, as soon as there are house lights
+    /// to tell it from.
+    pub fn live_faders(&self) -> Vec<&str> {
+        match &self.faders {
+            Some(chosen) => chosen.iter().map(String::as_str).collect(),
+            None if self.fixtures.iter().any(|f| f.house) => vec![STAGE],
+            None => vec![],
+        }
+    }
+
     /// Something here may change the lights without a press: a set time, ProPresenter, MIDI, a cue that follows.
     pub fn changes_by_itself(&self) -> bool {
         (self.clock.enabled && !self.clock.times.is_empty())
@@ -855,6 +874,10 @@ impl Show {
         let cues: HashSet<String> = self.cues.iter().map(|c| c.id.clone()).collect();
         let groups: HashSet<String> = self.groups.iter().map(|g| g.id.clone()).collect();
         let macros: HashSet<String> = self.macros.iter().map(|m| m.id.clone()).collect();
+        if let Some(faders) = &mut self.faders {
+            let mut seen = HashSet::new();
+            faders.retain(|id| (id == STAGE || groups.contains(id)) && seen.insert(id.clone()));
+        }
         let target_exists = |target: &Target| match target {
             Target::All | Target::House => true,
             Target::Group(id) => groups.contains(id),
@@ -867,6 +890,7 @@ impl Show {
             Action::GoToCue { cue } => cues.contains(cue),
             Action::RunMacro { r#macro } => macros.contains(r#macro),
             Action::SetIntensity { target, .. } | Action::SetColor { target, .. } => target_exists(target),
+            Action::MoveFader { fader, .. } => fader == STAGE || groups.contains(fader),
             _ => true,
         };
         for m in &mut self.macros {

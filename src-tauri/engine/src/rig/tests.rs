@@ -448,6 +448,101 @@ fn the_house_fader_moves_only_house_lights_and_never_jumps() {
     assert!(none.rig.render(none.now).is_none());
 }
 
+fn fader(fader: &str, level: f32) -> Action {
+    Action::MoveFader { fader: fader.into(), level }
+}
+
+#[test]
+fn a_fader_on_live_keeps_the_balance_of_its_lights() {
+    let mut show = show();
+    show.faders = Some(vec!["g".into()]);
+    let mut bench = Bench::new(show);
+    let shown = |bench: &Bench| bench.rig.view(None, bench.now).faders[0].1;
+    bench.fire("red");
+    bench.after(SECOND * 2);
+    assert_eq!(shown(&bench), 1.0, "the brightest of its lights");
+    bench.act(fader("g", 0.5));
+    assert_eq!(shown(&bench), 0.5, "where it is going, at once");
+    assert_eq!(bench.after(Duration::ZERO)[0], 255, "no jump");
+    let frame = bench.after(SECOND * 2);
+    assert_eq!((frame[0], frame[9]), (128, 100));
+    assert_eq!(bench.active(), ["red"], "the scene stays on");
+    // All the way down in small steps and up again: still the same balance.
+    for level in [0.3, 0.01, 0.0, 0.0] { bench.act(fader("g", level)); }
+    let frame = bench.after(SECOND * 2);
+    assert_eq!((frame[0], frame[9]), (0, 0));
+    for level in [0.01, 1.0] { bench.act(fader("g", level)); }
+    let frame = bench.after(SECOND * 2);
+    assert_eq!((frame[0], frame[9]), (255, 200));
+    // Down, then something else, then up: the old balance is forgotten, and they come up together.
+    bench.act(fader("g", 0.0));
+    bench.act(Action::SetIntensity { target: Target::Group("g".into()), level: Some(0.0), fade: 0.0 });
+    bench.after(SECOND * 2);
+    bench.act(fader("g", 0.6));
+    let frame = bench.after(SECOND * 2);
+    assert_eq!((frame[0], frame[9]), (153, 153));
+    // The scene brings its own levels back.
+    bench.fire("red");
+    let frame = bench.after(SECOND * 2);
+    assert_eq!((frame[0], frame[9]), (255, 200));
+    // What is not a level, or not a fader, does nothing.
+    let mut still = Bench::new(super::tests::show());
+    for wrong in [fader("g", f32::NAN), fader("gone", 1.0)] { still.act(wrong); }
+    assert!(still.rig.render(still.now).is_none());
+}
+
+#[test]
+fn the_stage_fader_moves_every_light_but_the_house_lights() {
+    let mut show = show();
+    assert!(show.live_faders().is_empty(), "without house lights there is nothing to tell the stage from");
+    show.fixtures[1].house = true;
+    assert_eq!(show.live_faders(), [crate::show::STAGE]);
+    let mut bench = Bench::new(show.clone());
+    bench.fire("red");
+    bench.after(SECOND * 2);
+    bench.act(fader(crate::show::STAGE, 0.0));
+    let frame = bench.after(SECOND * 2);
+    assert_eq!((frame[0], frame[9]), (0, 200));
+    bench.act(house(0.0, 0.0));
+    bench.act(fader(crate::show::STAGE, 1.0));
+    let frame = bench.after(SECOND * 2);
+    assert_eq!((frame[0], frame[9]), (255, 0));
+    // Chosen away, it is gone; a group that is gone takes its fader along.
+    show.faders = Some(vec!["gone".into(), "g".into(), "g".into()]);
+    show.tidy().unwrap();
+    assert_eq!(show.live_faders(), ["g"]);
+    show.faders = Some(vec![]);
+    assert!(show.live_faders().is_empty());
+}
+
+#[test]
+fn a_relay_beside_dimmers_stays_on_until_the_fader_is_down() {
+    let mut show = show();
+    show.profiles.push(crate::profile::Profile {
+        id: "relay".into(),
+        channels: vec![crate::profile::Channel { name: "On".into(), role: Role::Switch, ..Default::default() }],
+        ..Default::default()
+    });
+    show.fixtures.push(Fixture { id: "relay".into(), name: "relay".into(), profile: "relay".into(), address: 40, ..Default::default() });
+    show.groups[0].fixtures = vec!["spot".into(), "relay".into()];
+    show.groups.push(Group { id: "relays".into(), name: "relays".into(), fixtures: vec!["relay".into()] });
+    show.faders = Some(vec!["g".into(), "relays".into()]);
+    let mut bench = Bench::new(show);
+    bench.act(fader("g", 0.8));
+    assert_eq!(bench.after(SECOND * 2)[39], 255);
+    bench.act(fader("g", 0.1));
+    let frame = bench.after(SECOND * 2);
+    assert_eq!((frame[9], frame[39]), (26, 255));
+    assert_eq!(bench.rig.view(None, bench.now).faders[0], ("g".to_owned(), 0.1), "the relay does not count");
+    bench.act(fader("g", 0.0));
+    assert_eq!(bench.after(SECOND * 2)[39], 0);
+    // Among relays, over half is on.
+    bench.act(fader("relays", 0.7));
+    assert_eq!(bench.after(SECOND * 2)[39], 255);
+    bench.act(fader("relays", 0.3));
+    assert_eq!(bench.after(SECOND * 2)[39], 0);
+}
+
 #[test]
 fn a_house_light_without_a_colour_comes_up_white() {
     let mut show = show();

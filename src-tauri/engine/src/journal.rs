@@ -173,6 +173,10 @@ pub fn words(action: &Action, show: &Show) -> String {
             Some(level) => format!("{} to {}%", target(t), (level.clamp(0.0, 1.0) * 100.0).round()),
             None => format!("{} brightness", target(t)),
         },
+        Action::MoveFader { fader, level } => {
+            let name = if fader == crate::show::STAGE { "Stage lights".to_owned() } else { target(&Target::Group(fader.clone())) };
+            format!("{name} fader {}%", (level.clamp(0.0, 1.0) * 100.0).round())
+        }
         Action::SetColor { target: t, color, .. } => format!("{} to {color}", target(t)),
         Action::TapTempo => "Tap".into(),
         Action::SetTempo { bpm } => format!("Tempo {bpm}"),
@@ -180,11 +184,12 @@ pub fn words(action: &Action, show: &Show) -> String {
 }
 
 /// Folds a run of the same slider (master, a light's brightness), so dragging it writes one line.
-pub fn fold_key(action: &Action) -> Option<&'static str> {
+pub fn fold_key(action: &Action) -> Option<String> {
     match action {
-        Action::SetMaster { .. } => Some("master"),
-        Action::SetIntensity { .. } => Some("intensity"),
-        Action::SetColor { .. } => Some("color"),
+        Action::SetMaster { .. } => Some("master".into()),
+        Action::SetIntensity { target, .. } => Some(format!("intensity {target:?}")),
+        Action::MoveFader { fader, .. } => Some(format!("fader {fader}")),
+        Action::SetColor { .. } => Some("color".into()),
         _ => None,
     }
 }

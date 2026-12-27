@@ -4,7 +4,7 @@
   import DraftInput from "../DraftInput.svelte";
   import PresetEditor from "../PresetEditor.svelte";
   import LightsPicture, { looksOf, spaceOf, type Place } from "../LightsPicture.svelte";
-  import { app, newId, numberOf, percent, typing } from "../app.svelte";
+  import { app, newId, numberOf, percent, putFader, typing } from "../app.svelte";
   import Inspector from "../Inspector.svelte";
   import { t } from "../i18n.svelte";
 
@@ -49,6 +49,7 @@
   $effect(() => localStorage.setItem("stage.descriptions", described ? "on" : "off"));
   let picked = $state<string>();
   let groupName = $state<string>();
+  let groupFader = $state(false);
   // A name that was begun belongs to the lights it was begun for.
   $effect(() => {
     if (app.selected.length < 2) groupName = undefined;
@@ -206,7 +207,13 @@
 
   async function saveGroup() {
     const name = groupName?.trim();
-    if (name && (await app.edit((s) => s.groups.push({ id: newId(name), name, fixtures: [...app.selected] })))) groupName = undefined;
+    if (!name) return;
+    const id = newId(name);
+    const made = await app.edit((s) => {
+      s.groups.push({ id, name, fixtures: [...app.selected] });
+      if (groupFader) putFader(s, id, true);
+    });
+    if (made) [groupName, groupFader] = [undefined, false];
   }
 
   const sameLights = (ids: string[]) => ids.length > 0 && ids.length === app.selected.length && ids.every((id) => app.selected.includes(id));
@@ -226,10 +233,14 @@
         <form class="row" onsubmit={(e) => { e.preventDefault(); saveGroup(); }}>
           <!-- svelte-ignore a11y_autofocus -->
           <input autofocus placeholder={t("stage.groupName")} bind:value={groupName} onkeydown={(e) => e.key === "Escape" && (groupName = undefined)} />
+          <label class="row small" title={t("live.faderHint")}><input type="checkbox" bind:checked={groupFader} /> {t("stage.groupFader")}</label>
           <button class="primary" disabled={!groupName.trim()}>{t("stage.save")}</button>
         </form>
       {:else if app.selected.length > 1 && !show.groups.some((g) => sameLights(g.fixtures))}
-        <button class="quiet" onclick={() => (groupName = "")}>{t("stage.groupThese", { count: app.selected.length })}</button>
+        <button class="quiet" onclick={() => ([groupName, groupFader] = ["", false])}>{t("stage.groupThese", { count: app.selected.length })}</button>
+      {:else if app.selected.length === 1 && !show.groups.some((g) => sameLights(g.fixtures))}
+        <!-- The speaker's light may be a single one. -->
+        <button class="quiet" title={t("live.faderHint")} onclick={() => ([groupName, groupFader] = [show.fixtures.find((f) => f.id === app.selected[0])?.name ?? "", true])}>+ {t("stage.groupFader")}</button>
       {/if}
 {/snippet}
 
