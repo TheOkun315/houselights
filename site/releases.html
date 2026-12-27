@@ -141,6 +141,7 @@
   <a class="lang" href="releases-es.html" lang="es" hreflang="es">Español</a>
   <a href="index.html">Back to the main page</a>
   <h4>Releases</h4>
+  <a href="#v0.81.1">0.81.1 Beta</a>
   <a href="#v0.81.0">0.81.0 Beta</a>
   <a href="#v0.80.0">0.80.0 Beta</a>
   <a href="#v0.79.1">0.79.1 Beta</a>
@@ -300,6 +301,9 @@
 
 <p>LightUsher was called HouseLights until version 0.73.1, and the notes of those versions say so.</p>
 <p>Version numbers: <b>1.0.1, 1.0.2</b> fix things and add nothing new to learn. <b>1.1, 1.2</b> add features. <b>2.0</b> only if show files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with each release.</p>
+<h3 id="v0.81.1">0.81.1 Beta (27 December 2026)</h3>
+<p>Found by a review of 0.81.0:</p>
+<ul><li><b>Arrange stage:</b> after <b>Remove a copy</b>, the last drawing that is left is picked, not all of them; and Shift-click to let go of one no longer drags the others along.</li><li><b>The speaker in the dark:</b> a pulse, strobe, chase or flicker on lights that are off no longer hides the warning, and after the cues are moved <b>Ready for service?</b> still names the right ones.</li><li>A touch panel that still shows its buttons of a moment ago can never move the wrong group.</li></ul>
 <h3 id="v0.81.0">0.81.0 Beta (27 December 2026)</h3>
 <ul><li><b>Move any drawings of a light together:</b> in <b>Arrange stage</b>, a light drawn in many places is no longer all or nothing. Click one drawing, Shift-click more or draw a box, also across several lights, and drag just those; the rest stay put. The arrow keys move them too. A double-click picks a light with all its drawings.</li><li>What moves together keeps its distances: it stops when the first one reaches the edge of the plan.</li><li><b>The speaker in the dark:</b> in <b>Walk through…</b>, tick the groups that should always be lit. A ⚠ marks each cue that leaves them dark, and <b>Ready for service?</b> names those cues. <b>Dark on purpose</b> is for a cue where it is meant, such as a video. It only tells you; no light changes.</li><li><b>Fixed, found by a review of the panel faders:</b> a fader taken off Live lost its tick under <b>Choose buttons</b> when another button was ticked; a level could get lost when a second button's levels were opened while the first was still on its way (panel program 53); and two groups can no longer be mistaken for each other. <code>panel/flash.sh --port</code> asks which board it is when the board does not say so.</li></ul>
 <p>Panel program 53.</p>
