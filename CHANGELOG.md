@@ -6,6 +6,11 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.85.1 Beta (27 December 2026)
+
+- **Ready for service?** also notices QLC+ when it is open (UNTESTED with QLC+), since only one app can use the DMX interface.
+- **Another app is using the interface** is shown in the app's language again; 0.85.0 had it in English only. So is **No sound input found**.
+
 ## 0.85.0 Beta (27 December 2026)
 
 - **Make first scenes**, for a show that has lights and no scenes yet: LightUsher makes a small set from the lights in **Patch**, for walk in,
@@ -16,7 +21,6 @@ each release.
 - Later it is on **Live › Edit buttons**, beside **New scene**.
 - **Two lighting apps on one Mac:** if the touch panel helper for another lighting app is installed, LightUsher stops it while it drives
   the panels, and starts it again when LightUsher quits or its panels are turned off.
-- **Ready for service?** also notices QLC+ when it is open, since only one app can use the DMX interface.
 - Texts in the app, the guides and on the website speak of "another lighting app" instead of naming one, except where a project is imported.
 
 ## 0.84.0 Beta (27 December 2026)

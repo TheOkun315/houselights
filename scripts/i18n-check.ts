@@ -75,6 +75,18 @@ for (const file of native) {
   }
 }
 
+// The app's and the engine's own messages (msg.*) are looked up by their English text, so each must be written in Rust as it is
+// in en.json: one that differs would show in English only (0.85.0 had one).
+const rust = [...native, ...files(join(root, "src-tauri/engine/src"), (n) => n.endsWith(".rs"))]
+  .map((file) => readFileSync(file, "utf8").replace(/\\\n\s*/g, "").replaceAll('\\"', '"')).join("\n");
+// Put together from pieces in Rust, so not to be found whole.
+const pieced = new Set(["msg.midiControl", "msg.newPinTold.one", "msg.newPinTold.other", "msg.ppPanic", "msg.byHand"]);
+for (const [key, text] of Object.entries(keys)) {
+  if (!key.startsWith("msg.") || used.has(key) || pieced.has(key)) continue;
+  const piece = text.split(/\{[^}]*\}/).sort((a, b) => b.length - a.length)[0];
+  if (!rust.includes(piece)) errors.push(`en.json: ${key}: no message in Rust says "${piece}"`);
+}
+
 // The phone page carries its own English, for when it is served without packs: it must match en.json.
 const phonePage = readFileSync(join(root, "src-tauri/engine/src/web_remote.html"), "utf8");
 for (const m of phonePage.matchAll(/data-t(?:-label)?="(phone\.[A-Za-z0-9]+)"/g)) use(m[1], "web_remote.html", false);

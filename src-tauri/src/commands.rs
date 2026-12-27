@@ -864,7 +864,8 @@ async fn service_check(app: AppHandle) -> ServiceCheck {
         let helper = output("/bin/launchctl", &["list"]).filter(|(code, _)| *code == Some(0)).map(|(_, text)| text.contains("lightkeypanel"));
         let power = output("/usr/bin/pmset", &["-g", "batt"]).map(|(_, text)| text);
         ServiceCheck {
-            other_app: running("Lightkey"),
+            // Any of them open is a yes; one that could not be asked about is no "no".
+            other_app: ["Lightkey", "qlcplus"].map(running).into_iter().reduce(|a, b| if a == Some(true) || b == Some(true) { Some(true) } else { a.and(b) }).flatten(),
             olad: running("olad"),
             panel_helper: helper,
             on_power: power.filter(|text| text.contains("InternalBattery") || text.contains("AC Power") || text.contains("Battery Power"))

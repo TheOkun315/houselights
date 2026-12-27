@@ -116,7 +116,7 @@ impl Capture {
                     None => host.default_input_device(),
                 };
                 let Some(device) = found else {
-                    let _ = ready.send(Err("No sound input found. Connect a microphone, or choose another input under Remote › Sound input.".into()));
+                    let _ = ready.send(Err("No sound input found. Connect a microphone, or choose another input.".into()));
                     return;
                 };
                 let config = match device.default_input_config() {

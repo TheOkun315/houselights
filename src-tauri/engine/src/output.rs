@@ -471,7 +471,7 @@ fn open_pro(selection: &OutputSelection) -> Result<Opened, Connection> {
 fn explain(error: &str) -> String {
     let text = error.to_lowercase();
     if text.contains("busy") {
-        "Another app is using the interface. Quit it (the other lighting app?) and LightUsher will connect.".into()
+        "Another app is using the interface. Quit it and LightUsher will connect.".into()
     } else if text.contains("host is down") {
         "The DMX box does not answer. Check its address, its power and the network cable.".into()
     } else if text.contains("no route to host") || text.contains("unreachable") {
