@@ -197,6 +197,12 @@ pub fn fold_key(action: &Action) -> Option<String> {
     }
 }
 
+/// The same for all that one message does, when it is nothing but that.
+pub fn fold_keys(actions: &[Action]) -> Option<String> {
+    let keys: Option<Vec<String>> = actions.iter().map(fold_key).collect();
+    keys.filter(|k| !k.is_empty()).map(|k| k.join(", "))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

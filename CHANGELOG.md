@@ -6,6 +6,16 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.79.1 Beta (26 December 2026)
+
+Found by a review of the new faders:
+
+- Linked faders that share a light, such as **Stage lights** and Speaker, could leave that light a little darker than its fader said.
+- A fader that is all the way down remembers its balance when the show is edited meanwhile.
+- On a phone, a fader no longer disappears from under a finger when the faders are changed on the Mac.
+- On the Mac, a slider stays where the hand has it when the lights answer late.
+- The service log keeps one line for a MIDI or OSC fader that is moved, not one for every step.
+
 ## 0.79.0 Beta (26 December 2026)
 
 - **A real fader box can move the faders on Live:** in **Remote › ProPresenter and MIDI**, choose **Move fader (keeps balance)** and then

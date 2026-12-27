@@ -657,10 +657,13 @@
   const showHouse = fader("house", { do: "setIntensity", target: "house" });
 
   // The stage's and the groups' faders, as many as Live has.
-  let faderNames = "", faderLevels = new Map(), fadersOpen = false;
+  let faderNames = "", faderLevels = new Map(), fadersOpen = false, fingerOn = false;
+  $("faders").addEventListener("pointerdown", () => (fingerOn = true));
+  for (const end of ["pointerup", "pointercancel"]) addEventListener(end, () => (fingerOn = false));
   function showFaders(list) {
     const names = JSON.stringify(list.map((f) => [f.id, f.name]));
-    if (names !== faderNames) {
+    // Not from under a finger: another list waits until it is lifted.
+    if (names !== faderNames && !fingerOn) {
       faderNames = names;
       $("faders").replaceChildren(...list.map((f, i) => {
         const [row, name, slider, text] = ["label", "span", "input", "b"].map((tag) => document.createElement(tag));
@@ -674,7 +677,7 @@
       }));
       faderLevels = new Map(list.map((f, i) => [f.id, fader(`fader${i}`, { do: "moveFader", fader: f.id })]));
     }
-    for (const f of list) faderLevels.get(f.id)(f.level);
+    for (const f of list) faderLevels.get(f.id)?.(f.level);
     $("more").classList.toggle("hidden", !list.length);
     $("more").setAttribute("aria-expanded", fadersOpen);
     $("faders").classList.toggle("hidden", !list.length || !fadersOpen);

@@ -23,12 +23,16 @@
   let held: { id: string; levels: Levels; until: number } | undefined;
   let before: Levels = {};
 
-  function send(id: string, level: number) {
-    stream(`fader ${id}`, () => api.perform(id === "house" ? { do: "setIntensity", target: "house", level, fade: 0 } : { do: "moveFader", fader: id, level }));
-  }
+  /** The one a hand is on stays where the hand has it, whatever older level the engine still reports. */
+  let hand = $state<{ id: string; level: number }>();
+  let letGo: ReturnType<typeof setTimeout> | undefined;
+
+  const send = (id: string, level: number) => api.perform(id === "house" ? { do: "setIntensity", target: "house", level, fade: 0 } : { do: "moveFader", fader: id, level });
   function move(id: string, e: Event) {
     const to = (numberOf(e) ?? 0) / 100;
-    if (!links.on.includes(id)) return send(id, to);
+    clearTimeout(letGo);
+    hand = { id, level: to };
+    if (!links.on.includes(id)) return stream(`fader ${id}`, () => send(id, to));
     // Reckoned from where they were when this one was taken hold of, so that small steps do not wear their balance away.
     if (held?.id !== id || Date.now() > held.until) {
       const levels = Object.fromEntries(faders.filter((f) => links.on.includes(f.id)).map((f) => [f.id, f.level]));
@@ -36,11 +40,17 @@
       held = { id, levels, until: 0 };
     }
     held.until = Infinity;
-    for (const [one, level] of Object.entries(together(id, to, held.levels, before))) send(one, level);
+    // In one go and the widest first: moving the stage moves the speaker's light too, which then gets its own level.
+    const wide = (one: string) => (one === api.STAGE ? Infinity : (app.show.groups.find((g) => g.id === one)?.fixtures.length ?? 0));
+    const moves = Object.entries(together(id, to, held.levels, before)).sort(([a], [b]) => (wide(b) > wide(a) ? 1 : wide(b) < wide(a) ? -1 : 0));
+    stream("linked faders", async () => {
+      for (const [one, level] of moves) await send(one, level);
+    });
   }
   /** Let go of; the arrow keys do this at every step. */
   function release() {
     if (held) held.until = Date.now() + 1000;
+    letGo = setTimeout(() => (hand = undefined), 600);
   }
   function link(id: string) {
     held = undefined;
@@ -52,14 +62,15 @@
   <div class="faders">
     {#each faders as f (f.id)}
       {const on = $derived(links.on.includes(f.id))}
+      {const level = $derived(hand?.id === f.id ? hand.level : f.level)}
       <div class="fader">
         {#if faders.length > 1}
           <button type="button" class={["link", { on }]} aria-pressed={on} aria-label={t("live.linkFader", { name: f.name })} title={t("live.linkHint")} onclick={() => link(f.id)}><i></i><b></b></button>
         {/if}
         <label title={f.hint}>
           <span>{f.name}</span>
-          <input type="range" aria-label={f.name} min="0" max="100" value={Math.round(f.level * 100)} style:--fill={percent(f.level)} oninput={(e) => move(f.id, e)} onchange={release} />
-          <output>{percent(f.level)}</output>
+          <input type="range" aria-label={f.name} min="0" max="100" value={Math.round(level * 100)} style:--fill={percent(level)} oninput={(e) => move(f.id, e)} onchange={release} />
+          <output>{percent(level)}</output>
         </label>
       </div>
     {/each}

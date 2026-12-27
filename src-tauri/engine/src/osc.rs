@@ -95,6 +95,11 @@ impl Recorder {
     }
 
     /// For what changes the lights when it works: Live says what did so last.
+    /// What a fader or a button on a controller did; `fold` when it is a run of small steps (`journal::fold_keys`).
+    pub fn control(&self, from: &str, message: String, result: Result<String, String>, fold: Option<String>) {
+        enter(&self.0, from, message, result, true, fold);
+    }
+
     pub fn change(&self, from: &str, message: String, result: Result<String, String>) {
         change(&self.0, from, message, result);
     }
@@ -170,28 +175,29 @@ fn handle(packet: OscPacket, from: &str, engine: &Engine, shared: &Mutex<Shared>
     match packet {
         OscPacket::Bundle(bundle) => bundle.content.into_iter().for_each(|p| handle(p, from, engine, shared)),
         OscPacket::Message(message) => {
-            let mut acts = false;
+            let (mut acts, mut fold) = (false, None);
             let result = interpret(&message, &engine.show()).and_then(|(actions, summary)| {
                 // Letting go of a button does nothing.
                 acts = !actions.is_empty();
+                fold = crate::journal::fold_keys(&actions);
                 for action in actions { engine.perform(action)?; }
                 Ok(summary)
             });
             let args: Vec<String> = message.args.iter().map(describe).collect();
-            enter(shared, from, format!("{} {}", message.addr, args.join(" ")).trim().into(), result, acts);
+            enter(shared, from, format!("{} {}", message.addr, args.join(" ")).trim().into(), result, acts, fold);
         }
     }
 }
 
 fn change(shared: &Mutex<Shared>, from: &str, message: String, result: Result<String, String>) {
-    enter(shared, from, message, result, true);
+    enter(shared, from, message, result, true, None);
 }
 
 fn record(shared: &Mutex<Shared>, from: &str, message: String, result: Result<String, String>) {
-    enter(shared, from, message, result, false);
+    enter(shared, from, message, result, false, None);
 }
 
-fn enter(shared: &Mutex<Shared>, from: &str, message: String, result: Result<String, String>, changes: bool) {
+fn enter(shared: &Mutex<Shared>, from: &str, message: String, result: Result<String, String>, changes: bool, fold: Option<String>) {
     let time = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
     let ok = result.is_ok();
     // The service log keeps them past this list's length and past a restart.
@@ -203,7 +209,8 @@ fn enter(shared: &Mutex<Shared>, from: &str, message: String, result: Result<Str
     let line = format!("{from}: {message}{said}");
     // A fader being moved sends many: the service log keeps the last.
     let group = || message.rsplit_once(' ').map(|(name, _)| name).filter(|name| name.ends_with(" fader"));
-    match ["Master ", HOUSE_LEVEL].into_iter().find(|fader| message.starts_with(fader)).or_else(group).filter(|_| message.ends_with('%')) {
+    let named = || ["Master ", HOUSE_LEVEL].into_iter().find(|fader| message.starts_with(fader)).or_else(group).filter(|_| message.ends_with('%')).map(Into::into);
+    match fold.or_else(named) {
         Some(fader) => crate::journal::note_folded(line, format!("{from} {fader}")),
         None => crate::journal::note(line),
     }

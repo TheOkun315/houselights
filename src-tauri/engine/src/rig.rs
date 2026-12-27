@@ -409,7 +409,7 @@ impl Rig {
 
     /// Switches to an edited show. Fixtures that are still there keep their levels and fades.
     pub fn set_show(&mut self, show: Arc<Show>, now: Instant) {
-        self.balance.clear();
+        let balanced: Vec<_> = self.balance.keys().map(|fader| (fader.clone(), self.fader_slots(fader))).collect();
         self.cross(show.is_example(), now);
         let mut old = std::mem::take(&mut self.units);
         for fixture in &show.fixtures {
@@ -500,6 +500,9 @@ impl Rig {
             !run.voices.is_empty()
         });
         self.show = show;
+        for (fader, slots) in balanced {
+            if self.fader_slots(&fader) != slots { self.balance.remove(&fader); }
+        }
     }
 
     pub fn restore(&mut self, saved: &Saved, now: Instant) {
@@ -1425,6 +1428,12 @@ fn retime(runs: &mut [Run], show: &Show, bpm: f32, now: Instant) {
             return (0..self.units.len()).filter(|&i| !self.units[i].house).collect();
         }
         self.targets(&Target::Group(fader.to_owned()))
+    }
+
+    /// What its balance is about: the dimmers of its lights, in order.
+    fn fader_slots(&self, fader: &str) -> Vec<(String, String)> {
+        let units = self.fader_lights(fader).into_iter().map(|i| &self.units[i]);
+        units.flat_map(|u| u.slots.iter().filter(|s| s.is_intensity()).map(|s| (u.id.clone(), s.name.clone()))).collect()
     }
 
     /// How bright a fader's lights are set, 0 to 1: the brightest of them. A relay only counts among relays: it is on or off

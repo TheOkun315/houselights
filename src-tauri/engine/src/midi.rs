@@ -206,10 +206,11 @@ fn listen(engine: &Weak<Engine>, recorder: &Recorder, state: &Mutex<MidiState>, 
                 if !by_hand && engine.live().by_hand && !actions.is_empty() && !actions.iter().any(is_emergency) {
                     recorder.record("MIDI", describe(&pending.message), Err("Only by hand is on, so nothing was started".into()));
                 } else if !actions.is_empty() {
+                    let fold = crate::journal::fold_keys(&actions);
                     let result = actions.into_iter()
                         .try_for_each(|action| if by_hand || is_emergency(&action) { engine.perform(action) } else { engine.perform_unpressed(action) })
                         .map(|()| "Mapped MIDI action".into());
-                    recorder.change("MIDI", describe(&pending.message), result);
+                    recorder.control("MIDI", describe(&pending.message), result, fold);
                 } else if pending.button {
                     recorder.record("MIDI", describe(&pending.message), Err("No button mapping. Add it on the Remote screen".into()));
                 }

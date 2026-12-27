@@ -474,6 +474,22 @@ fn a_fader_on_live_keeps_the_balance_of_its_lights() {
     for level in [0.01, 1.0] { bench.act(fader("g", level)); }
     let frame = bench.after(SECOND * 2);
     assert_eq!((frame[0], frame[9]), (255, 200));
+    // Also when the show was edited meanwhile, but not when the fader got other lights.
+    let mut edited = (*bench.rig.show).clone();
+    edited.name = "Another name".into();
+    bench.act(fader("g", 0.0));
+    bench.rig.set_show(Arc::new(edited.clone()), bench.now);
+    bench.act(fader("g", 1.0));
+    let frame = bench.after(SECOND * 2);
+    assert_eq!((frame[0], frame[9]), (255, 200));
+    bench.act(fader("g", 0.0));
+    edited.groups[0].fixtures.push("head".into());
+    bench.rig.set_show(Arc::new(edited.clone()), bench.now);
+    edited.groups[0].fixtures.pop();
+    bench.rig.set_show(Arc::new(edited), bench.now);
+    bench.act(fader("g", 1.0));
+    let frame = bench.after(SECOND * 2);
+    assert_eq!((frame[0], frame[9]), (255, 255));
     // Down, then something else, then up: the old balance is forgotten, and they come up together.
     bench.act(fader("g", 0.0));
     bench.act(Action::SetIntensity { target: Target::Group("g".into()), level: Some(0.0), fade: 0.0 });
