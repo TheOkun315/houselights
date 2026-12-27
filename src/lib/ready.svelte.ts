@@ -4,6 +4,7 @@ import { app } from "./app.svelte";
 import { moment, named } from "./clock";
 import { darkCues } from "./darkCues";
 import { message, t, tn } from "./i18n.svelte";
+import { colorsOf } from "./looks";
 import { knownPanels } from "./knownPanels.svelte";
 
 /** `key` says which check it is, whatever its words are now ("Master is at 80%", then "70%"). `who`: the panels,
@@ -71,6 +72,11 @@ export function readyLines(mac: Found | null): Line[] {
   // A broken one stays dark in Panic too, unless they are all broken.
   const house = houseLights.filter((f) => !f.outOfOrder).length || houseLights.length;
   out.push(house ? { tone: "good", key: "ready.houseGood", text: tn("ready.houseGood", house) } : { tone: "bad", key: "ready.houseBad", text: t("ready.houseBad") });
+  const safe = app.show.scenes.find((s) => s.id === app.show.safeLook);
+  if (safe) {
+    const lit = colorsOf(app.show, safe).length > 0;
+    out.push({ tone: lit ? "good" : "bad", key: "ready.safeLook", text: t(lit ? "ready.safeGood" : "ready.safeDark", { name: safe.name }) });
+  } else if (app.show.scenes.length) out.push({ tone: "note", key: "ready.safeLook", text: t("ready.safeNone") });
   const broken = app.show.fixtures.filter((f) => f.outOfOrder).map((f) => f.name);
   if (broken.length) out.push({ tone: "note", key: "stageView.outOfOrder", text: t("stageView.outOfOrder", { names: broken.join(", ") }) });
   const { show } = app;

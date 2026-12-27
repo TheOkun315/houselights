@@ -51,6 +51,13 @@
   let cue = null, followAt = null;
   // "Look before": only once something has been done to the lights, as on the Mac.
   let live = false, before = null, beforeAt = 0;
+  // The safe look, on until somebody starts something else; `safeHolds` as in rig.rs.
+  let safeOn = false, safeHolds = false;
+  const safeScene = show.scenes.find((s) => s.name === "Sermon");
+  function endSafe() {
+    if (safeHolds) byHand = false;
+    safeOn = safeHolds = false;
+  }
   // A made-up set time, a while from now, so that Skip can be tried. Nothing starts when it comes.
   let setTime = 0, skipped = false;
   const panels = [["PRACTICE0001", "Lobby", 8000], ["PRACTICE0002", "Sound booth", 15000]];
@@ -105,6 +112,7 @@
   // A press by a person: remembers the look it replaces.
   function pressed(change) {
     const was = live ? stand() : null;
+    endSafe();
     change();
     endCheck();
     if (was && was !== stand()) before = was;
@@ -154,6 +162,7 @@
       panic: false,
       lost: false,
       before: before !== null,
+      safe: { name: safeScene.name, on: safeOn },
       house,
       faders: [{ id: "@stage", name: "", level: stage }, { id: "speaker", name: "Speaker", level: speaker }],
       tempo,
@@ -230,6 +239,7 @@
         // A second press at once would only swap back.
         if (before !== null && Date.now() - beforeAt >= 800) {
           endCheck();
+          endSafe();
           const now = stand();
           const [scenes, level_, by, at] = JSON.parse(before);
           on.clear();
@@ -237,6 +247,16 @@
           [house, houseBy, cue, before, beforeAt, followAt] = [level_, by, at, now, Date.now(), null];
         }
         return ok("before");
+      case "safeLook":
+        pressed(() => {
+          [followAt, songAt, blackout, master] = [null, null, false, 1];
+          on.clear();
+          houseBy = null;
+          fire(safeScene.id);
+          safeOn = true;
+          if (!byHand) byHand = safeHolds = true;
+        });
+        return ok("safe");
       case "runMacro":
         if (action.macro !== song.id) return notAllowed();
         if (songAt !== null) {
@@ -320,7 +340,7 @@
     }
     if (path === "/api/hand") {
       if (typeof wanted.on !== "boolean") return unread();
-      byHand = wanted.on;
+      [byHand, safeHolds] = [wanted.on, false];
       if (byHand) followAt = null;
       return ok("hand");
     }

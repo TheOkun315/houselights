@@ -1493,6 +1493,107 @@ fn the_look_before_leaves_panic_blackout_and_the_master_alone() {
     assert_eq!(bench.rig.view(None, bench.now).before, None);
 }
 
+/// `show()` with "blue" as the safe look, a house light, haze and an effect that "red" runs.
+fn safe_show() -> Show {
+    let mut show = show();
+    show.safe_look = Some("blue".into());
+    show.fixtures.push(Fixture { id: "house".into(), name: "house".into(), profile: "generic-dimmer".into(), address: 40, house: true, follows_master: true, ..Default::default() });
+    show.effects.push(crate::show::Effect { id: "fx".into(), kind: crate::show::EffectKind::Pulse, speed: 4.0, depth: 1.0, ..Default::default() });
+    show.scenes[0].effects = vec!["fx".into()];
+    show.tidy().unwrap();
+    show
+}
+
+#[test]
+fn the_safe_look_comes_up_from_anything() {
+    let level = |target: &str, level| Action::SetIntensity { target: Target::Fixture(target.into()), level: Some(level), fade: 0.0 };
+    // From dark, for comparison.
+    let mut clean = Bench::new(safe_show());
+    clean.act(level("house", 0.4));
+    clean.act(Action::SafeLook);
+    let safe = clean.after(SECOND * 3);
+    assert_eq!((safe[2], safe[9], safe[39]), (255, 0, 102), "blue, the spot out, the house lights as they were");
+    for wrong in [
+        vec![Action::FireScene { scene: "red".into(), fade: None }],
+        vec![Action::GoToCue { cue: "2".into() }],
+        vec![Action::FireScene { scene: "red".into(), fade: None }, Action::Blackout { on: Some(true) }],
+        vec![Action::FireScene { scene: "red".into(), fade: None }, Action::SetMaster { level: Some(0.0), fade: 0.0 }],
+        vec![level("spot", 1.0), level("head", 1.0)],
+    ] {
+        let mut bench = Bench::new(safe_show());
+        for action in &wrong { bench.act(action.clone()); }
+        bench.act(level("house", 0.4));
+        bench.after(SECOND * 2);
+        bench.act(Action::SafeLook);
+        let frame = bench.after(SECOND * 5);
+        // The head's colour and position stay: nobody sees them, its dimmer is at zero.
+        assert_eq!((&frame[..19], frame[39]), (&safe[..19], safe[39]), "{wrong:?}");
+        let live = bench.rig.view(None, bench.now);
+        assert!(live.safe && !live.blackout && live.master == 1.0 && live.effects.is_empty() && live.scenes == ["blue"], "{wrong:?}");
+        assert_eq!(live.fixtures["head"].brightness, 0.0);
+    }
+    // Panic's house lights stay up: the safe look never darkens the room.
+    let mut bench = Bench::new(safe_show());
+    bench.fire("red");
+    bench.act(Action::Panic);
+    bench.after(SECOND);
+    bench.act(Action::SafeLook);
+    let frame = bench.after(SECOND * 3);
+    assert_eq!((frame[2], frame[39]), (255, 255));
+    assert!(!bench.rig.panic_on());
+}
+
+#[test]
+fn the_safe_look_holds_until_somebody_starts_something() {
+    let mut bench = Bench::new(safe_show());
+    let state = |b: &Bench| { let live = b.rig.view(None, b.now); (live.safe, live.by_hand) };
+    bench.act(Action::GoToCue { cue: "1".into() });
+    bench.after(SECOND);
+    let red = bench.rig.view(None, bench.now).scenes;
+    bench.act(Action::SafeLook);
+    bench.act(Action::SafeLook);
+    assert_eq!(state(&bench), (true, true));
+    // Setting it right by hand does not let ProPresenter go on.
+    bench.act(Action::SetMaster { level: Some(0.8), fade: 0.0 });
+    bench.act(Action::SetIntensity { target: Target::House, level: Some(1.0), fade: 0.0 });
+    bench.act(Action::Blackout { on: Some(true) });
+    bench.act(Action::Panic);
+    assert_eq!(state(&bench), (true, true));
+    // The next cue is the one after where the list was, and follows by itself again.
+    bench.act(Action::Go);
+    assert_eq!(state(&bench), (false, false));
+    let live = bench.rig.view(None, bench.now);
+    assert!(live.cue.as_deref() == Some("2") && live.follow_in.is_some());
+    // And the look before is one press away, or one to let the rest go on.
+    let mut bench = Bench::new(safe_show());
+    bench.fire("red");
+    bench.after(SECOND * 3);
+    bench.act(Action::SafeLook);
+    bench.after(SECOND * 3);
+    bench.act(Action::LookBefore);
+    assert_eq!((state(&bench), bench.active()), ((false, false), red));
+    bench.after(SECOND * 3);
+    bench.act(Action::SafeLook);
+    bench.rig.set_by_hand(false, bench.now);
+    assert_eq!(state(&bench), (true, false));
+    // "Only by hand" that was on before stays on.
+    bench.rig.set_by_hand(true, bench.now);
+    bench.act(Action::SafeLook);
+    bench.fire("red");
+    assert_eq!(state(&bench), (false, true));
+    // None chosen, or its scene deleted: nothing happens, and what it held goes on.
+    bench.rig.set_by_hand(false, bench.now);
+    bench.act(Action::SafeLook);
+    let mut show = safe_show();
+    show.scenes.retain(|s| s.id != "blue");
+    show.tidy().unwrap();
+    assert_eq!(show.safe_look, None);
+    bench.rig.set_show(Arc::new(show), bench.now);
+    assert_eq!(state(&bench), (false, false));
+    bench.act(Action::SafeLook);
+    assert_eq!(state(&bench), (false, false));
+}
+
 #[test]
 fn a_preview_shows_what_a_press_would_leave_and_touches_nothing() {
     let mut bench = Bench::new(show());

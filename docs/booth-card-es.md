@@ -9,11 +9,12 @@
 ## Durante el servicio
 
 - En la pantalla **En vivo**, **GO** o la barra espaciadora inicia el siguiente cue cuando no estás escribiendo ni editando. Lee su nombre primero. **Atrás** regresa al cue anterior. Haz clic en un cue para saltar a él.
-- Un botón de escena pone su ambiente guardado al instante; los botones encendidos muestran lo que está activo. ¿Te equivocaste? **Ambiente anterior** vuelve a lo que había.
+- Un botón de escena pone su ambiente al instante; los encendidos muestran lo que está activo. ¿Te equivocaste? **Ambiente anterior** vuelve a lo que había.
+- ¿Algo va mal? **Ambiente seguro**, el botón verde debajo de **GO**, pone el ambiente elegido para eso.
 - **Master** cambia el brillo general: muévelo poco a poco. **Luces de la sala**, debajo de la imagen del escenario, cambia solo las luces sobre los asientos: súbelas para el mensaje, bájalas para un canto.
-- **Blackout** apaga las luces hasta que lo vuelvas a presionar (en un teléfono, toca dos veces para encenderlo). Algunas luces configuradas para ignorar **Master** siguen encendidas.
-- Los botones de efecto encienden o apagan un efecto. **Pánico** detiene todos los efectos y enciende al máximo las luces de la sala (todas las luces si ninguna está marcada como **Sala**). Úsalo cuando la gente necesite luz de inmediato. Muestra **PÁNICO ACTIVO**; vuelve a pulsarlo pasados dos segundos para volver a como estaba.
-- Un candado cerrado arriba significa que la edición está bloqueada: todo funciona y nada se puede cambiar por accidente.
+- **Blackout** apaga las luces hasta que lo vuelvas a presionar (en un teléfono, toca dos veces para encenderlo). Las luces que ignoran **Master** siguen encendidas.
+- Los botones de efecto encienden o apagan un efecto. **Pánico** detiene todos los efectos y enciende al máximo las luces de la sala (todas las luces si ninguna está marcada como **Sala**). Úsalo cuando la gente necesite luz de inmediato. Muestra **PÁNICO ACTIVO**; púlsalo otra vez tras dos segundos para volver a como estaba.
+- Con el candado de arriba cerrado, todo funciona y nada se puede cambiar por accidente.
 - ProPresenter puede iniciar escenas. Mira el escenario.
 
 ## Si algo sale mal

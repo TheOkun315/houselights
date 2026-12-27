@@ -10,6 +10,7 @@
 
 - On **Live**, **GO** or Space starts the next cue when you are not typing or editing. Read its name first. **Back** returns to the previous cue. Click a cue to jump to it.
 - A scene button brings up its saved look at once; lit buttons show what is on. Pressed the wrong one? **Look before** fades back to what was there.
+- Something is wrong? **Safe look**, the green button under **GO**, brings up the look chosen for that.
 - **Master** changes the overall brightness: small moves. **House lights**, under the stage picture, changes only the lights over the seats: up for the talk, down for a song.
 - **Blackout** turns the lights off until you press it again (on a phone, tap twice to turn it on). Some lights set to ignore **Master** stay on.
 - Effect buttons switch an effect on or off. **Panic** stops every effect and brings the house lights full on (every light if none is marked **House light**). Use it when people need light immediately. It shows **PANIC ON**; press it again after two seconds to fade back.

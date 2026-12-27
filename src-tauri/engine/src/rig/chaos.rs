@@ -28,6 +28,7 @@ fn show() -> Show {
     }
     show.cues.iter_mut().for_each(|cue| cue.fade = None);
     show.macros.clear();
+    show.safe_look = Some(show.scenes[1].id.clone());
     show.tidy().unwrap();
     show
 }
@@ -126,6 +127,7 @@ fn nothing_jumps_whatever_is_pressed() {
                     let prepared = aside.result();
                     run.rig.put(prepared, run.now);
                 }
+                19 if dice.roll(2) == 0 => run.act(Action::SafeLook, pressed),
                 _ => run.act(Action::StopCues, pressed),
             }
             // Often again before the last one is done.

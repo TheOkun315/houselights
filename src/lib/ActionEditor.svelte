@@ -16,11 +16,13 @@
   /** The kinds in the order shown. Each one's label is the key `action.<kind>`. */
   const KINDS: Action["do"][] = [
     "fireScene", "releaseScene", "toggleScene", "setIntensity", "moveFader", "setColor", "setMaster", "blackout",
-    "go", "back", "goToCue", "stopCues", "lookBefore", "runMacro", "panic", "tapTempo", "setTempo",
+    "go", "back", "goToCue", "stopCues", "lookBefore", "safeLook", "runMacro", "panic", "tapTempo", "setTempo",
   ];
   const kinds = $derived(
     KINDS.filter((kind) => {
       if (kind.endsWith("Scene")) return show.scenes.length > 0;
+      // For a button somebody presses, not for what runs by itself: that is what it stops.
+      if (kind === "safeLook") return action.do === kind || (!!show.safeLook && numbers);
       if (kind === "goToCue") return show.cues.length > 0;
       if (kind === "runMacro") return !inMacro && show.macros.length > 0;
       return true;

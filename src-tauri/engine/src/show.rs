@@ -26,6 +26,9 @@ pub struct Show {
     /// The faders on Live beside the house lights' own: groups, and `STAGE`. Not chosen yet: see `Show::live_faders`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub faders: Option<Vec<String>>,
+    /// The scene of the button beside GO for when something goes wrong: see `Action::SafeLook`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub safe_look: Option<String>,
     /// Building blocks that scenes are made of.
     pub presets: Vec<Preset>,
     #[serde(default)]
@@ -67,6 +70,7 @@ impl Default for Show {
             fixtures: vec![],
             groups: vec![],
             faders: None,
+            safe_look: None,
             presets: vec![],
             effects: vec![],
             gentle_flashing: false,
@@ -381,6 +385,9 @@ pub enum Action {
     StopCues,
     /// The look from before the last scene, cue or macro somebody started. Again, and it goes back (0.27.0).
     LookBefore,
+    /// `Show::safe_look`, whatever is on now: Blackout off, the master full, every other light but the house lights out. Until somebody
+    /// starts something, nothing starts by itself (0.83.0).
+    SafeLook,
     RunMacro { r#macro: String },
     /// `level` is 0 to 1. When missing, it comes from the OSC message.
     SetMaster { #[serde(default)] level: Option<f32>, #[serde(default)] fade: f32 },
@@ -474,7 +481,7 @@ pub const PANEL_ACTIONS: [&str; 2] = ["@blackout", "@panic"];
 /// Panel buttons only there when ticked in Choose buttons, never in Automatic: GO, the look before, and the house lights'
 /// levels (program 46). Until 0.22.0 also "@tap", the tempo: nobody taps along at a light switch during a service. Shows that
 /// have it lose it when they are opened ([`Show::tidy`]); tapping stays in the window and on phones.
-pub const OPTIONAL_PANEL_ACTIONS: [&str; 3] = ["@go", "@before", "@house"];
+pub const OPTIONAL_PANEL_ACTIONS: [&str; 4] = ["@go", "@before", "@safe", "@house"];
 /// The faders of Live as panel buttons (program 52), also only when ticked: `STAGE`, and a group's id after this.
 pub const PANEL_FADER: &str = "@f.";
 
@@ -512,6 +519,10 @@ impl Default for PanelSettings {
 }
 
 impl Show {
+    pub fn safe_scene(&self) -> Option<&Scene> {
+        self.scenes.iter().find(|s| Some(&s.id) == self.safe_look.as_ref())
+    }
+
     /// The faders on Live beside the house lights' own. Until somebody chooses: the stage, as soon as there are house lights
     /// to tell it from.
     pub fn live_faders(&self) -> Vec<&str> {
@@ -888,6 +899,7 @@ impl Show {
         let mut seen = HashSet::new();
         self.panel.booth.retain(|id| (action(id) || scenes.contains(id)) && seen.insert(id.clone()));
 
+        self.safe_look.take_if(|id| !scenes.contains(id));
         let cues: HashSet<String> = self.cues.iter().map(|c| c.id.clone()).collect();
         let groups: HashSet<String> = self.groups.iter().map(|g| g.id.clone()).collect();
         let macros: HashSet<String> = self.macros.iter().map(|m| m.id.clone()).collect();

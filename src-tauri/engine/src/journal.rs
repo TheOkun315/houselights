@@ -160,6 +160,7 @@ pub fn words(action: &Action, show: &Show) -> String {
         }
         Action::StopCues => "Stop auto".into(),
         Action::LookBefore => "Look before".into(),
+        Action::SafeLook => "Safe look".into(),
         Action::RunMacro { r#macro } => {
             format!("Macro {}", show.macros.iter().find(|m| m.id == *r#macro).map_or_else(|| r#macro.clone(), |m| m.name.clone()))
         }

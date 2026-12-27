@@ -326,10 +326,12 @@ fn own_address(parts: &[&str], value: Option<f32>, show: &Show) -> Meaning {
         }
         ["scene", name] => return lightkey_cue(name, "activate", value, show),
         ["scene", name, verb] => return lightkey_cue(name, verb, value, show),
-        ["go" | "back" | "panic"] | ["macro", _] if released => return Ok((vec![], "Button released".into())),
+        ["go" | "back" | "panic" | "safe"] | ["macro", _] if released => return Ok((vec![], "Button released".into())),
         ["go"] => (Action::Go, "Go"),
         ["back"] => (Action::Back, "Back"),
         ["panic"] => (Action::Panic, "Panic"),
+        ["safe"] if show.safe_look.is_none() => return Err("No safe look is chosen on Live".into()),
+        ["safe"] => (Action::SafeLook, "Safe look"),
         ["macro", name] => {
             let found: Vec<_> = show.macros.iter().filter(|m| matches(name, &m.name)).collect();
             let Some(first) = found.first() else { return Err(format!("No macro is called {name}")) };
@@ -489,6 +491,7 @@ mod tests {
     fn own_addresses() {
         assert_eq!(actions("/houselights/scene/Walk-in", &[]), Ok(vec![fire("w", None)]));
         assert_eq!(actions("/lightusher/scene/Walk-in", &[]), Ok(vec![fire("w", None)]));
+        assert!(actions("/lightusher/safe", &[]).is_err(), "none is chosen");
         assert_eq!(actions("/houselights/blackout", &[0.0]), Ok(vec![Action::Blackout { on: Some(false) }]));
         assert_eq!(actions("/houselights/blackout", &[]), Ok(vec![Action::Blackout { on: None }]));
         assert_eq!(actions("/houselights/panic", &[0.0]), Ok(vec![]));

@@ -78,6 +78,18 @@ assert.deepEqual(await active(), ["Sermon"]);
 await mac.act({ do: "lookBefore" });
 assert.deepEqual(await active(), ["Celebration", "Sermon"]);
 
+// The safe look: alone, out of Blackout, and nothing starts by itself until somebody goes on.
+await press("Celebration");
+await mac.act({ do: "blackout", on: true });
+await mac.act({ do: "setMaster", level: 0, fade: 0 });
+mac.pass(1000);
+await mac.act({ do: "safeLook" });
+let held = await mac.state();
+assert.deepEqual([await active(), held.blackout, held.master, held.safe, held.byHand], [["Sermon"], false, 1, { name: "Sermon", on: true }, true]);
+await mac.act({ do: "lookBefore" });
+held = await mac.state();
+assert.deepEqual([await active(), held.safe.on, held.byHand], [["Celebration", "Sermon"], false, false]);
+
 // GO walks the whole cue list and Back goes one up.
 const names = [];
 for (let cues = (await mac.state()).cues; cues.next; cues = (await mac.state()).cues) {
@@ -197,7 +209,7 @@ assert.equal(notes(), masters + 2);
 
 // Noted addresses: a fixed shape, so nothing typed or named can be in one.
 for (const [url, options] of mac.sent) {
-  assert.match(url, /^noted\?v=[0-9a-f]{8}&n=\d+&what=(scene|scene-off|go|back|master|house|fader|blackout|before|hand|skip|message|take-back|tempo|check|check-open|describe|song|song-stop)$/);
+  assert.match(url, /^noted\?v=[0-9a-f]{8}&n=\d+&what=(scene|scene-off|go|back|master|house|fader|blackout|before|safe|hand|skip|message|take-back|tempo|check|check-open|describe|song|song-stop)$/);
   assert.equal(options.credentials, "omit");
 }
 assert.equal(new Set(mac.sent.map(([url]) => url.slice(0, 16))).size, 1, "one number for one visit");

@@ -6,6 +6,15 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.83.0 Beta (27 December 2026)
+
+- **Safe look**, a green button under **GO** on **Live**, for when something goes wrong in a service. One press brings up a scene you chose
+  ahead of time, whatever is on: Blackout ends, Master goes to full, macros and effects stop, and every light that is not in that scene goes
+  out, except the house lights, which stay as they are.
+- While it is on, ProPresenter, set times, MIDI and cues that follow wait. **GO**, a scene or **Look before** lets them go on.
+- Choose its scene in the list under **GO**. Phones then show the button too, a panel does when it is ticked in **Choose buttons**, and a
+  MIDI note or the OSC message `/lightusher/safe` can press it. **Ready for service?** says when none is chosen, or when it lights nothing.
+
 ## 0.82.1 Beta (27 December 2026)
 
 - **Arrange stage:** pressing **Draw again** or **Remove** twice very quickly no longer does it twice to the same drawings.

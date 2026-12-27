@@ -55,6 +55,8 @@
     const others = folded.filter((id) => !show.cues.some((c) => c.id === id));
     folded = allFolded ? others : [...others, ...show.cues.map((c) => c.id)];
   }
+  /** The look for when something goes wrong, its button under GO. */
+  const safe = $derived(show.scenes.find((s) => s.id === show.safeLook));
   let creating = $state(false);
   /** The button something is being dragged onto. */
   let dropOn = $state<string | null>(null);
@@ -566,6 +568,15 @@
       <button class="back" title={previous ? t("live.backTo", { name: previous.name }) : t("live.back")} onclick={() => app.perform({ do: "back" })} disabled={current <= 0 && app.live?.followIn == null}><span>{t("live.back")}</span>{#if previous}<small>{previous.name}</small>{/if}</button>
       <button class="primary" {...(next ? peeks(next.name || sceneName(next.scene), { do: "go" }) : {})} onclick={() => app.perform({ do: "go" })} disabled={!next}>{#if next}<span>{#each pieces("live.goCue") as p}{#if p.slot === "name"}<b>{next.name}</b>{:else}{p.text}{/if}{/each}</span><small>{editing ? t("live.goRunsLive") : t("live.spaceInFront")}</small>{:else}{t("live.endOfList")}{/if}</button>
     </div>
+    {#if safe && !editing}
+      <button class={["safe", { on: live?.safe }]} aria-pressed={!!live?.safe} title={t("live.safeHint")} {...peeks(safe.name, { do: "safeLook" })} onclick={() => app.perform({ do: "safeLook" })}>
+        <span>{t("live.safe")}</span><small>{live?.safe && live.byHand ? t("live.safeOn") : safe.name}</small></button>
+    {:else if !app.locked && show.scenes.length}
+      <select class="safe-choice" aria-label={t("live.safe")} title={t("live.safeHint")} value={show.safeLook ?? ""} onchange={(e) => { const id = e.currentTarget.value || null; app.edit((s) => { s.safeLook = id; }); }}>
+        <option value="">{t(safe ? "live.safeNone" : "live.safeChoose")}</option>
+        {#each show.scenes as s (s.id)}<option value={s.id}>{t("live.safe")}: {s.name}</option>{/each}
+      </select>
+    {/if}
     <button class="quiet" onclick={() => app.openRemoteSection("propresenter")}>{t("live.controlFromProPresenter")}</button>
   </section>
 </div>
@@ -598,7 +609,7 @@
   .edit .note-input { flex: 1 1 100%; }
   .editing-banner { padding: 10px; border: 1px solid var(--accent); border-radius: 6px; }
   .head { margin: 4px 0 10px; }
-  .before { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; max-width: 320px; white-space: nowrap; }
+  .before { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 320px; white-space: nowrap; }
   .before span { flex: none; }
   .before small { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--sp-4); margin-bottom: 22px; }
@@ -677,6 +688,13 @@
   .transport .primary { display: grid; align-content: center; justify-items: center; gap: 2px; min-width: 0; font-size: 21px; line-height: 1.15; }
   .transport .primary span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .transport .primary b { font-weight: 700; }
+  /* Its own colour and a gap from GO: found at once, and not pressed by mistake. */
+  .safe { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 42px; margin-top: 6px; border: 1px solid #4f9d74; background: color-mix(in srgb, #4f9d74 16%, transparent); }
+  .safe span { flex: none; font-weight: 650; }
+  .safe small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .safe.on { background: #7fd6a4; border-color: #7fd6a4; color: #0d2117; }
+  .safe.on small { color: inherit; }
+  .safe-choice { min-height: 42px; margin-top: 6px; }
   .transport small { font-size: 11px; color: inherit; opacity: 0.7; font-weight: 400; }
   /* The left column scrolls (scenes, macros and the stage view can be taller than the window). */
   .pads { min-height: 0; padding-bottom: var(--sp-4); }

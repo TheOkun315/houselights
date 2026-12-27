@@ -96,7 +96,7 @@ export type Action =
   | { do: "moveFader"; fader: string; level: number | null }
   | { do: "setColor"; target: Target; color: string; fade: number }
   | { do: "tapTempo" }
-  | { do: "lookBefore" }
+  | { do: "lookBefore" | "safeLook" }
   | { do: "setTempo"; bpm: number };
 
 export type Argument = "button" | "fade" | "ignore";
@@ -109,6 +109,8 @@ export type Show = {
   groups: Group[];
   /** The faders on Live beside the house lights': groups' ids and STAGE. Not there until chosen: see `liveFaders`. */
   faders?: string[] | null;
+  /** The scene of the Safe look button. */
+  safeLook?: string | null;
   presets: Preset[];
   effects?: Effect[];
   /** Effects never flash more than three times a second. */
@@ -159,6 +161,8 @@ export type Live = {
   panic?: boolean;
   /** "Only by hand": no set time, no rule for ProPresenter and no cue that follows changes the look. */
   byHand?: boolean;
+  /** The safe look is on, until somebody starts something else. */
+  safe?: boolean;
   /** How bright the house lights are set, 0 to 1. Not there without lights ticked as house lights. */
   house?: number | null;
   /** The other faders on Live, each with how bright its lights are set, 0 to 1. */

@@ -346,6 +346,7 @@
     // Only when ticked, never in Automatic (OPTIONAL_PANEL_ACTIONS in show.rs).
     { id: "@go", name: t("remote.goButton"), color: "#ffb84d" },
     { id: "@before", name: t("remote.beforeButton"), color: "#8fb7ff" },
+    ...(app.show.safeLook ? [{ id: "@safe", name: t("remote.safeButton"), color: "#7fd6a4" }] : []),
     ...(app.show.fixtures.some((f) => f.house) ? [{ id: "@house", name: t("remote.houseButton"), color: "#ffd28a" }] : []),
     // The faders of Live (program 52); `panel_fader` in show.rs.
     ...liveFaders(app.show).map((id) => ({ id: id === STAGE ? STAGE : `@f.${id}`, name: t("remote.levelButton", { name: faderName(id) }), color: id === STAGE ? "#8fe0c8" : "#c8b6ff" })),
@@ -1170,6 +1171,7 @@
         <dt>/live/nextCue, /live/previousCue</dt><dd>{t("remote.addrCue")}</dd>
         <dt>/lightusher/blackout 1</dt><dd>{t("remote.addrBlackout")}</dd>
         <dt>/lightusher/panic</dt><dd>{t("remote.addrPanic")}</dd>
+        <dt>/lightusher/safe</dt><dd>{t("remote.safeButton")}</dd>
         <dt>/lightusher/macro/Name</dt><dd>{t("remote.addrMacro")}</dd>
       </dl>
     </details>

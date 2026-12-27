@@ -9,7 +9,7 @@ Stage and house lights for churches, run from a Mac, touch panels on the wall, o
 
 ![LightUsher during a made-up service: the stage, the scenes and the cue list](site/img/live.jpg)
 
-Version 0.82.1 Beta; touch panel program 53. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version. Before 1.0 the app is in beta; after that, 1.0.x is for fixes, 1.x adds features, and 2.0 is for a show file conversion. The panels have their own program number.
+Version 0.83.0 Beta; touch panel program 53. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version. Before 1.0 the app is in beta; after that, 1.0.x is for fixes, 1.x adds features, and 2.0 is for a show file conversion. The panels have their own program number.
 
 A Mac app that controls DMX stage lights through a DMXking ultraDMX MAX, or through other DMX interfaces (see [below](#other-dmx-interfaces)). It keeps running in the background while ProPresenter is in front, and takes button presses from the touch panel.
 
@@ -184,6 +184,7 @@ The **Remote** screen lists which note starts which scene, and which MIDI source
 - **LightUsher > Open at Login** opens LightUsher when the Mac starts, so that after a power cut the last look comes back without
   anybody at the Mac. For that the Mac also has to start and log in by itself: **System Settings › Energy › Start up automatically
   after a power failure**, and **Users & Groups › Automatically log in as** (anyone at that Mac can then use it).
+- **Safe look**, under **GO** and on phones, is for when something goes wrong: one press brings up a scene chosen ahead of time, whatever is on. Blackout ends, Master goes to full, macros and effects stop, and lights that are not in that scene go out, except the house lights, which stay as they are. ProPresenter, set times, MIDI and cues that follow wait until somebody presses **GO**, a scene or **Look before**. Choose its scene in the list under **GO** (change it later with **Edit buttons**). A panel has it when it is ticked in **Choose buttons**, and a MIDI note or OSC message can do it too.
 - **Look before**, beside **Scenes** and on phones, takes back a wrong press: the look from before the last scene, cue or macro fades back in two seconds. Press it again to go forward. Master and Blackout stay as they are, and Panic has its own undo. A panel has it when it is ticked in **Choose buttons**; a MIDI note or a macro can do it too.
 - **See it first:** rest the pointer on a scene, a cue or **GO**, and the stage picture shows how the stage will look, in a dashed frame with its name. Nothing changes on stage.
 - **House lights**, under the stage picture and on phones, is a fader for the lights ticked as **House light** in **Patch**: up for the talk, down for a song, whatever scene is on. They never jump: all the way takes at least a second and a half. A scene that sets them moves the fader too. Touch panels can have them as a button with five levels (see **Choose buttons** below). Macros, MIDI and OSC can set **House lights** as well (OSC: `/lightusher/house 0.5`).

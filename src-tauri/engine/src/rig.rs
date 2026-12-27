@@ -247,6 +247,8 @@ pub struct Live {
     pub panic: bool,
     /// Nothing changes the look by itself: see [`Rig::set_by_hand`].
     pub by_hand: bool,
+    /// The safe look is on, until somebody starts something else.
+    pub safe: bool,
     /// How bright the house lights are set (0 to 1, the brightest of them, before master and blackout), for their
     /// fader: where a fade is going, so the fader does not crawl. `None` without lights marked as house lights.
     pub house: Option<f32>,
@@ -285,6 +287,8 @@ pub struct FixtureView {
 const HOUSE_ALL_THE_WAY: f32 = 1.5;
 
 /// Going back to the look before takes this long, in seconds: long enough not to startle, short enough to fix a mistake.
+/// The safe look comes up in its scene's own time, and never slower than this.
+const SAFE_FADE: f32 = 2.0;
 const BEFORE_FADE: f32 = 2.0;
 /// Pressing it a second time goes forward again, but not this soon: that is a finger that bounced.
 const BEFORE_TWICE_WITHIN: Duration = Duration::from_millis(800);
@@ -314,6 +318,9 @@ pub struct Rig {
     follow: Option<Instant>,
     /// Nothing starts by itself: no set time, no rule for ProPresenter, no cue that follows. Not kept over a restart.
     by_hand: bool,
+    safe_on: bool,
+    /// "Only by hand" is on because of the safe look, and ends with it.
+    safe_holds: bool,
     /// When that was turned on and off last.
     by_hand_from: Option<Instant>,
     by_hand_until: Option<Instant>,
@@ -361,6 +368,8 @@ impl Rig {
             cue: None,
             follow: None,
             by_hand: false,
+            safe_on: false,
+            safe_holds: false,
             by_hand_from: None,
             by_hand_until: None,
             started: vec![],
@@ -411,6 +420,7 @@ impl Rig {
     pub fn set_show(&mut self, show: Arc<Show>, now: Instant) {
         let balanced: Vec<_> = self.balance.keys().map(|fader| (fader.clone(), self.fader_slots(fader))).collect();
         self.cross(show.is_example(), now);
+        if self.show.safe_look != show.safe_look { self.end_safe(now); }
         let mut old = std::mem::take(&mut self.units);
         for fixture in &show.fixtures {
             let Some(profile) = show.profile(&fixture.profile) else { continue };
@@ -619,6 +629,7 @@ impl Rig {
         // The example's look was never on stage.
         if let Some(frames) = self.render_all(now).filter(|_| !self.made_up) { self.held = Some(frames); }
         self.set_show(show, now);
+        self.end_safe(now);
         self.before = None;
         self.check = None;
         self.held_again &= !was_live;
@@ -638,9 +649,14 @@ impl Rig {
         }
         // Not faders, which send many small steps, nor what a macro or the cue list does by itself.
         let starts = matches!(action, Action::FireScene { .. } | Action::ToggleScene { .. } | Action::ReleaseScene { .. }
-            | Action::Go | Action::Back | Action::BackFrom { .. } | Action::GoToCue { .. } | Action::RunMacro { .. });
+            | Action::Go | Action::Back | Action::BackFrom { .. } | Action::GoToCue { .. } | Action::RunMacro { .. } | Action::SafeLook);
         let stood = (starts && self.live).then(|| self.stand());
         self.perform(action, now);
+        // What went wrong may be ProPresenter or a set time: it waits, unless "Only by hand" is on already and stays on.
+        if matches!(action, Action::SafeLook) && self.safe_on && !self.by_hand && self.show.changes_by_itself() {
+            self.set_by_hand(true, now);
+            self.safe_holds = true;
+        }
         // The same scene pressed again changes nothing, so what was before it stays. A macro has not done anything yet.
         let started = matches!(action, Action::RunMacro { r#macro } if self.runs.iter().any(|r| r.id == *r#macro));
         if let Some(stood) = stood.filter(|stood| started || *stood != self.stand()) {
@@ -671,9 +687,58 @@ impl Rig {
             self.runs.clear();
         }
         self.by_hand = on;
+        self.safe_holds = false;
         if on {
             self.follow = None;
         }
+    }
+
+    /// Something else was started: what the safe look held back may go on.
+    fn end_safe(&mut self, now: Instant) {
+        self.safe_on = false;
+        if self.safe_holds {
+            self.set_by_hand(false, now);
+        }
+    }
+
+    /// The safe look: its scene alone, whatever is on now. House lights that are not in it stay as they are: it never darkens the room.
+    fn safe_look(&mut self, now: Instant) {
+        let show = self.show.clone();
+        let Some(scene) = show.safe_scene() else { return };
+        let fade = scene.fade.min(SAFE_FADE);
+        let look = show.look_of(scene);
+        // Also ends a macro that has this as a step, as Panic does.
+        self.panics += 1;
+        self.runs.clear();
+        self.follow = None;
+        self.tests.clear();
+        self.blackout_after_undo = None;
+        if self.blackout {
+            // From dark, not from what was behind Blackout.
+            self.blackout = false;
+            self.master = Fade::still(0.0, now);
+        }
+        self.master.go(255.0, seconds(fade), now);
+        for voice in self.effects.iter_mut().flat_map(|run| &mut run.voices).filter(|v| v.weight.to > 0.0) {
+            voice.weight.go(0.0, seconds(fade), now);
+        }
+        for unit in &mut self.units {
+            let values = look.get(&unit.id);
+            // A scene that only colours a light leaves it as bright as it is.
+            let goes_out = match values {
+                Some(values) => unit.slots.iter().any(|s| s.is_intensity() && values.contains_key(&s.name)),
+                None => !unit.house,
+            };
+            for slot in &mut unit.slots {
+                slot.owner = None;
+                let left = values.is_none_or(|values| !values.contains_key(&slot.name));
+                if left && ((goes_out && slot.is_intensity()) || matches!(slot.role, Role::Fog | Role::Fan)) {
+                    slot.level.go(0.0, length(slot.role, fade), now);
+                }
+            }
+        }
+        self.fire(&scene.id, Some(fade), now);
+        self.safe_on = true;
     }
 
     pub fn panic_on(&self) -> bool {
@@ -775,6 +840,7 @@ impl Rig {
             Action::Blackout { on } => on.unwrap_or(!self.blackout),
             Action::Panic => true,
             Action::LookBefore => self.can_go_before(now),
+            Action::SafeLook => self.show.safe_scene().is_some(),
             Action::SetIntensity { target, level: Some(level), .. } => level.is_finite() && !self.targets(target).is_empty(),
             Action::SetIntensity { .. } => false,
             Action::MoveFader { fader, level } => level.is_some_and(f32::is_finite) && self.fader_level(fader).is_some(),
@@ -793,6 +859,11 @@ impl Rig {
             self.end_check(true);
         }
         self.live |= take_over;
+        // Not for faders, the master and Blackout, which may be part of setting it right, nor for Panic, which holds everything back too.
+        if changes_look && matches!(action, Action::FireScene { .. } | Action::ReleaseScene { .. } | Action::ToggleScene { .. } | Action::Go | Action::Back
+            | Action::BackFrom { .. } | Action::GoToCue { .. } | Action::RunMacro { .. } | Action::LookBefore) {
+            self.end_safe(now);
+        }
         if changes_look {
             self.panic_on = false;
             self.before_panic = None;
@@ -809,6 +880,8 @@ impl Rig {
                     self.master = Fade::still(master, now);
                     return;
                 }
+                // The safe look goes up from wherever that fade is.
+                Action::SafeLook if changes_look => self.blackout_after_undo = None,
                 // Blackout on, or switched while it shows as off: on now.
                 Action::Blackout { .. } => return self.finish_undo(now),
                 // Anything else that changes the look first lands where the undo was going.
@@ -834,6 +907,7 @@ impl Rig {
             Action::StopCues => self.follow = None,
             Action::LookBefore if take_over => self.go_before(now),
             Action::LookBefore => {}
+            Action::SafeLook => self.safe_look(now),
             Action::RunMacro { r#macro } => self.run_macro(r#macro, now),
             Action::SetMaster { level: Some(level), fade } if level.is_finite() => {
                 self.master.go(level.clamp(0.0, 1.0) * 255.0, seconds(*fade), now);
@@ -1091,6 +1165,7 @@ fn retime(runs: &mut [Run], show: &Show, bpm: f32, now: Instant) {
             blackout: self.blackout,
             panic: self.panic_on,
             by_hand: self.by_hand,
+            safe: self.safe_on,
             house: self.units.iter().filter(|u| u.house).filter_map(Unit::set_to).reduce(f32::max),
             faders: self.show.live_faders().into_iter().filter_map(|f| Some((f.to_owned(), self.fader_level(f)?))).collect(),
             scenes: self.show.scenes.iter().filter(|s| self.is_active(&s.id)).map(|s| s.id.clone()).collect(),

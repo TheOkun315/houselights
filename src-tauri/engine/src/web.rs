@@ -433,6 +433,9 @@ struct Page {
     example: bool,
     /// The look before the last press can be gone back to.
     before: bool,
+    /// The safe look, when one is chosen: its scene's name, and whether it is on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    safe: Option<Safe>,
     /// How bright the house lights are set, 0 to 1, when the show has any (then the page shows their fader).
     #[serde(skip_serializing_if = "Option::is_none")]
     house: Option<f32>,
@@ -645,6 +648,12 @@ struct ByHand {
 }
 
 #[derive(Serialize)]
+struct Safe {
+    name: String,
+    on: bool,
+}
+
+#[derive(Serialize)]
 struct Fader {
     id: String,
     /// Empty for the stage's: the page says that in its own language.
@@ -682,6 +691,7 @@ fn page(show: &Show, engine: &Engine) -> Page {
         lost: engine.lights_lost(),
         example: show.is_example(),
         before: live.before.is_some() && !live.panic,
+        safe: show.safe_scene().map(|s| Safe { name: s.name.clone(), on: live.safe }),
         house: live.house,
         faders: live.faders.iter().map(|(id, level)| Fader {
             id: id.clone(),
@@ -739,6 +749,7 @@ fn allowed(action: &Action, show: &Show) -> Option<String> {
         // A song's macro, made only of what a phone may do anyway; other macros stay off phones.
         Action::RunMacro { r#macro } => show.macros.iter().find(|m| phone_song(m) && &m.id == r#macro).map(|m| format!("Song {}", m.name)),
         Action::LookBefore => Some("Look before".into()),
+        Action::SafeLook => show.safe_scene().map(|s| format!("Safe look: {}", s.name)),
         Action::FireScene { scene: id, .. } => scene(id).map(|n| format!("Start {n}")),
         Action::ReleaseScene { scene: id, .. } => scene(id).map(|n| format!("Stop {n}")),
         Action::ToggleScene { scene: id, .. } => scene(id).map(|n| format!("Switch {n}")),
@@ -1169,6 +1180,9 @@ mod tests {
         let mut show = Show::default();
         assert_eq!(allowed(&Action::TapTempo, &show), None);
         assert_eq!(allowed(&Action::LookBefore, &show).as_deref(), Some("Look before"));
+        assert_eq!(allowed(&Action::SafeLook, &show), None, "none is chosen");
+        let safe = Show { safe_look: Some("s".into()), scenes: vec![crate::show::Scene { id: "s".into(), name: "Speaker".into(), ..Default::default() }], ..show.clone() };
+        assert_eq!(allowed(&Action::SafeLook, &safe).as_deref(), Some("Safe look: Speaker"));
         assert!(!follows_tempo(&show));
         show.effects.push(crate::show::Effect { id: "fx".into(), beats: Some(2.0), ..Default::default() });
         assert!(allowed(&Action::TapTempo, &show).is_some());

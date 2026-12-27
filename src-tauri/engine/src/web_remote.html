@@ -97,6 +97,12 @@
   /* Always there, so the scenes never move when there is something to go back to. */
   #before { flex: none; max-width: 50%; margin-inline-end: auto; padding: 8px 12px; min-height: 44px; align-self: center; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #before:disabled { opacity: .4; }
+  #safe { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 56px; margin: 14px clamp(16px, 4vw, 32px) 0; border-color: #4f9d74; background: color-mix(in srgb, #4f9d74 18%, transparent); font-size: 17px; }
+  #safe.hidden { display: none; }
+  #safe b { flex: none; }
+  #safe small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; opacity: .8; }
+  #safe.on { background: #7fd6a4; border-color: #7fd6a4; color: #0d2117; }
+  #safe:disabled { opacity: .4; }
   .sectionHead span { color: var(--muted); font-size: 12px; text-align: right; }
   #grid { flex: 1; display: grid; align-content: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px clamp(16px, 4vw, 32px) 32px; }
   .scene { position: relative; display: flex; }
@@ -274,6 +280,7 @@
     <button id="go"></button>
     <p id="cueNote"></p>
   </div>
+  <button id="safe" class="hidden" aria-pressed="false"><b data-t="phone.safe">Safe look</b><small id="safeName"></small></button>
   <div class="sectionHead"><h2 data-t="phone.scenes">Scenes</h2><button id="before" disabled data-t="phone.before">Look before</button><span data-t="phone.scenesHint">Tap to start · Off to release</span></div>
   <div id="grid"></div>
   <div id="songsPart" class="hidden">
@@ -415,6 +422,7 @@
     $("blackout").disabled = !available;
     $("tap").disabled = !available;
     $("before").disabled = !available || !state || !state.before;
+    $("safe").disabled = !available;
     showCues(state && state.cues);
     showMessages(state && state.messages);
     for (const button of $("grid").querySelectorAll("button")) button.disabled = !available;
@@ -511,6 +519,13 @@
     showCues(next.cues);
     showMessages(next.messages);
     $("before").disabled = !available || !next.before;
+    $("safe").classList.toggle("hidden", !next.safe);
+    if (next.safe) {
+      $("safe").disabled = !available;
+      $("safe").classList.toggle("on", next.safe.on);
+      $("safe").setAttribute("aria-pressed", String(next.safe.on));
+      $("safeName").textContent = next.safe.name;
+    }
     $("blackout").classList.toggle("on", next.blackout);
     $("blackout").setAttribute("aria-pressed", String(next.blackout));
     if (next.blackout) resetBlackout();
@@ -909,6 +924,7 @@
   $("cueBack").onclick = () => step(true);
   $("hand").onclick = () => state && act({ on: !state.byHand }, "/api/hand");
   $("skip").onclick = () => state && state.clock && act({ at: state.clock.at, skip: !state.clock.skipped }, "/api/skip");
+  $("safe").onclick = () => act({ do: "safeLook" });
   $("before").onclick = () => act({ do: "lookBefore" });
   $("blackout").onclick = () => {
     if (state && state.blackout) {

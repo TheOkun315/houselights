@@ -65,6 +65,7 @@ impl Rig {
     /// and the place in the cue list stay. As with a scene pressed by hand, the cue list no longer goes on by itself, and a
     /// macro (a song's light show) does go on.
     pub(crate) fn put(&mut self, prepared: Prepared, now: Instant) {
+        self.end_safe(now);
         self.hand_changes_look(now);
         self.started.extend(prepared.1.map(|s| Start::now(&s.scene, &s.name)));
         let was_live = std::mem::replace(&mut self.live, true);

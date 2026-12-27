@@ -642,7 +642,7 @@ fn talk<P: Read + Write>(
             } else {
                 let shown = panel_buttons(&show, role, heard_version);
                 for button in &shown {
-                    out += &format!("STATE:{}:{}\n", button.id, u8::from(button_lit(button, live.blackout, live.panic, &live.scenes)));
+                    out += &format!("STATE:{}:{}\n", button.id, u8::from(button_lit(button, &live)));
                 }
                 out += &level_lines(&show, &live, &shown);
                 out += &next_line(&show, &engine, role, heard_version);
@@ -678,7 +678,7 @@ pub(crate) fn wifi_lines(show: &Show, engine: &Engine, hash: &str, strips: bool,
     let live = engine.live();
     let shown = panel_buttons(show, role, program);
     for button in &shown {
-        out += &format!("STATE:{}:{}\n", button.id, u8::from(button_lit(button, live.blackout, live.panic, &live.scenes)));
+        out += &format!("STATE:{}:{}\n", button.id, u8::from(button_lit(button, &live)));
     }
     out + &level_lines(show, &live, &shown) + &next_line(show, engine, role, program) + &dim_line(show, program) + &time_line()
 }
@@ -1053,6 +1053,7 @@ pub(crate) fn press(show: &Show, engine: &Engine, id: &str, identity: &str, role
         // GO from the booth: the next cue, as GO on the Mac (one tap; only on panels where it was ticked).
         "@before" if engine.live().before.is_none() => return error("Nothing to go back to"),
         "@before" => (Action::LookBefore, "Look before".into()),
+        "@safe" => (Action::SafeLook, format!("Safe look: {}", show.safe_scene().map_or("", |s| &s.name))),
         "@go" => (Action::Go, next_cue(show, engine).map_or_else(|| "GO (end of the list)".into(), |name| format!("GO {name}"))),
         _ => (Action::FireScene { scene: button.scene.clone(), fade: None }, format!("Start {}", button.label)),
     };
@@ -1162,8 +1163,8 @@ fn room_press(show: &Show, room: &str, id: &str, deadline: Instant) -> (String, 
     }
 }
 
-fn button_lit(button: &Button, blackout: bool, panic: bool, scenes: &[String]) -> bool {
-    match button.id.as_str() { "@blackout" => blackout, "@panic" => panic, id if id.starts_with('@') => false, _ => scenes.contains(&button.scene) }
+fn button_lit(button: &Button, live: &Live) -> bool {
+    match button.id.as_str() { "@blackout" => live.blackout, "@panic" => live.panic, "@safe" => live.safe, id if id.starts_with('@') => false, _ => live.scenes.contains(&button.scene) }
 }
 
 fn panel_buttons(show: &Show, role: PanelRole, program: u32) -> Vec<Button> {
@@ -1173,10 +1174,11 @@ fn panel_buttons(show: &Show, role: PanelRole, program: u32) -> Vec<Button> {
     // Program 37 draws its own words in Spanish too; Blackout is the same word in both.
     let panic = panic_label(program, language());
     let before = if language() == "es" { "Ambiente anterior" } else { "Look before" };
+    let safe = if language() == "es" { "Ambiente seguro" } else { "Safe look" };
     let house = if language() == "es" { "Luces de la sala" } else { "House lights" };
-    for (id, label, icon, color) in [("@blackout", "Blackout", "blackout", "8F3038"), ("@panic", panic, "stop", "FF5148"), ("@go", "GO", "play", "FFB84D"), ("@before", before, "contrast", "8FB7FF"), (HOUSE, house, "bulb", "FFD28A")] {
+    for (id, label, icon, color) in [("@blackout", "Blackout", "blackout", "8F3038"), ("@panic", panic, "stop", "FF5148"), ("@go", "GO", "play", "FFB84D"), ("@before", before, "contrast", "8FB7FF"), ("@safe", safe, "star", "7FD6A4"), (HOUSE, house, "bulb", "FFD28A")] {
         // The house lights' tile needs a sheet of levels in the panel, and lights to set.
-        let there = id != HOUSE || (program >= 46 && show.fixtures.iter().any(|f| f.house));
+        let there = (id != "@safe" || show.safe_look.is_some()) && (id != HOUSE || (program >= 46 && show.fixtures.iter().any(|f| f.house)));
         if selected.contains(&id) && there {
             result.push(Button { id: id.into(), scene: String::new(), label: label.into(), icon, color: color.into(), group: String::new(), send: String::new() });
         }
@@ -1423,11 +1425,12 @@ mod tests {
         assert_eq!(panel_buttons(&show, PanelRole::House, 35).len(), 8);
         let list = panel_buttons(&show, PanelRole::House, 36);
         assert_eq!((&*list[0].id, &*list[1].id, &*list[2].scene), ("@blackout", "@panic", "s0"));
-        assert!(button_lit(&list[0], true, false, &[]));
-        assert!(!button_lit(&list[0], false, false, &[]));
-        assert!(!button_lit(&list[1], true, false, &["".into()]));
-        assert!(button_lit(&list[1], false, true, &[]), "Panic is lit while its look is on");
-        assert!(button_lit(&list[2], false, false, &["s0".into()]));
+        let live = |blackout, panic, scenes: &[&str]| Live { blackout, panic, scenes: scenes.iter().map(|s| (*s).to_owned()).collect(), ..Default::default() };
+        assert!(button_lit(&list[0], &live(true, false, &[])));
+        assert!(!button_lit(&list[0], &live(false, false, &[])));
+        assert!(!button_lit(&list[1], &live(true, false, &[""])));
+        assert!(button_lit(&list[1], &live(false, true, &[])), "Panic is lit while its look is on");
+        assert!(button_lit(&list[2], &live(false, false, &["s0"])));
         show.panel.scenes = vec!["@panic".into(), "s3".into(), "@unknown".into(), "@blackout".into()];
         for program in [0, 8, 31, 32, 35] {
             let old = panel_buttons(&show, PanelRole::House, program);
@@ -2003,6 +2006,11 @@ mod tests {
         let with = Show { panel: crate::show::PanelSettings { booth: vec!["@before".into(), "a".into()], ..Default::default() }, ..show.clone() };
         assert!(panel_buttons(&show, PanelRole::Booth, 47).iter().all(|b| b.id != "@before"), "only where it was ticked");
         assert!(lines_for("", &with, &engine, "", true, PanelRole::Booth, 47).contains("B\t@before\tLook before\tcontrast\t8FB7FF"));
+        let safe = Show { panel: crate::show::PanelSettings { booth: vec!["@safe".into(), "a".into()], ..Default::default() }, ..show.clone() };
+        assert!(panel_buttons(&safe, PanelRole::Booth, 53).iter().all(|b| b.id != "@safe"), "none is chosen");
+        let safe = Show { safe_look: Some("a".into()), ..safe };
+        assert!(panel_buttons(&safe, PanelRole::Booth, 53).iter().any(|b| b.id == "@safe"));
+        assert_eq!(press(&safe, &engine, "@safe", "chip:test", PanelRole::Booth, 53, Instant::now() + PRESS_DONE_BY).0, "ACK:@safe\n");
         let tap = |engine: &Engine| press(&with, engine, "@before", "chip:test", PanelRole::Booth, 47, Instant::now() + PRESS_DONE_BY);
         assert_eq!(tap(&engine), ("ACK:@before\n".into(), Ok("Look before".into())));
         std::thread::sleep(Duration::from_millis(150));
