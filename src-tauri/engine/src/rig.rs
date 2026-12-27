@@ -509,9 +509,16 @@ impl Rig {
             run.voices.retain(|v| show.scenes.iter().any(|s| s.id == v.scene && s.effects.contains(&run.id)));
             !run.voices.is_empty()
         });
+        let by_itself = self.show.changes_by_itself();
         self.show = show;
         for (fader, slots) in balanced {
             if self.fader_slots(&fader) != slots { self.balance.remove(&fader); }
+        }
+        // A set time added, or the last one taken out, while the safe look is on.
+        match (by_itself, self.show.changes_by_itself()) {
+            (false, true) => self.hold_for_safe(now),
+            (true, false) if self.safe_holds => self.set_by_hand(false, now),
+            _ => {}
         }
     }
 
@@ -653,9 +660,8 @@ impl Rig {
         let stood = (starts && self.live).then(|| self.stand());
         self.perform(action, now);
         // What went wrong may be ProPresenter or a set time: it waits, unless "Only by hand" is on already and stays on.
-        if matches!(action, Action::SafeLook) && self.safe_on && !self.by_hand && self.show.changes_by_itself() {
-            self.set_by_hand(true, now);
-            self.safe_holds = true;
+        if matches!(action, Action::SafeLook) {
+            self.hold_for_safe(now);
         }
         // The same scene pressed again changes nothing, so what was before it stays. A macro has not done anything yet.
         let started = matches!(action, Action::RunMacro { r#macro } if self.runs.iter().any(|r| r.id == *r#macro));
@@ -690,6 +696,13 @@ impl Rig {
         self.safe_holds = false;
         if on {
             self.follow = None;
+        }
+    }
+
+    fn hold_for_safe(&mut self, now: Instant) {
+        if self.safe_on && !self.by_hand && self.show.changes_by_itself() {
+            self.set_by_hand(true, now);
+            self.safe_holds = true;
         }
     }
 

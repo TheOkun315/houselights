@@ -6,6 +6,11 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.83.1 Beta (27 December 2026)
+
+- **Ready for service?** also says that the safe look lights nothing when its only lights are marked out of order.
+- A set time or a ProPresenter rule added while the safe look is on waits too.
+
 ## 0.83.0 Beta (27 December 2026)
 
 - **Safe look**, a green button under **GO** on **Live**, for when something goes wrong in a service. One press brings up a scene you chose

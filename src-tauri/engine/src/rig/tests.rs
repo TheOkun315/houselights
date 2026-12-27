@@ -1581,6 +1581,28 @@ fn the_safe_look_holds_until_somebody_starts_something() {
     bench.act(Action::SafeLook);
     bench.fire("red");
     assert_eq!(state(&bench), (false, true));
+    // Edited meanwhile: nothing left that starts by itself, and then something again.
+    bench.rig.set_by_hand(false, bench.now);
+    bench.act(Action::SafeLook);
+    let mut calm = safe_show();
+    calm.cues.iter_mut().for_each(|c| c.follow = None);
+    let calm = Arc::new(calm);
+    bench.rig.set_show(calm.clone(), bench.now);
+    assert_eq!(state(&bench), (true, false));
+    bench.rig.set_show(Arc::new(safe_show()), bench.now);
+    assert_eq!(state(&bench), (true, true));
+    // Turned off by a person, another edit leaves it off. Turned on by a person, it stays.
+    bench.rig.set_by_hand(false, bench.now);
+    bench.rig.set_show(Arc::new(safe_show()), bench.now);
+    assert_eq!(state(&bench), (true, false));
+    bench.rig.set_by_hand(true, bench.now);
+    bench.rig.set_show(calm, bench.now);
+    assert_eq!(state(&bench), (true, true));
+    // In a set time, a rule or a macro it is left out.
+    let mut show = safe_show();
+    show.macros.push(Macro { id: "m".into(), steps: vec![Step { wait: 0.0, beats: None, action: Action::SafeLook }], ..Default::default() });
+    show.tidy().unwrap();
+    assert!(show.macros[0].steps.is_empty());
     // None chosen, or its scene deleted: nothing happens, and what it held goes on.
     bench.rig.set_by_hand(false, bench.now);
     bench.act(Action::SafeLook);

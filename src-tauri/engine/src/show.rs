@@ -927,15 +927,16 @@ impl Show {
                 step.beats = step.beats.filter(|b| b.is_finite() && (0.0..=100_000.0).contains(b));
             }
             // A macro that starts macros could run for ever, so that is not allowed.
-            m.steps.retain(|s| exists(&s.action) && !matches!(s.action, Action::RunMacro { .. }));
+            m.steps.retain(|s| exists(&s.action) && !matches!(s.action, Action::RunMacro { .. } | Action::SafeLook));
             // Song macros made before 0.19.1 have no mark: "From a song…" named them "… (song)" and began them by
             // setting the tempo.
             m.song |= m.name.ends_with(" (song)") && matches!(m.steps.first().map(|s| &s.action), Some(Action::SetTempo { .. }));
         }
         self.osc.mappings.retain(|m| exists(&m.action));
         self.midi.mappings.retain(|m| exists(&m.action));
-        self.pro_presenter.rules.retain(|r| exists(&r.action));
-        self.clock.times.retain(|t| exists(&t.action) && crate::clock::parse(&t.at).is_some());
+        // The safe look stops what runs by itself, so nothing that does may start it.
+        self.pro_presenter.rules.retain(|r| exists(&r.action) && r.action != Action::SafeLook);
+        self.clock.times.retain(|t| exists(&t.action) && t.action != Action::SafeLook && crate::clock::parse(&t.at).is_some());
         for time in &mut self.clock.times {
             time.days.retain(|d| (1..=7).contains(d));
             time.days.sort_unstable();

@@ -74,7 +74,8 @@ export function readyLines(mac: Found | null): Line[] {
   out.push(house ? { tone: "good", key: "ready.houseGood", text: tn("ready.houseGood", house) } : { tone: "bad", key: "ready.houseBad", text: t("ready.houseBad") });
   const safe = app.show.scenes.find((s) => s.id === app.show.safeLook);
   if (safe) {
-    const lit = colorsOf(app.show, safe).length > 0;
+    // Without the lights that are out of order.
+    const lit = colorsOf({ ...app.show, fixtures: app.show.fixtures.filter((f) => !f.outOfOrder) }, safe).length > 0;
     out.push({ tone: lit ? "good" : "bad", key: "ready.safeLook", text: t(lit ? "ready.safeGood" : "ready.safeDark", { name: safe.name }) });
   } else if (app.show.scenes.length) out.push({ tone: "note", key: "ready.safeLook", text: t("ready.safeNone") });
   const broken = app.show.fixtures.filter((f) => f.outOfOrder).map((f) => f.name);
