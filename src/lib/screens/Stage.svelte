@@ -28,7 +28,9 @@
     const picked = new Set(arranging ? spots : []);
     return new Set(show.fixtures.filter((f) => app.selected.includes(f.id)).flatMap((f) => {
       const all = spotsOf(f), some = all.filter((spot) => picked.has(spot));
-      return some.length ? some : all;
+      if (some.length) return some;
+      // Its copy was taken away: the last one there is now, never all of them.
+      return arranging && spots.some((spot) => spot.endsWith(` ${f.id}`)) ? all.slice(-1) : all;
     }));
   });
   /** Picks these places, and with them their lights. */
@@ -144,7 +146,7 @@
     else if (add) more(f.id, spot);
     else if (!arranging || !chosen.has(spot)) pick([spot]);
     picked = undefined;
-    if (arranging && chosen.size) begin(e, { kind: "lights", spots: chosen, from: point(e), by: { x: 0, y: 0 }, only: add || twice ? undefined : spot });
+    if (arranging && chosen.has(spot)) begin(e, { kind: "lights", spots: chosen, from: point(e), by: { x: 0, y: 0 }, only: add || twice ? undefined : spot });
     else e.stopPropagation();
   }
 

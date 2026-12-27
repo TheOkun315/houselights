@@ -373,7 +373,8 @@ export const clearTests = () => invoke<void>("clear_tests");
 /** What a press would leave on stage. Changes nothing. */
 export const preview = (action: Action) => invoke<Live["fixtures"]>("preview", { action });
 /** What each cue leaves on stage when the list is run in order from a dark stage. */
-export const walkCues = () => invoke<Live["fixtures"][]>("walk_cues");
+/** `still`: without the effects, for how bright each light is set. */
+export const walkCues = (still = false) => invoke<Live["fixtures"][]>("walk_cues", { still });
 /** An answer names the light it is about, so a second press cannot answer for the next one. */
 export type CheckStep = { say: "start" | "stop" | "close" } | { say: "works" | "broken" | "back"; light: string };
 /** Prepare off stage: Stage's controls change a copy of the look. `lights` is null when there is none. `number`

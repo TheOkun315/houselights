@@ -1511,7 +1511,7 @@ fn a_preview_shows_what_a_press_would_leave_and_touches_nothing() {
 #[test]
 fn a_walk_through_the_cues_ends_where_the_service_does() {
     let show = Arc::new(serde_json::from_str::<Show>(include_str!("../../../../examples/sample-service.json")).unwrap());
-    let walk = Rig::walk(show.clone());
+    let walk = Rig::walk(show.clone(), false);
     assert_eq!(walk.len(), show.cues.len());
     // The same as pressing GO each time, with every fade over. A cue that follows by itself is not counted twice.
     let now = Instant::now();
@@ -1525,6 +1525,19 @@ fn a_walk_through_the_cues_ends_where_the_service_does() {
         }
     }
     assert!(walk.iter().any(|look| look.values().any(|light| light.brightness > 0.5)));
+    // Without the effects: what each light is set to. An effect only takes some of it away, and never lights a dark light.
+    let still = Rig::walk(show.clone(), true);
+    for (moving, still) in walk.iter().zip(&still) {
+        assert!(moving.iter().all(|(id, light)| light.brightness <= still[id].brightness + 0.01));
+    }
+    let mut show = effect_show(EffectKind::Pulse);
+    show.cues = vec![crate::show::Cue { id: "c".into(), scene: "red".into(), ..Default::default() }];
+    let scene = show.scenes[0].look.keys().next().unwrap().clone();
+    let still = Rig::walk(Arc::new(show.clone()), true)[0][&scene].brightness;
+    show.effects.clear();
+    show.scenes[0].effects.clear();
+    assert_eq!(still, Rig::walk(Arc::new(show), false)[0][&scene].brightness);
+    assert!(still > 0.5, "{still}");
 }
 
 #[test]

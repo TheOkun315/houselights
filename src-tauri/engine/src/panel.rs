@@ -951,19 +951,16 @@ fn fader_tile(fader: &str) -> String {
     if fader == STAGE { STAGE.into() } else { format!("{PANEL_FADER}{:08x}", fnv1a(fader)) }
 }
 
-/// Every fader on Live with its tile. Two groups' ids can come to the same number: the later one gets another, so that a tile never
-/// moves the lights of a group that is not on it (review 80).
+/// Every fader on Live with its tile. Two groups' ids can come to the same number: then neither has it, on Live or not, so that a panel with
+/// the buttons of a moment ago never moves the lights of a group that is not on the tile (reviews 80 and 81).
 fn fader_tiles(show: &Show) -> Vec<(&str, String)> {
-    let mut tiles: Vec<(&str, String)> = vec![];
-    for fader in show.live_faders() {
-        let mut tile = fader_tile(fader);
-        for again in 1.. {
-            if tiles.iter().all(|(_, taken)| *taken != tile) { break; }
-            tile = fader_tile(&format!("{fader} {again}"));
-        }
-        tiles.push((fader, tile));
-    }
-    tiles
+    let own = |fader: &str| {
+        let tile = fader_tile(fader);
+        let shared = fader != STAGE && show.groups.iter().any(|g| g.id != fader && fader_tile(&g.id) == tile);
+        // In front: the same ending on both would come to the same number again.
+        if shared { fader_tile(&format!("shared {fader}")) } else { tile }
+    };
+    show.live_faders().into_iter().map(|fader| (fader, own(fader))).collect()
 }
 
 /// The button a tap is for, and the level asked for with it.
@@ -1532,9 +1529,13 @@ mod tests {
         let mut show = Show { groups: vec![group(one), group(two)], faders: Some(vec![one.into(), two.into()]), ..Default::default() };
         show.panel.scenes = vec![crate::show::panel_fader(two)];
         let shown = panel_buttons(&show, PanelRole::House, 53);
-        let tiles = fader_tiles(&show);
+        let tiles: Vec<_> = fader_tiles(&show).into_iter().map(|(f, tile)| (f.to_owned(), tile)).collect();
         assert_eq!((shown.len(), shown[0].label.as_str(), &shown[0].id), (1, two, &tiles[1].1));
         assert_ne!(tiles[0].1, tiles[1].1);
+        assert!(tiles.iter().all(|(_, tile)| *tile != fader_tile(one)));
+        // The other one leaves Live: the tiles stay as they are, so a tap on its old button moves nothing.
+        show.faders = Some(vec![two.into()]);
+        assert_eq!(fader_tiles(&show), [(two, tiles[1].1.clone())]);
         let live = Live { faders: vec![(one.into(), 0.2), (two.into(), 0.7)], ..Default::default() };
         assert_eq!(level_lines(&show, &live, &shown), format!("LEVEL:{}:70\n", tiles[1].1));
     }

@@ -6,6 +6,16 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.81.1 Beta (27 December 2026)
+
+Found by a review of 0.81.0:
+
+- **Arrange stage:** after **Remove a copy**, the last drawing that is left is picked, not all of them; and Shift-click to let go of one no longer
+  drags the others along.
+- **The speaker in the dark:** a pulse, strobe, chase or flicker on lights that are off no longer hides the warning, and after the cues are moved
+  **Ready for service?** still names the right ones.
+- A touch panel that still shows its buttons of a moment ago can never move the wrong group.
+
 ## 0.81.0 Beta (27 December 2026)
 
 - **Move any drawings of a light together:** in **Arrange stage**, a light drawn in many places is no longer all or nothing. Click one drawing,

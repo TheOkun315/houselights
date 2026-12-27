@@ -1007,7 +1007,13 @@ fn retime(runs: &mut [Run], show: &Show, bpm: f32, now: Instant) {
 
     /// What each cue leaves on stage when the whole list is run from a dark stage, one after the other, once every fade is over.
     /// Nothing is sent.
-    pub fn walk(show: Arc<Show>) -> Vec<BTreeMap<String, FixtureView>> {
+    /// `still`: without the effects, which only take brightness away for a moment.
+    pub fn walk(mut show: Arc<Show>, still: bool) -> Vec<BTreeMap<String, FixtureView>> {
+        if still {
+            let show = Arc::make_mut(&mut show);
+            show.effects.clear();
+            show.scenes.iter_mut().for_each(|scene| scene.effects.clear());
+        }
         let mut now = Instant::now();
         let mut rig = Rig::new(show.clone(), now);
         let looks = show.cues.iter().map(|cue| {

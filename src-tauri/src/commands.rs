@@ -1120,8 +1120,8 @@ async fn preview(engine: State<'_, Arc<Engine>>, action: Action) -> Result<std::
 
 /// Walk through the cues: what each one leaves on stage, in order, from a dark stage. The lights are not asked and not changed.
 #[tauri::command]
-async fn walk_cues(app: AppHandle) -> Vec<std::collections::BTreeMap<String, houselights_engine::rig::FixtureView>> {
-    houselights_engine::rig::Rig::walk(app.state::<Document>().show())
+async fn walk_cues(app: AppHandle, still: bool) -> Vec<std::collections::BTreeMap<String, houselights_engine::rig::FixtureView>> {
+    houselights_engine::rig::Rig::walk(app.state::<Document>().show(), still)
 }
 
 /// Prepare off stage: Stage's controls change a copy of the look until it is put on stage or closed.

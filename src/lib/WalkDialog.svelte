@@ -13,14 +13,16 @@
 
   const show = $derived(app.show);
   let looks = $state.raw<api.Live["fixtures"][]>([]);
+  /** The same without the effects, to tell who is in the dark. */
+  let still = $state.raw<api.Live["fixtures"][]>([]);
   // Starts at the next cue when the list is running, else at the top.
   let at = $state(Math.max(0, Math.min(app.show.cues.findIndex((c) => c.id === app.live?.cue) + 1, app.show.cues.length - 1)));
   $effect(() => {
     void show;
     let mine = true;
     void app.attempt(async () => {
-      const found = await api.walkCues();
-      if (mine) looks = found;
+      const found = await Promise.all([api.walkCues(), api.walkCues(true)]);
+      if (mine) [looks, still] = found;
     });
     return () => (mine = false);
   });
@@ -38,22 +40,22 @@
   const LIT = 0.02;
   const lit = $derived(Object.entries(lights).filter(([, light]) => light.brightness > LIT).map(([id]) => id));
   /** On, but not because of this cue: often meant, and the usual reason for "why is that one on?". */
-  const still = $derived.by(() => {
+  const left = $derived.by(() => {
     if (!scene || at === 0) return [];
     const mine = lookOf(show, scene);
-    const left = new Set(show.fixtures.filter((f) => lit.includes(f.id) && !mine[f.id]).map((f) => f.id));
+    const rest = new Set(show.fixtures.filter((f) => lit.includes(f.id) && !mine[f.id]).map((f) => f.id));
     // Whole groups by their name, the biggest first, and then the single lights: "Hall" says more than nine lights.
     const names: string[] = [];
     for (const group of [...show.groups].sort((a, b) => b.fixtures.length - a.fixtures.length)) {
-      if (group.fixtures.length < 2 || !group.fixtures.every((id) => left.has(id))) continue;
+      if (group.fixtures.length < 2 || !group.fixtures.every((id) => rest.has(id))) continue;
       names.push(group.name);
-      group.fixtures.forEach((id) => left.delete(id));
+      group.fixtures.forEach((id) => rest.delete(id));
     }
-    return [...names, ...show.fixtures.filter((f) => left.has(f.id)).map((f) => (f.description && f.description.length <= 25 ? f.description : f.name))];
+    return [...names, ...show.fixtures.filter((f) => rest.has(f.id)).map((f) => (f.description && f.description.length <= 25 ? f.description : f.name))];
   });
   const MOST = 6;
   /** For each cue the groups that should always be lit, as ticked below, and are not. */
-  const dark = $derived(darkCues(show, looks));
+  const dark = $derived(darkCues(show, still));
   const keep = (id: string, on: boolean) =>
     app.edit((s) => {
       const group = s.groups.find((g) => g.id === id);
@@ -135,7 +137,7 @@
           {#if cue.follow != null && !last}<li>{t("cueSheet.follows", { seconds: seconds(cue.follow) })}</li>{/if}
           {#if looks[at] && !lit.length && !effects.length}<li>{t("walk.dark")}</li>{:else if same}<li>{t("walk.same")}</li>{/if}
           {#if effects.length}<li>{t("walk.moves", { names: effects.join(", ") })}</li>{/if}
-          {#if still.length}<li>{t("walk.still", { names: still.slice(0, MOST).join(", ") + (still.length > MOST ? ` +${still.length - MOST}` : "") })}</li>{/if}
+          {#if left.length}<li>{t("walk.still", { names: left.slice(0, MOST).join(", ") + (left.length > MOST ? ` +${left.length - MOST}` : "") })}</li>{/if}
         </ul>
       </div>
     </div>
