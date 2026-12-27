@@ -144,7 +144,7 @@
     <li>Haz doble clic en <code>LightUsher.zip</code>. Se abre una carpeta con la app, el README y shows de ejemplo. Para explorar antes de conectar nada, abre <code>Worship Service.json</code> con <b class="ui">Archivo › Abrir show…</b>: un servicio completo de una iglesia inventada, el mismo que aparece en estas imágenes. ¿Nuevo en iluminación? El <a href="tutorial-es.html">tutorial paso a paso</a> arma un show más pequeño desde cero, con un show para descargar en cada paso (también están en la carpeta <code>Tutorial</code> del zip).</li>
     <li>Arrastra <b class="ui">LightUsher</b> a <b class="ui">Applications</b> (Aplicaciones).</li>
     <li>Ábrela. La app no está registrada con Apple, así que la primera vez macOS puede negarse: abre <b class="ui">System Settings › Privacy &amp; Security</b> (Configuración del Sistema › Privacidad y seguridad), baja y presiona <b class="ui">Open Anyway</b> (Abrir igualmente). Solo se hace una vez por Mac.</li>
-    <li>Sal por completo de Lightkey antes de abrir LightUsher: solo un programa puede usar la interfaz DMX a la vez. Si LightUsher sigue diciendo que otra app la está usando, reinicia la Mac (Lightkey deja un ayudante funcionando).</li>
+    <li>Sal por completo de la otra app de luces antes de abrir LightUsher: solo un programa puede usar la interfaz DMX a la vez. Si LightUsher sigue diciendo que otra app la está usando, reinicia la Mac (algunas apps de luces dejan un ayudante funcionando).</li>
   </ol>
   <div class="note"><b>Instalar en varias Macs:</b> copia el zip y tus archivos de show a una memoria USB. En cada Mac instala la app como arriba, y luego usa <b class="ui">Archivo › Abrir show…</b> para abrir tu show.</div>
   <div class="note"><b>Actualizar:</b> LightUsher busca una versión nueva por sí sola cada pocas horas (o elige <b class="ui">LightUsher › Buscar actualizaciones…</b>). Cuando hay una, aparecen <b class="ui">Actualizar</b> y el número nuevo en la barra de arriba: presiónalo para ver qué hay de nuevo, y luego <b class="ui">Instalar ahora</b>. Nunca se instala sola, así que nunca a mitad de un servicio; reinicia LightUsher en unos segundos, y tus shows y configuración se quedan. También sirve descargar el zip más nuevo y arrastrar la app nueva sobre la vieja.</div>
@@ -183,13 +183,13 @@
 
 
 <section id="other-rooms"><div class="rooms"><figure><img src="img/rooms.jpg" alt="Ilustración: una iglesia vista en corte al anochecer, con el santuario, un salón de clases, un pasillo y una sala de reuniones iluminados" width="1200" height="800" loading="lazy"></figure><div><p class="eyebrow">En camino</p><h2>También los otros salones</h2><p>LightUsher también podrá encender y apagar las luces comunes del edificio, salón por salón o a horas fijas, con interruptores Zigbee de pared y un hub pequeño que puedes armar.</p><p>Esta parte ya está escrita, pero <b>todavía no se ha probado con interruptores reales</b>, así que por ahora no cuentes con ella.</p><p><a href="https://github.com/TheOkun315/lightusher/tree/main/hub">Cómo se arma el hub (en inglés) →</a></p></div></div></section>
-<div class="guide-intro" id="guides"><h2>Ayuda para cada paso</h2><p>Empieza con el tutorial paso a paso o ve directo a un tema. Todo está explicado en esta página.</p><p><a href="tutorial-es.html">Tutorial paso a paso →</a></p><details class="topic-index"><summary>Buscar un tema en esta página</summary><nav class="topic-links" aria-label="Buscar un tema en esta página"><h4>Para empezar</h4><a href="#first-test">La primera vez en la iglesia</a><a href="#from-lightkey">Pasarse desde otra app</a><a href="#set-up-lights">Configurar las luces</a><h4>Durante un servicio</h4><a href="#scenes">Escenas y presets</a><a href="#cues">Lista de cues y macros</a><a href="#panels">Paneles táctiles</a><a href="#compatible-panels">Paneles compatibles</a><a href="#phone">Control desde el teléfono</a><a href="#propresenter">Seguir a ProPresenter</a><a href="#midi">MIDI desde ProPresenter</a><h4>Referencia</h4><a href="#service">Durante un servicio</a><a href="#shows">Archivos de show</a><a href="#whats-new">Novedades</a><a href="#trouble">Solución de problemas</a></nav></details></div>
+<div class="guide-intro" id="guides"><h2>Ayuda para cada paso</h2><p>Empieza con el tutorial paso a paso o ve directo a un tema. Todo está explicado en esta página.</p><p><a href="tutorial-es.html">Tutorial paso a paso →</a></p><details class="topic-index"><summary>Buscar un tema en esta página</summary><nav class="topic-links" aria-label="Buscar un tema en esta página"><h4>Para empezar</h4><a href="#first-test">La primera vez en la iglesia</a><a href="#from-another-app">Pasarse desde otra app</a><a href="#set-up-lights">Configurar las luces</a><h4>Durante un servicio</h4><a href="#scenes">Escenas y presets</a><a href="#cues">Lista de cues y macros</a><a href="#panels">Paneles táctiles</a><a href="#compatible-panels">Paneles compatibles</a><a href="#phone">Control desde el teléfono</a><a href="#propresenter">Seguir a ProPresenter</a><a href="#midi">MIDI desde ProPresenter</a><h4>Referencia</h4><a href="#service">Durante un servicio</a><a href="#shows">Archivos de show</a><a href="#whats-new">Novedades</a><a href="#trouble">Solución de problemas</a></nav></details></div>
 <section id="first-test">
   <img class="tut-art" src="img/tutorial-first-time.jpg?2" alt="" width="1200" height="500" loading="lazy">
   <h2>La primera vez en la iglesia: una prueba de cinco minutos</h2>
   <p>Hazla cuando nadie necesite las luces.</p>
   <ol>
-    <li>Sal por completo de Lightkey, conecta el DMXking y abre LightUsher. Antes del primer comando, arriba en la ventana puede decir <b class="ui">Aún no se envía nada</b> (todavía no se ha enviado nada). Nada cambia en el escenario hasta que presiones algo. Si dice <b class="ui">Sin interfaz DMX</b>, haz clic ahí y elige la interfaz a mano.</li>
+    <li>Sal por completo de la otra app de luces, conecta el DMXking y abre LightUsher. Antes del primer comando, arriba en la ventana puede decir <b class="ui">Aún no se envía nada</b> (todavía no se ha enviado nada). Nada cambia en el escenario hasta que presiones algo. Si dice <b class="ui">Sin interfaz DMX</b>, haz clic ahí y elige la interfaz a mano.</li>
     <li>Abre <b class="ui">Monitor</b>, elige un canal que use una luz y presiona <b class="ui">Mantener al máximo</b> (mantener el canal al máximo). Esa luz debería reaccionar, y el estado se pone verde: <b class="ui">DMX en marcha</b>. Desde ese momento LightUsher controla los 512 canales, así que las luces que no hayas ajustado pueden apagarse. Presiona <b class="ui">Volver al show</b> al terminar.</li>
     <li>Enciende una escena y revisa que cada luz muestre el color correcto.</li>
     <li>Desconecta el DMXking cinco segundos y vuelve a conectarlo: las luces deberían mantenerse, y el estado vuelve a verde.</li>
@@ -198,10 +198,10 @@
   </ol>
   <figure><img src="img/monitor-es.jpg" alt="La pantalla Monitor: la configuración de salida, la segunda salida, y los 512 canales con sus niveles" loading="lazy">
     <figcaption>Monitor: la interfaz DMX (y, en <b class="ui">Enviar también a</b>, una caja Art-Net o sACN al lado), cómo va la salida, y el nivel de cada canal. Elige un canal y usa <b class="ui">Mantener al máximo</b> para encontrar su luz; presiona <b class="ui">Volver al show</b> al terminar.</figcaption></figure>
-  <p class="small">Si algo no está bien, sal de LightUsher y vuelve a abrir Lightkey. LightUsher no cambia nada en Lightkey ni en el DMXking.</p>
+  <p class="small">Si algo no está bien, sal de LightUsher y vuelve a abrir la otra app de luces. LightUsher no cambia nada en esa app ni en el DMXking.</p>
 </section>
 
-<section id="from-lightkey">
+<section id="from-another-app">
   <h2>Pasarse desde otra app</h2>
   <p>En <b class="ui">Patch</b>, presiona <b class="ui">Importar luces…</b>. LightUsher solo lee el archivo de origen. Revisa los tipos de equipo, los nombres, las direcciones y la vista previa del escenario, y luego agrega las luces al show actual. Se conservan los universos 1 a 4; las luces que no se pueden leer aparecen en una lista con el motivo.</p>
   <ul>
@@ -293,7 +293,6 @@
     <figure><img src="img/panel-house.png" alt="Una hoja con las luces de la sala al 50% y cinco niveles para elegir" loading="lazy"><figcaption>Luces de la sala: un toque abre cinco niveles.</figcaption></figure>
     <figure><img src="img/panel-message.png" alt="Un panel con un mensaje de la cabina" loading="lazy"><figcaption>Mensaje a un panel: se queda hasta que alguien lo toque.</figcaption></figure>
   </div>
-  <p class="small">¿Todavía usas Lightkey? Los mismos paneles funcionan con él, por USB o por Wi-Fi: mira <a href="lightkey-panel-es.html">Touch Panel for Lightkey</a>, un pequeño proyecto gratuito aparte.</p>
   <h3 id="compatible-panels">Paneles compatibles</h3>
   <p>LightUsher funciona en estas dos placas. Otras con el mismo chip pueden verse parecidas pero tener otra pantalla y otro táctil,
     así que compra exactamente estas. Las dos cuestan poco y no hay que soldar: conecta una por USB y LightUsher instala su programa.</p>
@@ -378,7 +377,7 @@
 <section id="midi">
   <img class="tut-art" src="img/tutorial-midi.jpg?2" alt="" width="1200" height="500" loading="lazy">
   <h2>Tutorial: MIDI desde ProPresenter</h2>
-  <p>LightUsher recibe notas MIDI igual que Lightkey. Es un destino MIDI llamado <b class="ui">LightUsher</b>, y puede escuchar otras fuentes MIDI de la Mac, incluida una sesión de red como <b class="ui">Network Lightkey</b> si hay una configurada. Las notas importadas de Lightkey conservan sus escenas; prueba las diapositivas de ProPresenter antes de un servicio.</p>
+  <p>LightUsher recibe notas MIDI casi igual que otro software de control de luces. Es un destino MIDI llamado <b class="ui">LightUsher</b>, y puede escuchar otras fuentes MIDI de la Mac, incluida una sesión MIDI de red, si hay una configurada. Las notas importadas de Lightkey conservan sus escenas; prueba las diapositivas de ProPresenter antes de un servicio.</p>
   <ul>
     <li><b class="ui">Remotos › ProPresenter y MIDI</b> muestra qué nota inicia qué escena. Las notas importadas de Lightkey ya están ahí.</li>
     <li>Una nota que no está en la lista aparece en <b class="ui">Mensajes recibidos</b> con <b class="ui">Asignar esta nota</b>.</li>
@@ -397,9 +396,9 @@
 <section id="service">
   <h2>Durante un servicio</h2>
   <p><a class="get" href="img/booth-card-es.pdf" download>Imprimir la tarjeta de la cabina (PDF, una página)</a>
-    <a class="give" href="img/booth-card-lightkey-es.pdf" download>Volver a Lightkey (PDF, una página)</a>
+    <a class="give" href="img/booth-card-other-app-es.pdf" download>Volver a la otra app de luces (PDF, una página)</a>
     <a class="give" href="img/volunteer-guide-es.pdf" download>Guía para voluntarios (PDF)</a></p>
-  <p class="small">La tarjeta de la cabina va junto a la Mac como recordatorio, junto con la que explica cómo volver a Lightkey en medio de un servicio. La guía para voluntarios explica cada pantalla, cómo llevar un servicio, los paneles y teléfonos, ProPresenter, y qué hacer cuando algo sale mal. Todas vienen también en la carpeta <code>Guides</code> de la descarga, en inglés y en español.</p>
+  <p class="small">La tarjeta de la cabina va junto a la Mac como recordatorio, junto con la que explica cómo volver a la otra app de luces en medio de un servicio. La guía para voluntarios explica cada pantalla, cómo llevar un servicio, los paneles y teléfonos, ProPresenter, y qué hacer cuando algo sale mal. Todas vienen también en la carpeta <code>Guides</code> de la descarga, en inglés y en español.</p>
   <table>
     <tr><th>Botón</th><th>Qué hace</th></tr>
     <tr><td><b class="ui">GO</b> / <kbd>Space</kbd></td><td>El siguiente cue de la lista. Space funciona cuando no estás escribiendo ni editando botones.</td></tr>
@@ -438,8 +437,8 @@
   <h2>Solución de problemas</h2>
   <table>
     <tr><th>Lo que ves</th><th>Qué hacer</th></tr>
-    <tr><td>"Sin interfaz DMX"</td><td>Sal por completo de Lightkey (o reinicia la Mac), revisa el cable, y luego haz clic en el estado y elige la interfaz a mano.</td></tr>
-    <tr><td>"Another app is using the interface"</td><td>El ayudante de Lightkey sigue funcionando: reinicia la Mac.</td></tr>
+    <tr><td>"Sin interfaz DMX"</td><td>Sal por completo de la otra app de luces (o reinicia la Mac), revisa el cable, y luego haz clic en el estado y elige la interfaz a mano.</td></tr>
+    <tr><td>"Another app is using the interface"</td><td>El ayudante de otra app de luces sigue funcionando: reinicia la Mac.</td></tr>
     <tr><td>Un panel está conectado pero dice "not answering over USB"</td><td>Desconéctalo y vuelve a conectarlo. Su conexión USB se puede trabar después de un reinicio.</td></tr>
     <tr><td>Un panel dice "Wrong PIN for LightUsher"</td><td>El PIN del control desde el teléfono cambió mientras el panel no estaba. Conéctalo por USB y usa <b class="ui">Cambiar Wi-Fi…</b> en su fila.</td></tr>
     <tr><td>Un panel dice "La Mac no responde"</td><td>Comprueba que LightUsher esté abierto. Un panel con el programa 49 encuentra por sí solo una Mac con una dirección nueva, normalmente en unos diez segundos. Si no la encuentra (la Mac está en otra parte de la red, o una red de invitados separa los aparatos), desliza hacia arriba en el panel, presiona <b class="ui">IP Mac</b> y escribe la dirección que aparece en <b class="ui">Remotos › Teléfonos y tablets</b>. Un panel con un programa anterior necesita el cable USB una vez: actualiza los paneles mientras sigan conectados.</td></tr>

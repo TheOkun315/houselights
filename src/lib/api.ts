@@ -380,6 +380,10 @@ export const clearTests = () => invoke<void>("clear_tests");
 export const preview = (action: Action) => invoke<Live["fixtures"]>("preview", { action });
 /** What each cue leaves on stage when the list is run in order from a dark stage. */
 /** `still`: without the effects, for how bright each light is set. */
+export const MOMENTS = ["walkIn", "worship", "prayer", "message", "walkOut"] as const;
+/** A first set of scenes, made from the lights in Patch, with what each leaves on stage. `speaker` null: guessed. */
+export const firstScenes = (wanted: { moment: (typeof MOMENTS)[number]; name: string }[], speaker: string[] | null) =>
+  invoke<{ scenes: Scene[]; looks: Live["fixtures"][]; speaker: string[]; stage: string[] }>("first_scenes", { wanted, speaker });
 export const walkCues = (still = false) => invoke<Live["fixtures"][]>("walk_cues", { still });
 /** An answer names the light it is about, so a second press cannot answer for the next one. */
 export type CheckStep = { say: "start" | "stop" | "close" } | { say: "works" | "broken" | "back"; light: string };
@@ -471,7 +475,7 @@ export type Following = { heard: number | null; locked: boolean; level: number; 
 export const followStart = (input: string | null) => invoke<void>("follow_start", { input });
 export const followStop = () => invoke<void>("follow_stop");
 /** What only the Mac can tell for Ready for service? (it only looks). Each is null when macOS could not be asked. */
-export type ServiceCheck = { lightkey: boolean | null; olad: boolean | null; panelHelper: boolean | null; onPower: boolean | null; freeGb: number | null; atLogin: boolean | null; autoRestart: boolean | null };
+export type ServiceCheck = { otherApp: boolean | null; olad: boolean | null; panelHelper: boolean | null; onPower: boolean | null; freeGb: number | null; atLogin: boolean | null; autoRestart: boolean | null };
 export const serviceCheck = () => invoke<ServiceCheck>("service_check");
 export const followState = () => invoke<Following | null>("follow_state");
 export const songMake = (analysis: SongAnalysis, choice: SongChoice) => invoke<SongMade>("song_make", { analysis, choice });

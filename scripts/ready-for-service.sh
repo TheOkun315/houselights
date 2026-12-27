@@ -19,12 +19,12 @@ else
 fi
 
 # Nothing else may hold the DMX interface or the panels.
-if pgrep -xq Lightkey; then bad "Lightkey is open: quit it (Lightkey › Quit), since only one app can use the DMXking"; else good "Lightkey is not running"; fi
-if pgrep -xq olad; then bad "Lightkey's helper (olad) is still running: restart the Mac to clear it"; else good "Lightkey's helper (olad) is not running"; fi
+if pgrep -xq Lightkey || pgrep -xq qlcplus; then bad "Another lighting app is open: quit it, since only one app can use the DMXking"; else good "No other lighting app is open"; fi
+if pgrep -xq olad; then bad "A DMX service (olad) from another lighting app is still running: restart the Mac to clear it"; else good "No other app's DMX service (olad) is running"; fi
 if launchctl list 2>/dev/null | grep -q lightkeypanel; then
-  bad "The Lightkey panel helper is installed and may take the USB panels: stop it (see the service checklist, step 2)"
+  bad "A separate touch panel helper is installed and may take the USB panels: stop it (see the service checklist, step 2)"
 else
-  good "The Lightkey panel helper is not running"
+  good "No separate touch panel helper is running"
 fi
 
 # The DMX interface, from the Mac's list of USB devices (only read).

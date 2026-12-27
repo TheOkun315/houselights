@@ -29,7 +29,7 @@ async function findDark(): Promise<Found["dark"]> {
 export const askMac = (): Promise<Found> =>
   Promise.all([api.serviceCheck(), findDark()])
     .then(([mac, dark]) => ({ ...mac, dark }))
-    .catch(() => ({ lightkey: null, olad: null, panelHelper: null, onPower: null, freeGb: null, atLogin: null, autoRestart: null, dark: null }));
+    .catch(() => ({ otherApp: null, olad: null, panelHelper: null, onPower: null, freeGb: null, atLogin: null, autoRestart: null, dark: null }));
 
 /** `mac`: the Mac's answer, or null while it is still looking. */
 export function readyLines(mac: Found | null): Line[] {
@@ -54,8 +54,8 @@ export function readyLines(mac: Found | null): Line[] {
     if (!live.blackout && !live.panic && percent === 100) out.push({ tone: "good", key: "ready.liveGood", text: t("ready.liveGood") });
   }
   if (mac) {
-    if (mac.lightkey == null || mac.olad == null || mac.panelHelper == null) out.push({ tone: "bad", key: "ready.macUnknown", text: t("ready.macUnknown") });
-    if (mac.lightkey != null) out.push(mac.lightkey ? { tone: "bad", key: "ready.lightkeyBad", text: t("ready.lightkeyBad") } : { tone: "good", key: "ready.lightkeyGood", text: t("ready.lightkeyGood") });
+    if (mac.otherApp == null || mac.olad == null || mac.panelHelper == null) out.push({ tone: "bad", key: "ready.macUnknown", text: t("ready.macUnknown") });
+    if (mac.otherApp != null) out.push(mac.otherApp ? { tone: "bad", key: "ready.otherAppBad", text: t("ready.otherAppBad") } : { tone: "good", key: "ready.otherAppGood", text: t("ready.otherAppGood") });
     if (mac.olad) out.push({ tone: "bad", key: "ready.oladBad", text: t("ready.oladBad") });
     if (mac.panelHelper) out.push({ tone: "bad", key: "ready.helperBad", text: t("ready.helperBad") });
     if (mac.onPower != null) out.push(mac.onPower ? { tone: "good", key: "ready.powerGood", text: t("ready.powerGood") } : { tone: "bad", key: "ready.powerBad", text: t("ready.powerBad") });

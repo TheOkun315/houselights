@@ -6,6 +6,19 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.85.0 Beta (27 December 2026)
+
+- **Make first scenes**, for a show that has lights and no scenes yet: LightUsher makes a small set from the lights in **Patch**, for walk in,
+  worship, prayer, message and walk out. It asks which lights shine on whoever is speaking, shows a picture of each scene, and changes nothing
+  on the lights until you press one.
+- It can also put them in the cue list, in the order of a service, and use the message scene as the **Safe look**. They are ordinary scenes, so
+  everything in them can be changed.
+- Later it is on **Live › Edit buttons**, beside **New scene**.
+- **Two lighting apps on one Mac:** if the touch panel helper for another lighting app is installed, LightUsher stops it while it drives
+  the panels, and starts it again when LightUsher quits or its panels are turned off.
+- **Ready for service?** also notices QLC+ when it is open, since only one app can use the DMX interface.
+- Texts in the app, the guides and on the website speak of "another lighting app" instead of naming one, except where a project is imported.
+
 ## 0.84.0 Beta (27 December 2026)
 
 - **Service view**, one simple screen for volunteers with only big buttons: the scenes, **GO** with the next cue's name and note, **Look
@@ -281,7 +294,7 @@ Found by a review of the new faders:
 
 ## 0.61.0 Beta (26 December 2026)
 
-- **A card for changing back to Lightkey in the middle of a service**: one page, in English and Spanish, to print and put by the Mac. It
+- **A card for changing back to the other lighting app in the middle of a service**: one page, in English and Spanish, to print and put by the Mac. It
   first asks whether it is only one thing, then goes through the change step by step. UNTESTED at church: practise it once with nobody
   in the room, and write the date on it.
 - **A Help menu** with the booth card, the volunteer guide and that card. They are inside the app, so they are there when the paper is
@@ -874,7 +887,7 @@ Panel program: still **39**.
 Panel program: still **39**.
 
 - **Ready for service?** in **Monitor**: one press before a service shows, with a ✓ or a **!** each, whether the
-  DMXking is connected (or a network output is sending), Lightkey, its helper olad or the Lightkey panel helper is
+  DMXking is connected (or a network output is sending), the other lighting app or its DMX helper is
   running, the Mac is on power, the show is saved, which house lights Panic brings up, which touch panels answer and
   which do not, the phone remote and ProPresenter's MIDI. It only looks and changes nothing, like
   `Ready for service.command`, which stays for Terminal. In all ten languages. Tried on the Mac at home: it marked the
@@ -1056,8 +1069,8 @@ Panel program: still **39**; nothing new for the panels.
 
 Panel program: still **39**; nothing new for the panels.
 
-- **Licence: GNU GPL v3 or later.** HouseLights and Touch Panel for Lightkey are free software: anyone may use, share
-  and change them, and anyone who passes on a copy, changed or not, must pass it on under the same licence with its
+- **Licence: GNU GPL v3 or later.** HouseLights is free software: anyone may use, share
+  and change it, and anyone who passes on a copy, changed or not, must pass it on under the same licence with its
   full source, so nobody can sell a closed version. The names and the HouseLights logo stay with the project: a changed
   copy must use another name. The README, the download pages and the downloads' `LICENSE` say so.
 
@@ -1082,9 +1095,8 @@ Fixes from a review by ChatGPT:
 - **Language packs can't hide a button or confuse a question:** a translation that shows nothing (only invisible
   characters) or that reorders text is left out, so Blackout and Panic always have a readable name; and if two choices
   of one question (Save / Don't Save / Cancel, or the quit choices) would read the same, that question stays in English.
-- **Panels say why a press failed in Spanish:** reasons from HouseLights and the Lightkey helper ("Not in this show",
-  "Lightkey is not open"…) are shown in the panel's language.
-- **The public copies check harder:** making the public history or the Lightkey project now stops if the list of
+- **Panels say why a press failed in Spanish:** reasons from HouseLights ("Not in this show"…) are shown in the panel's language.
+- **The public copies check harder:** making the public copies now stops if the list of
   private words is missing, and private words are found whatever their case, accents included.
 
 ## 0.16.1 Beta (23 December 2026)
@@ -1095,8 +1107,6 @@ Panel program: **38** (offered under **Review updates**; UNTESTED on a real pane
   and the Wi-Fi rescue page) now follows the phone's language, like the phone remote, panel messages included.
 - **The panel's Wi-Fi lines in Spanish:** the menu's Wi-Fi status (joining, cannot find, wrong password, and the
   rescue network's "Join… / Open 192.168.4.1") now follows the panel's language too.
-- **Touch Panel for Lightkey in Spanish:** add `"language": "es"` to its `config.json` and panels on program 37 or later
-  show their own words in Spanish.
 
 ## 0.16.0 Beta (23 December 2026)
 
@@ -1142,9 +1152,6 @@ update on the panels).
 - **Safer phone remote and show files (from a review by ChatGPT):** a flood of new connections can no longer starve
   the phones already sending a request, and a file marked as a HouseLights show but missing its lights is refused
   instead of opening as an empty show (saving it would have emptied the file).
-- **Touch Panel for Lightkey:** the panels' Lightkey helper is now a small free project of its own, with its own page
-  (linked from Touch panels), for churches that keep Lightkey. It now works over Wi-Fi too (UNTESTED with a real panel),
-  and supports the 4", 2.8" and 2.4" boards.
 
 ## 0.15.7 Beta (23 December 2026)
 
@@ -1160,7 +1167,7 @@ adds help around it.
   still UNTESTED with files from those programs.)
 - **A ready-for-service check:** double-click **Ready for service.command** in the download (or run
   `bash scripts/ready-for-service.sh`) for a quick look at the Mac before a service
-  (HouseLights open, Lightkey and its helpers closed, DMXking plugged in, on power, phone remote and OSC answering). It
+  (HouseLights open, other lighting apps and their helpers closed, DMXking plugged in, on power, phone remote and OSC answering). It
   only looks and changes nothing.
 - **New pictures on the download page:** taken from the made-up Worship Service show and today's version.
 
@@ -1284,10 +1291,9 @@ just don't get the Blackout and Panic buttons until they are updated.
   church scene names. Firmware is **UNTESTED on a real panel**. (ChatGPT)
 
 - **Panels introduce themselves as HouseLights panels:** program 36 says `HELLO:houselights-panel`, shows **Not
-  listening** instead of "No Lightkey", and its Wi-Fi settings file uses `OSC_HOST_IP`/`OSC_HOST_PORT` (older files
-  with `LIGHTKEY_IP` still build). HouseLights and the panel helper accept both the new and the old greeting, so panels
-  on older programs keep working. The helper itself, which drives Lightkey, keeps its name: it is planned as its own
-  small open-source project. (Claude)
+  listening** instead of naming another app, and its Wi-Fi settings file uses `OSC_HOST_IP`/`OSC_HOST_PORT` (older files
+  still build). HouseLights accepts both the new and the old greeting, so panels
+  on older programs keep working. (Claude)
 - **Cues: select, then run:** clicking a cue selects it; **Run this cue now**, a double-click or Enter goes there. GO
   still steps through the cue list as before, whatever is selected, and a selection clears itself after 30 seconds.
   **Back** says which cue it goes back to. (ChatGPT)

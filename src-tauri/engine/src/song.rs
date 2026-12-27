@@ -624,7 +624,7 @@ fn pick_effect(effects: &[Effect], level: Level, turn: usize) -> Option<EffectKi
 }
 
 /// The channel values that give `light` this colour at this brightness (0 to 1). None for a light with neither.
-fn light_values(show: &Show, light: &crate::show::Fixture, rgb: color::Rgb, level: f32) -> Option<Values> {
+pub(crate) fn light_values(show: &Show, light: &crate::show::Fixture, rgb: color::Rgb, level: f32) -> Option<Values> {
     let profile = show.profile(&light.profile)?;
     let roles: Vec<Role> = profile.channels.iter().map(|c| c.role).collect();
     let mut values = Values::new();

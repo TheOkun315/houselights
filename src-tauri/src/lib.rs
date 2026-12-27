@@ -11,6 +11,7 @@ mod i18n;
 mod keep_awake;
 mod login;
 mod menus;
+mod panel_helper;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -77,6 +78,7 @@ pub fn run() {
             RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
             RunEvent::Exit => {
                 app.state::<Autosave>().save_now();
+                if let Some(helper) = app.try_state::<Arc<panel_helper::Helper>>() { helper.quit(); }
                 houselights_engine::journal::note("LightUsher quit");
                 houselights_engine::journal::flush(Duration::from_millis(300));
             }
@@ -124,6 +126,12 @@ fn start(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     houselights_engine::clock::start(&engine, osc.recorder())?;
     app.manage(WebRemote::start(&engine, osc.recorder())?);
     houselights_engine::whereis::start(&engine);
+    // A second copy for testing leaves the Mac's helper to the first one.
+    if override_for(FOLDER_OVERRIDE).is_none() {
+        let helper = Arc::new(panel_helper::Helper::new(&app.path().home_dir()?, &folder.0));
+        helper.watch(&engine)?;
+        app.manage(helper);
+    }
     app.manage(Panels::start(&engine, osc.recorder())?);
     app.manage(osc);
     app.manage(Autosave::start(store, &engine, show)?);
@@ -195,6 +203,7 @@ fn quit_on_signal(app: &AppHandle) {
     // An open menu (the one in the menu bar) keeps the app from ending until somebody closes it (found 26 Dec).
     std::thread::sleep(Duration::from_secs(4));
     app.state::<Autosave>().save_now();
+    if let Some(helper) = app.try_state::<Arc<panel_helper::Helper>>() { helper.quit(); }
     std::process::exit(0);
 }
 

@@ -2,7 +2,7 @@
 
 ## Antes del servicio
 
-1. Conecta el DMXking a la MacBook. Sal por completo de Lightkey antes de abrir **LightUsher**: solo una app puede usar la interfaz.
+1. Conecta el DMXking a la MacBook. Sal de la otra app de luces antes de abrir **LightUsher**: solo una app puede usar la interfaz.
 2. Revisa el nombre del show arriba. Para otro servicio, usa **Archivo › Abrir show…**. Abrir un show deja las luces como están hasta que presiones un control.
 3. El estado se pone verde (**DMX en marcha**) cuando LightUsher empieza a enviar al DMXking; antes de eso, **Aún no se envía nada** es normal. Si dice **Sin interfaz DMX**, revisa el cable y haz clic en el estado para elegir la interfaz.
 
@@ -21,7 +21,7 @@
 
 - Las luces se congelaron o la app se cerró: el DMXking debería mantener el último ambiente. Vuelve a abrir **LightUsher**. Si el DMXking se desconectó, vuelve a conectarlo. El estado debería volver a verde.
 - Un panel dice que no está conectado: usa **En vivo** en la Mac. Un panel por USB que no responde: desconéctalo y vuelve a conectarlo.
-- Otra app está usando la interfaz: sal por completo de Lightkey. ¿Sigue trabado? Pide ayuda antes de reiniciar la Mac.
+- Otra app está usando la interfaz: sal de la otra app de luces. ¿Sigue trabado? Pide ayuda antes de reiniciar la Mac.
 - **LightUsher está ocupado; intenta de nuevo** significa que no se aceptó una orden. Mira el escenario y vuelve a intentarlo. **Pánico** y **Blackout** siempre responden.
 - Si la gente necesita luz en la sala ahora mismo, presiona **Pánico** en la Mac.
 

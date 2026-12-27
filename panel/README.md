@@ -123,7 +123,6 @@ Fixes from ChatGPT's seventh review, and the base for everything below. On all f
 
 The panel's settings web page (and its Wi-Fi rescue page) swaps its words in the browser when the phone's language is
 Spanish; the panel's text replies are translated the same way. The menu's Wi-Fi lines follow the panel's language.
-The Lightkey helper sends `LANG:` too, from `"language"` in `config.json`.
 
 ## LightUsher program 37: the panel's words in Spanish (UNTESTED on a real panel)
 
@@ -146,108 +145,19 @@ LightUsher completed the action before its deadline, and `ERR:<id>:<reason>` mea
 `@blackout` and `@panic`; scene wire ids never start with `@`. Normal `STATE:<id>:<0|1>` lines report their lit state.
 
 The factory layout now contains only **Blackout** and **Panic**, with no church scene names. These factory buttons
-are unassigned until LightUsher supplies its layout. The separate Lightkey helper keeps its conventional ids
-(`blackout`, `panic`) and has no LightUsher Panic or confirmation support; configure its OSC messages explicitly
-if using that separate mode. No guessed Lightkey commands ship in the default config.
+are unassigned until LightUsher supplies its layout.
 
 Rebuild all four board programs and bundled images before release. Verify USB/Wi-Fi confirmation, expiration,
 independent panels, blackout recovery, touch response and the watchdog on real boards. No hardware validation has
 been performed for this change.
 
-> **In LightUsher:** this is the touch panel project, copied from the church's SD card on 21 Dec 2026 (the card's copy
-> stays untouched in `reference/sd-card`). LightUsher drives the panels itself over USB (`src-tauri/engine/src/panel.rs`),
-> speaking the same protocol as `helper/helper.py`, and fills the buttons from the open show. This helper is still the
-> way to use a panel with **Lightkey**. Lightkey's manual (`lightkey-docs/`) was left out; it is in `reference/sd-card`.
+## The panels
 
-# Lightkey touch panels
-
-Two small touch screens, a 4" and a 2.8", with buttons for the church lights. Tap a button and Lightkey changes the
-lights in the background; ProPresenter stays in front. Only one is needed: they work the same and can be swapped at any time.
+A 4", a 2.8" or a 2.4" touch screen with buttons for the lights. LightUsher drives them itself, over USB or Wi-Fi
+(`src-tauri/engine/src/panel.rs`), and fills the buttons from the open show. Flash one with `bash flash.sh`.
 
 ![The 4-inch panel](screens-4inch.png)
 ![The 2.8-inch panel](screens-2.8inch.png)
-
-How it works: **panel → USB cable → helper on the Mac → Lightkey**. The helper is a small program with no window that
-starts by itself when you log in.
-
-| At the top of the screen | Meaning |
-|---|---|
-| Green dot, "Ready" | The panel, the helper and Lightkey are all there. |
-| Amber dot, "Lightkey is not open" | Open Lightkey, or turn on its OSC setting (below). |
-| Red dot, "Not connected" | The cable is out, or the helper is not installed or not running. |
-
-A tap shows a check mark when the message has gone to Lightkey, and **Not sent** in red when it has not. The button that
-stays lit is the last one pressed in its group. The panel cannot ask Lightkey what is really on, so a change made in
-Lightkey itself does not show here. If a cue's name is wrong, Lightkey ignores the message: try every button once after
-setting up.
-
-**Blackout** is on/off. It pulls Lightkey's Master Dimmer to 0, and the top bar turns red until you tap it again, which
-puts the Master Dimmer at 100%. Other buttons still work during a blackout, but you will not see them until you undo it.
-
-## Set up the church Mac
-
-Copy this whole folder from the card to the Mac, for example into your home folder.
-
-### 1. Lightkey
-
-1. **Lightkey > Settings > External Control**: make sure **Enable OSC** is ticked.
-2. In the Live view you need cues with exactly these names (capital letters matter):
-   `House Full`, `House 50`, `Walk-in`, `Worship`, `Sermon`. Or keep your own names and
-   [change the buttons](#change-what-a-button-does) instead.
-3. **Attach the buttons that replace each other.** In Lightkey's Live view, drag House Full and House 50
-   together until their borders touch. Do the same with Walk-in, Worship and Sermon, and give each group the same fade time. Only one button in an attached group can be on, so tapping Worship turns Walk-in
-   off. Without this, the cues pile up.
-
-### 2. The helper
-
-1. Open **Terminal** (press Command-Space, type `Terminal`, press Return).
-2. Type `bash` and a space, drag the file `install.sh` from the `helper` folder into the window, and press Return.
-3. If it says this Mac has no Python 3, install it from the link it shows, then do step 2 again.
-4. It should end with **Done. The helper is running**.
-
-### 3. The panel
-
-Plug in the one you want to use. The 2.8" needs a **USB-A to USB-C cable** that carries data (a C-to-C cable may not power it). If the Mac
-asks to allow the accessory, click **Allow**. The dot turns green within about 5 seconds.
-
-### 4. Try every button
-
-In Lightkey open **Window > External Control Log** and click **OSC**, then tap each button. The log shows what arrived and
-whether Lightkey understood it. It only records while its window is open.
-
-## Change the buttons
-
-Names, order, icons, colors and what they do are all in one file. No flashing and no restart: save it, and the panels
-change within a second or two. In Terminal on the church Mac:
-
-```bash
-open -e "$HOME/Library/Application Support/LightkeyPanel/config.json"
-```
-
-Each line is one button, in the order they are on the screen:
-
-```
-{ "id": "worship", "label": "Worship", "icon": "music", "color": "purple", "group": "look", "send": "/live/selected/cue/Worship/activate" },
-```
-
-- **send** is the message for Lightkey. **Let Lightkey write it for you:** Control-click the cue or preset in Lightkey,
-  choose **External Control > Copy OSC Address**, and paste it between the quotes.
-  - Write spaces in names as `_`: the cue "Front Lights" is `Front_Lights`.
-  - `selected` means the Live page that is showing. If you switch pages during a service, put the page's name there
-    instead, for example `/live/Main_Page/cue/Worship/activate`.
-  - A number at the end is the fade time in seconds: `/live/selected/cue/Worship/activate 3`.
-  - A preset: `/palette/Group_Name/Preset_Name/activate`. The Master Dimmer at 40%: `/output/master 0.4`.
-  - Several messages from one button: `["/first/message", "/second/message"]`.
-- **send_off** makes an on/off button, like Blackout. It is sent on the second tap.
-- **label** is the name on the screen. About 10 letters fit on one line.
-- **icon** is a name from the picture below. **color** is amber, orange, red, pink, purple, blue, teal, green, grey or
-  white, or a code like `#FF8800`.
-- **group**: buttons with the same group light up one at a time.
-- **id** must be different for every button: small letters, numbers and `_`.
-- There can be up to 12 buttons. Every line except the last ends with a comma.
-
-At the top of the file, `title` is the text in the corner, `brightness` goes from 1 to 100, and `upside_down` can be
-`true` if the cable should come out of the other side.
 
 **On the panel itself** (program version 5, easier in 10): swipe up from the bottom of the screen, or hold the top bar for a second, for a menu that shows the connection and
 Wi-Fi, with **Settings**. There each panel can be set to **Landscape** (on a desk) or **Portrait** (on a wall, with the
@@ -261,63 +171,16 @@ With Wi-Fi set up from LightUsher (version 6 and later), the same settings are o
 
 ![Icons](icons.png)
 
-If you made a typing mistake, the panels keep the last good version and the helper's log says what is wrong. To check the file and see every button:
-
-```bash
-python3 "$HOME/Library/Application Support/LightkeyPanel/helper.py" --check
-```
-
-To press a button without the panel:
-
-```bash
-python3 "$HOME/Library/Application Support/LightkeyPanel/helper.py" --send worship
-```
-
-## If something is wrong
-
-| What you see | What to do |
-|---|---|
-| Screen stays dark | Use a USB-A to USB-C cable, or a different charger or port. |
-| "Not connected" or "No connection to the Mac" | Unplug and replug the cable. Try another cable: charge-only ones look the same. Run `install.sh` again. |
-| "Lightkey is not open", but it is | Lightkey > Settings > External Control > Enable OSC. The port must be 21600. |
-| "Nothing assigned yet" | That button's `send` is empty in `config.json` (Spare's is, on purpose). |
-| "Sent", but the lights do not change | Look in the External Control Log. Usually the cue's name is different, or another Live page is showing. Also check that Blackout is off. |
-| Blackout needs two taps | Someone moved the Master Dimmer in Lightkey, so the panel's idea of it was out of date. |
-| Garbled or frozen screen | Unplug it and plug it back in. If it stays, plug in only that panel and run `bash flash.sh`. |
-| Taps land in the wrong place | See HARDWARE.md, "Good to know". |
-
-The helper's log (what was pressed, and every problem):
-
-```bash
-open "$HOME/Library/Logs/LightkeyPanel/helper.log"
-```
-
-## Remove it
-
-`bash uninstall.sh` in the `helper` folder stops the helper and keeps your buttons. Add ` --all` to delete those too.
-
-## Flashing
-
-Both panels are already flashed. If one ever needs it again, plug in only that one and run `bash flash.sh` (with several plugged in, add `--port` and its port). It finds out
-which board it is. The first time on a Mac it downloads a small tool, so it needs internet.
-
-## Optional: Wi-Fi backup
-
-Off, and not in the ready-made programs. With it, a panel sends straight to Lightkey over Wi-Fi whenever the helper is
-not answering. Copy `firmware/include/wifi_secrets.example.h` to `wifi_secrets.h`, fill in the Wi-Fi and the Mac's
-address, and run `bash flash.sh --wifi`. "Sent" cannot be confirmed in this mode, and the panel then contains the Wi-Fi
-password. Not tested on real hardware.
-
 ## For developers
 
 Start with [HARDWARE.md](HARDWARE.md).
 
-- `python3 tests/test_panel.py` runs the helper against fake panels and a real OSC listener.
-- `python3 tests/test_mac.py` has a panel look for a Mac whose address changed (LightUsher panels).
-- `python3 helper/fake_lightkey.py` prints incoming OSC when Lightkey is not installed.
+- `python3 tests/test_mac.py` has a panel look for a Mac whose address changed.
+- `python3 tests/test_rooms.py` runs a room panel against the building hub's program.
+- `tools/` finds a Python, lists the USB ports and holds pyserial, for `flash.sh`.
 - `firmware/preview/render.sh` draws the real screens on the Mac.
 - `firmware/tools/make_fonts.py` makes the fonts and icons. A new icon subset comes from
   `https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@48,500,1,0&icon_names=…`
-  (names in alphabetical order, separated by commas). Add new names to `ICONS` in `helper.py` too.
-- OSC addresses are from the Lightkey User Guide (December 2026 edition), chapter External control, pages 306-319.
+  (names in alphabetical order, separated by commas).
+- The factory layout (Blackout and Panic) is `tools/factory-layout.txt`.
 - Typeface: Inter (SIL Open Font License). Icons: Material Symbols (Apache License 2.0).

@@ -4,6 +4,7 @@
   import type { Action, Effect, Macro, Preset, Scene } from "../api";
   import { locale, t, tn, pieces } from "../i18n.svelte";
   import EffectDialog from "../EffectDialog.svelte";
+  import FirstScenesDialog from "../FirstScenesDialog.svelte";
   import { PALETTE, app, faderName, inkOn, liveFaders, newId, numberOf, putFader, typing } from "../app.svelte";
   import { drag } from "../drag";
   import Modal from "../Modal.svelte";
@@ -58,6 +59,8 @@
   /** The look for when something goes wrong, its button under GO. */
   const safe = $derived(show.scenes.find((s) => s.id === show.safeLook));
   let creating = $state(false);
+  /** Making a first set of scenes. */
+  let first = $state(false);
   /** The button something is being dragged onto. */
   let dropOn = $state<string | null>(null);
   let cueList: HTMLDivElement;
@@ -394,6 +397,7 @@
         <button class="before" title={t("live.beforeHint")} disabled={!app.live?.before || app.live.panic} onclick={() => app.perform({ do: "lookBefore" })}>
           <span>↶ {t("live.before")}</span>{#if before}<small>{before}</small>{/if}</button>
       {/if}
+      {#if editing && show.fixtures.length}<button class="quiet" title={t("first.intro")} onclick={() => (first = true)}>{t("first.open")}</button>{/if}
       {#if editing}<button onclick={() => (creating = true)}>{t("live.newScene")}</button>{/if}
       {#if !app.locked}<button class={{ on: editing }} aria-pressed={editing} onclick={() => (editing = !editing)}>{editing ? t("live.doneEditing") : t("live.editButtons")}</button>{/if}
     </div>
@@ -464,7 +468,8 @@
           {/if}
         </div>
       {:else}
-        <p class="empty wide"><img class="art" src="/art/empty-scenes.png" alt="" width="180" height="120" />{#each pieces("live.noScenes") as p}{#if p.slot === "stage"}<button onclick={() => (app.tab = "Stage")}>{t("live.stage")}</button>{:else if p.slot === "record"}<b>{t("live.recordScene")}</b>{:else}{p.text}{/if}{/each}</p>
+        <p class="empty wide"><img class="art" src="/art/empty-scenes.png" alt="" width="180" height="120" />{#each pieces("live.noScenes") as p}{#if p.slot === "stage"}<button onclick={() => (app.tab = "Stage")}>{t("live.stage")}</button>{:else if p.slot === "record"}<b>{t("live.recordScene")}</b>{:else}{p.text}{/if}{/each}
+          {#if show.fixtures.length && !app.locked}<span class="first"><button class="primary" onclick={() => (first = true)}>{t("first.open")}</button><small>{t("first.offer")}</small></span>{/if}</p>
       {/each}
     </div>
 
@@ -589,6 +594,7 @@
 {/if}
 {#if scene}<SceneDialog {scene} onclose={() => (scene = undefined)} />{/if}
 {#if creating}<SceneDialog empty onclose={() => (creating = false)} />{/if}
+{#if first}<FirstScenesDialog onclose={() => (first = false)} />{/if}
 {#if macro}<MacroDialog {macro} onclose={() => (macro = undefined)} />{/if}
 {#if fromPlaylist}<PlaylistCuesDialog onclose={() => (fromPlaylist = false)} />{/if}
 {#if fromPast}<PastCuesDialog onclose={() => (fromPast = false)} />{/if}
@@ -618,6 +624,7 @@
   .wide { grid-column: 1 / -1; border: 1px dashed var(--line); border-radius: 9px; }
   /* A picture above the words when a list is empty (art by ChatGPT). */
   .empty .art { display: block; margin: 0 auto 8px; opacity: 0.95; }
+  .first { display: grid; justify-items: center; gap: 6px; margin-top: 14px; }
   .pad { position: relative; display: grid; align-content: start; }
   .fire { display: grid; align-content: center; justify-items: start; gap: 2px; min-height: 84px; padding: 10px 14px; text-align: left; border-left: 6px solid var(--color); border-radius: 9px; }
   .fire b { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }

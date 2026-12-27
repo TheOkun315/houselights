@@ -1,6 +1,6 @@
 # Finding which light is which, and fixing the lights in one place
 
-In a show that came from Lightkey, the names and places of the lights often do not match the real lights. The light
+In a show imported from another app, the names and places of the lights often do not match the real lights. The light
 finder lets one person walk the room with a phone, make each light breathe in white one at a time, and fix everything
 about the lights in one show: where they hang, their names and descriptions, the stage plan, groups, even a wrong
 address. Then one command copies those fixes into every show that has the same lights, and changes nothing else in

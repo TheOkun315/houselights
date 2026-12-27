@@ -6,7 +6,7 @@ rely on it in a service.
 
 ## Tried on real equipment
 
-- A first try on a church's lights, through a DMXking ultraDMX MAX, with a show imported from Lightkey.
+- A first try on a church's lights, through a DMXking ultraDMX MAX, with a show imported from other light control software.
 - Touch panels (4", 2.8" and 2.4") on USB and on Wi-Fi: their buttons, lock PIN, and updates from LightUsher.
 - The phone remote on phones, and updating the app from inside the app.
 
@@ -16,9 +16,9 @@ rely on it in a service.
 - DMX interfaces other than the DMXking: cheap USB cables, Art-Net and sACN have only met simulated ones.
 - Effects, **Check the lights**, **Prepare off stage**, the safe look, the house lights' fader and the faders for groups, in a room with people looking.
 - The service view, in a real service.
+- **Make first scenes…**, on real lights.
 - More than one universe.
 - The building hub for Zigbee wall switches: no board has run it yet.
-- The Touch Panel for Lightkey helper over Wi-Fi.
 
 Tried one of these? Telling us how it went, good or bad, is one of the most useful things you can do. The
 [changelog](../CHANGELOG.md) marks each new part UNTESTED until somebody has.

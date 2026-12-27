@@ -302,7 +302,7 @@ pub struct Scene {
     /// comes on, or in `fade` if the scene is just turned off.
     pub fade_out: Option<f32>,
     /// Turning it on turns off every other scene that has this set, like buttons that touch each
-    /// other in Lightkey's Live view.
+    /// other in the other app's live view.
     pub solo: bool,
     /// Preset ids. Where two set the same channel, the later one wins.
     pub presets: Vec<String>,
@@ -465,7 +465,7 @@ impl Default for WebSettings {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct PanelSettings {
-    /// Off lets the Lightkey panel helper have the panels instead.
+    /// Off lets the separate panel helper have the panels instead.
     pub enabled: bool,
     /// Scene ids and reserved action ids, at most `PANEL_BUTTONS`. Empty selects Automatic.
     pub scenes: Vec<String>,
@@ -569,7 +569,7 @@ impl Show {
     }
 }
 
-/// MIDI notes, from ProPresenter for example, as Lightkey takes them.
+/// MIDI notes, from ProPresenter for example.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct MidiSettings {
@@ -598,7 +598,7 @@ pub enum MidiKind {
 pub struct MidiMapping {
     #[serde(default)]
     pub kind: MidiKind,
-    /// 0 to 127, as ProPresenter and Lightkey number them.
+    /// 0 to 127, as ProPresenter numbers them.
     pub note: u8,
     /// 1 to 16. Any channel when missing.
     #[serde(default)]

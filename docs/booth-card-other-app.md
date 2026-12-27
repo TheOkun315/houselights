@@ -1,4 +1,4 @@
-# LightUsher: back to Lightkey
+# LightUsher: back to the other app
 
 For a service in which LightUsher cannot be trusted with the lights. The DMXking should hold the last look while you change over.
 
@@ -14,20 +14,20 @@ For a service in which LightUsher cannot be trusted with the lights. The DMXking
 
 1. Press Command-Q in LightUsher. Closing the window is not enough. If it asks, choose **Quit, Lights Stay On**.
 2. If it does not quit: press Option-Command-Escape, choose **LightUsher** and press **Force Quit**.
-3. Leave the DMXking plugged in. Open Lightkey and the church's project.
-4. Watch the stage: the look can change at once, when Lightkey takes over. Start the look you need.
-5. Lightkey does not find the DMXking? Unplug its USB cable, count to five and plug it back in.
+3. Leave the DMXking plugged in. Open the other lighting app and the church's project.
+4. Watch the stage: the look can change at once, when that app takes over. Start the look you need.
+5. That app does not find the DMXking? Unplug its USB cable, count to five and plug it back in.
 
 ## What changes
 
 - The touch panels, the phone remote and set times belong to LightUsher. They do nothing now.
 - Slides in ProPresenter may no longer start looks. Start each one by hand.
-- Do not open LightUsher again while Lightkey is running: only one app can use the DMXking.
+- Do not open LightUsher again while the other app is running: only one app can use the DMXking.
 
 ## Before the first service, with nobody in the room
 
-- Do all of this once, there and back. Lightkey's own project has to open and light the stage.
-- Going back to LightUsher: quit Lightkey, open **LightUsher**, and press the scene you need.
+- Do all of this once, there and back. The other app's own project has to open and light the stage.
+- Going back to LightUsher: quit the other app, open **LightUsher**, and press the scene you need.
 
 Practised on: ________
 

@@ -18,7 +18,7 @@ type Guide = [(&'static str, &'static [u8]); 2];
 pub const GUIDES: [(&str, &str, Guide); 3] = [
     ("guide:card", "menu.boothCard", guide!("booth-card")),
     ("guide:volunteer", "menu.volunteerGuide", guide!("volunteer-guide")),
-    ("guide:lightkey", "menu.backToLightkey", guide!("booth-card-lightkey")),
+    ("guide:other-app", "menu.backToOther", guide!("booth-card-other-app")),
 ];
 
 /// Opens it in the Mac's own PDF reader.

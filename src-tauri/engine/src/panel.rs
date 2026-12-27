@@ -1209,7 +1209,7 @@ struct Button {
     /// RRGGBB.
     color: String,
     group: String,
-    /// What the panel itself would send over Wi-Fi: Lightkey's address for the same cue.
+    /// What the panel itself would send over Wi-Fi: the other app's form of address for the same cue.
     send: String,
 }
 
@@ -1349,7 +1349,7 @@ fn color(scene: &Scene) -> String {
     if hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit()) { hex } else { "8A93A0".into() }
 }
 
-/// Lightkey's name for a cue in an address: spaces become `_`, and characters OSC reserves `?`.
+/// A cue's name as written in an address: spaces become `_`, and characters OSC reserves `?`.
 fn osc_name(name: &str) -> String {
     name.trim()
         .chars()

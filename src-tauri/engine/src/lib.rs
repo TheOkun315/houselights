@@ -13,6 +13,7 @@ pub mod color;
 pub mod ear;
 mod effects;
 mod engine;
+pub mod first;
 pub mod follow;
 pub mod hubs;
 pub mod input;

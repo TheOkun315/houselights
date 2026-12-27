@@ -3,7 +3,7 @@
 //! Three kinds of address work:
 //! * the user's own mappings;
 //! * `/lightusher/...` commands (`/houselights/...`, from before the app was renamed, too);
-//! * Lightkey's addresses, so a panel made for Lightkey only needs the new port number.
+//! * the other lighting app's addresses, so a panel made for it only needs the new port number.
 
 use std::collections::VecDeque;
 use std::net::{Ipv4Addr, UdpSocket};
@@ -271,10 +271,10 @@ fn interpret(message: &OscMessage, show: &Show) -> Meaning {
     let parts: Vec<&str> = message.addr.split('/').skip(1).collect();
     match parts.as_slice() {
         ["lightusher" | "houselights", rest @ ..] => own_address(rest, value, show),
-        ["live", .., "cue", name, verb] => lightkey_cue(name, verb, value, show),
-        ["live", rest @ ..] if !rest.contains(&"frame") => lightkey_cue_list(rest, show),
+        ["live", .., "cue", name, verb] => named_cue(name, verb, value, show),
+        ["live", rest @ ..] if !rest.contains(&"frame") => cue_list_address(rest, show),
         ["output", "master"] => master(value),
-        ["output" | "palette" | "live", ..] => Err("LightUsher does not support this Lightkey message".into()),
+        ["output" | "palette" | "live", ..] => Err("LightUsher does not support this OSC message".into()),
         _ => Err("Nothing is mapped to this address".into()),
     }
 }
@@ -324,8 +324,8 @@ fn own_address(parts: &[&str], value: Option<f32>, show: &Show) -> Meaning {
             let text = on.map_or("Blackout switched", |on| if on { "Blackout on" } else { "Blackout off" });
             (Action::Blackout { on }, text)
         }
-        ["scene", name] => return lightkey_cue(name, "activate", value, show),
-        ["scene", name, verb] => return lightkey_cue(name, verb, value, show),
+        ["scene", name] => return named_cue(name, "activate", value, show),
+        ["scene", name, verb] => return named_cue(name, verb, value, show),
         ["go" | "back" | "panic" | "safe"] | ["macro", _] if released => return Ok((vec![], "Button released".into())),
         ["go"] => (Action::Go, "Go"),
         ["back"] => (Action::Back, "Back"),
@@ -343,8 +343,8 @@ fn own_address(parts: &[&str], value: Option<f32>, show: &Show) -> Meaning {
     Ok((vec![action], summary.into()))
 }
 
-/// A Lightkey cue is our scene. The page and frame do not matter, since we have neither.
-fn lightkey_cue(name: &str, verb: &str, value: Option<f32>, show: &Show) -> Meaning {
+/// A cue in such an address is our scene. The page and frame do not matter, since we have neither.
+fn named_cue(name: &str, verb: &str, value: Option<f32>, show: &Show) -> Meaning {
     let fade = value;
     let action = |scene: String| match verb {
         "activate" => Some(Action::FireScene { scene, fade }),
@@ -374,7 +374,7 @@ fn lightkey_cue(name: &str, verb: &str, value: Option<f32>, show: &Show) -> Mean
     Err(format!("No scene is called {name}"))
 }
 
-fn lightkey_cue_list(parts: &[&str], show: &Show) -> Meaning {
+fn cue_list_address(parts: &[&str], show: &Show) -> Meaning {
     let action = match parts.last() {
         Some(&"nextCue") => Action::Go,
         Some(&"previousCue") => Action::Back,
@@ -383,7 +383,7 @@ fn lightkey_cue_list(parts: &[&str], show: &Show) -> Meaning {
             Some(cue) => Action::GoToCue { cue: cue.id.clone() },
             None => return Err("The cue list is empty".into()),
         },
-        _ => return Err("LightUsher does not support this Lightkey message".into()),
+        _ => return Err("LightUsher does not support this OSC message".into()),
     };
     Ok((vec![action], "Cue list".into()))
 }
@@ -445,7 +445,7 @@ mod tests {
     }
 
     #[test]
-    fn understands_every_message_the_lightkey_panel_sends() {
+    fn understands_every_message_the_separate_panel_sends() {
         assert_eq!(actions("/live/selected/cue/House_Full/activate", &[]), Ok(vec![fire("full", None)]));
         assert_eq!(actions("/live/selected/cue/Walk-in/activate", &[2.5]), Ok(vec![fire("w", Some(2.5))]));
         assert_eq!(
@@ -459,9 +459,9 @@ mod tests {
         assert!(actions("/live/selected/cue/Sermon/activate", &[]).unwrap_err().contains("Sermon"));
     }
 
-    /// Lightkey-style panel addresses (a space written as `_`) find the starter show's scenes by name.
+    /// The other app's style of panel addresses (a space written as `_`) find the starter show's scenes by name.
     #[test]
-    fn the_starter_show_answers_lightkey_style_names() {
+    fn the_starter_show_answers_cue_style_names() {
         let show = Show::parse(include_str!("../../../examples/church-start.json")).unwrap();
         for cue in [
             "BLACK_OUT", "Walk_in", "Worship", "Worship_soft", "Prayer", "HOUSE_ON", "All_lights_slow", "Sermon", "Video",

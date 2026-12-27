@@ -1,6 +1,6 @@
 #!/bin/bash
 # Prints the volunteer documents to PDF, copied to site/img/ for the download pages:
-#   the one-page booth cards (docs/booth-card.md and docs/booth-card-lightkey.md, and both in Spanish), each kept to a single page, and
+#   the one-page booth cards (docs/booth-card.md and docs/booth-card-other-app.md, and both in Spanish), each kept to a single page, and
 #   the volunteer guides (docs/volunteer-guide.md, docs/volunteer-guide-es.md), as many pages as they need.
 # Needs Google Chrome (it prints the page to PDF). Run after changing one, or with each release (the version is in the
 # footer).
@@ -11,7 +11,7 @@ CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-for card in booth-card booth-card-es booth-card-lightkey booth-card-lightkey-es volunteer-guide volunteer-guide-es; do
+for card in booth-card booth-card-es booth-card-other-app booth-card-other-app-es volunteer-guide volunteer-guide-es; do
   case "$card" in booth-card*) sizes="12.5 12 11.5 11" ;; *) sizes="11.5" ;; esac
   # A card gets the largest type that fits on one page (Spanish runs longer); a guide takes the pages it needs.
   for size in $sizes; do

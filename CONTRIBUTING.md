@@ -21,7 +21,7 @@ See **For developers** in the [README](README.md) for building the app and the t
 
 - `cd src-tauri/engine && cargo test` passes, and `cargo clippy --all-targets` is clean.
 - `npm run check` reports 0 errors and 0 warnings, and its language pack check passes.
-- For touch panel changes, `python3 panel/tests/test_panel.py` passes and every board still builds with PlatformIO.
+- For touch panel changes, `python3 panel/tests/test_rooms.py` and `test_mac.py` pass and every board still builds with PlatformIO.
 - New behaviour comes with a test where one can be written, and with a line in [CHANGELOG.md](CHANGELOG.md).
 - Real shows never go into the repository: they can hold a phone remote PIN. Use made-up shows like those in
   `examples/`.

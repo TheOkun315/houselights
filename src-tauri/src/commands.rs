@@ -78,6 +78,7 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         off_stage,
         preview,
         walk_cues,
+        first_scenes,
         show_channels,
         list_ports,
         select_output,
@@ -816,11 +817,11 @@ async fn meter_start(meter: State<'_, InputMeter>, input: Option<String>) -> Res
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ServiceCheck {
-    /// Lightkey is open (only one app can use the DMXking).
-    lightkey: Option<bool>,
-    /// Lightkey's helper olad is still running after Lightkey quit.
+    /// The other lighting app is open (only one app can use the DMXking).
+    other_app: Option<bool>,
+    /// Its helper olad is still running after it quit.
     olad: Option<bool>,
-    /// The Lightkey panel helper is installed and may take the USB panels.
+    /// The separate panel helper is installed and may take the USB panels.
     panel_helper: Option<bool>,
     /// On the charger; None on a Mac without a battery or when macOS did not say.
     on_power: Option<bool>,
@@ -863,7 +864,7 @@ async fn service_check(app: AppHandle) -> ServiceCheck {
         let helper = output("/bin/launchctl", &["list"]).filter(|(code, _)| *code == Some(0)).map(|(_, text)| text.contains("lightkeypanel"));
         let power = output("/usr/bin/pmset", &["-g", "batt"]).map(|(_, text)| text);
         ServiceCheck {
-            lightkey: running("Lightkey"),
+            other_app: running("Lightkey"),
             olad: running("olad"),
             panel_helper: helper,
             on_power: power.filter(|text| text.contains("InternalBattery") || text.contains("AC Power") || text.contains("Battery Power"))
@@ -874,7 +875,7 @@ async fn service_check(app: AppHandle) -> ServiceCheck {
         }
     })
     .await
-    .unwrap_or(ServiceCheck { lightkey: None, olad: None, panel_helper: None, on_power: None, free_gb: None, at_login: None, auto_restart: None })
+    .unwrap_or(ServiceCheck { other_app: None, olad: None, panel_helper: None, on_power: None, free_gb: None, at_login: None, auto_restart: None })
 }
 
 /// Loudness now (0 to 1), channels carrying sound, and all the input's channels; None when the meter is off.
@@ -1122,6 +1123,12 @@ async fn preview(engine: State<'_, Arc<Engine>>, action: Action) -> Result<std::
 #[tauri::command]
 async fn walk_cues(app: AppHandle, still: bool) -> Vec<std::collections::BTreeMap<String, houselights_engine::rig::FixtureView>> {
     houselights_engine::rig::Rig::walk(app.state::<Document>().show(), still)
+}
+
+/// Live > Make first scenes…: a set of scenes made from the lights in Patch, to look at. The window puts them in the show.
+#[tauri::command]
+async fn first_scenes(app: AppHandle, wanted: Vec<houselights_engine::first::Wanted>, speaker: Option<Vec<String>>) -> houselights_engine::first::Made {
+    houselights_engine::first::make(&app.state::<Document>().show(), &wanted, speaker)
 }
 
 /// Prepare off stage: Stage's controls change a copy of the look until it is put on stage or closed.
