@@ -33,7 +33,8 @@ use serde::Serialize;
 use serialport::SerialPortType;
 
 use crate::osc::Recorder;
-use crate::show::{Action, PanelRole, Scene, Show, Target};
+use crate::rig::Live;
+use crate::show::{Action, PANEL_FADER, PanelRole, STAGE, Scene, Show, Target};
 use crate::{Engine, OutputSelection};
 
 /// USB ids of the panels' serial chips.
@@ -643,7 +644,7 @@ fn talk<P: Read + Write>(
                 for button in &shown {
                     out += &format!("STATE:{}:{}\n", button.id, u8::from(button_lit(button, live.blackout, live.panic, &live.scenes)));
                 }
-                out += &level_line(live.house, &shown);
+                out += &level_lines(&live, &shown);
                 out += &next_line(&show, &engine, role, heard_version);
             }
             out += &dim_line(&show, heard_version);
@@ -679,7 +680,7 @@ pub(crate) fn wifi_lines(show: &Show, engine: &Engine, hash: &str, strips: bool,
     for button in &shown {
         out += &format!("STATE:{}:{}\n", button.id, u8::from(button_lit(button, live.blackout, live.panic, &live.scenes)));
     }
-    out + &level_line(live.house, &shown) + &next_line(show, engine, role, program) + &dim_line(show, program) + &time_line()
+    out + &level_lines(&live, &shown) + &next_line(show, engine, role, program) + &dim_line(show, program) + &time_line()
 }
 
 /// Whether a panel with a light sensor dims in a dark room (program 42; the panel's own default is on).
@@ -707,7 +708,7 @@ fn next_line(show: &Show, engine: &Engine, role: PanelRole, program: u32) -> Str
 
 /// The panel program LightUsher carries, for updating 4" panels over Wi-Fi. Must match VERSION in the panel's
 /// main.cpp (a test checks), and panel/prebuilt/es3c40p-update.bin must be that build.
-pub const PANEL_PROGRAM: u32 = 51;
+pub const PANEL_PROGRAM: u32 = 52;
 /// Whether a panel can be updated over Wi-Fi to the program LightUsher carries. The 4" board can from version 9;
 /// the 2.8" once an update over USB gave it two program slots, which it then says (`ota`, version 18).
 pub fn can_update(board: &str, version: &str, ota: bool) -> bool {
@@ -945,20 +946,26 @@ const HOUSE: &str = "@house";
 /// What a panel sends when its message is tapped: `@seen=<number>` (program 47).
 const SEEN: &str = "@seen=";
 
+/// The tile of a fader on Live, as the panel knows it: a group's id may be long or hold what the protocol uses.
+fn fader_tile(fader: &str) -> String {
+    if fader == STAGE { STAGE.into() } else { format!("{PANEL_FADER}{:08x}", fnv1a(fader)) }
+}
+
 /// The button a tap is for, and the level asked for with it.
-fn house_level(id: &str) -> (&str, Option<f32>) {
+fn tile_level(id: &str) -> (&str, Option<f32>) {
     match id.split_once('=') {
-        Some((HOUSE, level)) => (HOUSE, level.parse::<u8>().ok().filter(|l| *l <= 100).map(|l| f32::from(l) / 100.0)),
+        Some((tile, level)) if tile == HOUSE || tile == STAGE || tile.starts_with(PANEL_FADER) =>
+            (tile, level.parse::<u8>().ok().filter(|l| *l <= 100).map(|l| f32::from(l) / 100.0)),
         _ => (id, None),
     }
 }
 
-/// Where the house lights are set (where a fade is going), for a panel that shows their tile.
-fn level_line(house: Option<f32>, shown: &[Button]) -> String {
-    match house {
-        Some(level) if shown.iter().any(|b| b.id == HOUSE) => format!("LEVEL:{HOUSE}:{}\n", (level * 100.0).round() as u8),
-        _ => String::new(),
-    }
+/// Where the house lights and the faders of Live are set (where a fade is going), for a panel that shows their tiles.
+fn level_lines(live: &Live, shown: &[Button]) -> String {
+    let house = live.house.map(|level| (HOUSE.to_owned(), level));
+    let faders = live.faders.iter().map(|(fader, level)| (fader_tile(fader), *level));
+    house.into_iter().chain(faders).filter(|(tile, _)| shown.iter().any(|b| b.id == *tile))
+        .map(|(tile, level)| format!("LEVEL:{tile}:{}\n", (level * 100.0).round() as u8)).collect()
 }
 
 /// Both transports share the same deadline and confirmation table.
@@ -999,7 +1006,7 @@ pub(crate) fn press(show: &Show, engine: &Engine, id: &str, identity: &str, role
     if let Some(room) = crate::hubs::room_of(identity.strip_prefix("chip:").unwrap_or("")) {
         return room_press(show, &room, id, deadline);
     }
-    let (id, level) = house_level(id);
+    let (id, level) = tile_level(id);
     let error = |reason: &str| (format!("ERR:{id}:{reason}\n"), Err(reason.to_owned()));
     if Instant::now() >= deadline || !show.panel.enabled {
         lock(ARMED.get_or_init(Mutex::default)).0.remove(identity);
@@ -1018,11 +1025,16 @@ pub(crate) fn press(show: &Show, engine: &Engine, id: &str, identity: &str, role
     if id == "@go" && gone().is_some_and(|at| at.elapsed() < GO_TWICE_WITHIN) {
         return (format!("ACK:{id}\n"), Ok(GO_TWICE.into()));
     }
+    let fader = show.live_faders().into_iter().find(|f| fader_tile(f) == id);
     let (action, message) = match id {
         "@blackout" => (Action::Blackout { on: Some(!blackout) }, if blackout { "Blackout off".into() } else { "Blackout on".into() }),
         "@panic" => (Action::Panic, if engine.live().panic { "Undo Panic".into() } else { "Panic".into() }),
         HOUSE => match level {
             Some(level) => (Action::SetIntensity { target: Target::House, level: Some(level), fade: 0.0 }, format!("{} {}%", button.label, (level * 100.0).round())),
+            None => return error("No level"),
+        },
+        _ if fader.is_some() => match level {
+            Some(level) => (Action::MoveFader { fader: fader.unwrap_or_default().into(), level: Some(level) }, format!("{} {}%", button.label, (level * 100.0).round())),
             None => return error("No level"),
         },
         // GO from the booth: the next cue, as GO on the Mac (one tap; only on panels where it was ticked).
@@ -1073,7 +1085,7 @@ pub(crate) fn button_label(show: &Show, role: PanelRole, program: u32, id: &str)
     if id.starts_with(SEEN) {
         return "message".into();
     }
-    let (id, _) = house_level(id);
+    let (id, _) = tile_level(id);
     panel_buttons(show, role, program).into_iter().find(|b| b.id == id).map(|b| b.label).unwrap_or_else(|| id.into())
 }
 
@@ -1138,7 +1150,7 @@ fn room_press(show: &Show, room: &str, id: &str, deadline: Instant) -> (String, 
 }
 
 fn button_lit(button: &Button, blackout: bool, panic: bool, scenes: &[String]) -> bool {
-    match button.id.as_str() { "@blackout" => blackout, "@panic" => panic, "@go" | "@before" | HOUSE => false, _ => scenes.contains(&button.scene) }
+    match button.id.as_str() { "@blackout" => blackout, "@panic" => panic, id if id.starts_with('@') => false, _ => scenes.contains(&button.scene) }
 }
 
 fn panel_buttons(show: &Show, role: PanelRole, program: u32) -> Vec<Button> {
@@ -1155,6 +1167,16 @@ fn panel_buttons(show: &Show, role: PanelRole, program: u32) -> Vec<Button> {
         if selected.contains(&id) && there {
             result.push(Button { id: id.into(), scene: String::new(), label: label.into(), icon, color: color.into(), group: String::new(), send: String::new() });
         }
+    }
+    // The faders of Live have the same sheet, on a panel that can have more than one (program 52).
+    for fader in show.live_faders().into_iter().filter(|f| program >= 52 && selected.contains(&crate::show::panel_fader(f).as_str())) {
+        let group = show.groups.iter().find(|g| g.id == fader).map(|g| clean(&g.name, LABEL_LENGTH));
+        let stage = if language() == "es" { "Luces del escenario" } else { "Stage lights" };
+        let (label, icon, color) = match group {
+            Some(name) => { let icon = icon_for(&name); (name, if icon.is_empty() { "flare" } else { icon }, "C8B6FF") }
+            None => (stage.into(), "spotlight", "8FE0C8"),
+        };
+        result.push(Button { id: fader_tile(fader), scene: String::new(), label, icon, color: color.into(), group: String::new(), send: String::new() });
     }
     result.extend(buttons(show, role).into_iter().filter(|b| selected.contains(&b.scene.as_str())));
     result.truncate(panel_capacity(program));
@@ -1424,9 +1446,9 @@ mod tests {
         assert!(!ids(&show, 46).contains(&HOUSE.into()), "never in Automatic");
 
         for (id, level) in [("@house=0", Some(0.0)), ("@house=75", Some(0.75)), ("@house=100", Some(1.0)), ("@house=101", None), ("@house=x", None), ("@house=", None), (HOUSE, None)] {
-            assert_eq!(house_level(id), (HOUSE, level), "{id}");
+            assert_eq!(tile_level(id), (HOUSE, level), "{id}");
         }
-        assert_eq!(house_level("s0=1"), ("s0=1", None), "only the house lights take a level");
+        assert_eq!(tile_level("s0=1"), ("s0=1", None), "only the house lights take a level");
 
         show.panel.scenes = vec!["s0".into(), HOUSE.into()];
         let engine = Engine::start(OutputSelection::ArtNet { address: std::net::Ipv4Addr::LOCALHOST, universe: 0 }, Arc::new(show.clone()), None).unwrap();
@@ -1445,6 +1467,44 @@ mod tests {
             assert_eq!(tap(wrong).0, "ERR:@house:No level\n", "{wrong}");
         }
         assert_eq!(engine.live().house, Some(0.5), "a tap that makes no sense changes nothing");
+    }
+
+    #[test]
+    fn the_faders_of_live_are_tiles_from_program_52() {
+        let light = |id: &str, address, house| crate::show::Fixture { id: id.into(), profile: "generic-dimmer".into(), address, house, ..Default::default() };
+        let group = |id: &str, name: &str, lights: &[&str]| crate::show::Group { id: id.into(), name: name.into(), fixtures: lights.iter().map(|l| (*l).into()).collect(), ..Default::default() };
+        let mut show = Show {
+            fixtures: vec![light("h", 1, true), light("a", 2, false), light("b", 3, false)],
+            groups: vec![group("sp:eak=er", "Speaker", &["a"]), group("pars", "PARs", &["a", "b"])],
+            faders: Some(vec!["sp:eak=er".into(), STAGE.into()]),
+            ..Default::default()
+        };
+        show.panel.scenes = vec![HOUSE.into(), STAGE.into(), "@f.sp:eak=er".into(), "@f.pars".into(), "@f.gone".into()];
+        show.tidy().unwrap();
+        assert_eq!(show.panel.scenes.len(), 4, "a button for a group that is gone goes too");
+        let ids = |show: &Show, program| panel_buttons(show, PanelRole::House, program).into_iter().map(|b| b.id).collect::<Vec<_>>();
+        let speaker = fader_tile("sp:eak=er");
+        assert!(!speaker.contains([':', '=']), "{speaker}");
+        assert_eq!(ids(&show, 51), [HOUSE]);
+        assert_eq!(ids(&show, 52), [HOUSE.into(), speaker.clone(), STAGE.to_owned()], "PARs has no fader on Live");
+        show.panel.scenes.clear();
+        assert!(ids(&show, 52).iter().all(|id| crate::show::PANEL_ACTIONS.contains(&id.as_str())), "never in Automatic");
+
+        show.panel.scenes = vec![HOUSE.into(), STAGE.into(), "@f.sp:eak=er".into(), "@f.pars".into()];
+        let engine = Engine::start(OutputSelection::ArtNet { address: std::net::Ipv4Addr::LOCALHOST, universe: 0 }, Arc::new(show.clone()), None).unwrap();
+        let tap = |id: &str| press(&show, &engine, id, "chip:f", PanelRole::House, 52, Instant::now() + Duration::from_secs(2));
+        assert_eq!(tap("@stage=100"), ("ACK:@stage\n".into(), Ok("Stage lights 100%".into())));
+        assert_eq!(tap(&format!("{speaker}=50")), (format!("ACK:{speaker}\n"), Ok("Speaker 50%".into())));
+        let said = || wifi_lines(&show, &engine, "", true, PanelRole::House, 52);
+        let until = Instant::now() + Duration::from_secs(2);
+        while !said().contains(&format!("LEVEL:{speaker}:50\n")) && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let lines = said();
+        assert!(lines.contains(&format!("LEVEL:{speaker}:50\n")) && lines.contains("LEVEL:@stage:100\n") && lines.contains("LEVEL:@house:0\n"), "{lines}");
+        assert_eq!(tap("@stage").0, "ERR:@stage:No level\n");
+        assert_eq!(tap(&format!("{}=50", fader_tile("pars"))).1, Err("Not in this show".into()), "not on Live");
+        assert_eq!(button_label(&show, PanelRole::House, 52, &format!("{speaker}=50")), "Speaker", "for the service log");
     }
 
     #[test]

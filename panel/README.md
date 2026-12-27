@@ -30,6 +30,15 @@ every 1.5 seconds. A tap in the first 0.7 seconds is ignored (that finger was on
 after closing no button is pressed. A locked panel goes back to its lock. Numbers grow with the time of day, so a panel never
 takes a new message for one it closed. Preview: `k-message-*`.
 
+## LightUsher program 52: the faders of Live (26 Dec)
+
+`@stage` and `@f.<8 hex digits>` (a group; the number comes from its id) are tiles like `@house` below: same sheet, same
+`BTN:<tile>=<level>` and `LEVEL:<tile>:<0-100>`, each with its own level (`Button::level`). One sheet is open at a time (`levelTile`).
+LightUsher offers them when ticked, while the fader is on Live, to program 52 and later. Preview: `h-faders`, `i-fader-sheet`.
+Also: the 4" screen loads its smallest lettering now. Without it, a word too wide for its button crashed the panel (Spanish menu, sideways).
+Tried on 27 Dec over USB on a 2.4", a 2.8" and a 4" panel: every tile, its sheet, the levels it sends and a refused press, with test presses
+sent over USB (not a finger), Stage lights also in the layout LightUsher sent; and the Spanish menu on the 4" lying sideways.
+
 ## LightUsher program 46: the house lights (24 Dec)
 
 A tile with the id `@house` opens a sheet over the buttons (`Mode::House`, `ui::houseSheet`) with 0, 25, 50, 75 and 100.
@@ -287,7 +296,7 @@ open "$HOME/Library/Logs/LightkeyPanel/helper.log"
 
 ## Flashing
 
-Both panels are already flashed. If one ever needs it again, plug in only that one and run `bash flash.sh`. It finds out
+Both panels are already flashed. If one ever needs it again, plug in only that one and run `bash flash.sh` (with several plugged in, add `--port` and its port). It finds out
 which board it is. The first time on a Mac it downloads a small tool, so it needs internet.
 
 ## Optional: Wi-Fi backup

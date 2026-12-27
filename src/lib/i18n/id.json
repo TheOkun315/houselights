@@ -1794,6 +1794,7 @@
     "remote.goButton": "GO (cue berikutnya)",
     "remote.beforeButton": "Tampilan sebelumnya (membatalkan perubahan terakhir)",
     "remote.houseButton": "Lampu ruangan (lima tingkat)",
+    "remote.levelButton": "{name} (lima tingkat)",
     "remote.signal.strong": "sinyal kuat",
     "remote.signal.fair": "sinyal cukup",
     "remote.signal.weak": "sinyal lemah",

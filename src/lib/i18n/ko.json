@@ -1794,6 +1794,7 @@
     "remote.goButton": "GO (다음 큐)",
     "remote.beforeButton": "이전 상태 (마지막 변경 되돌리기)",
     "remote.houseButton": "객석 조명 (다섯 단계)",
+    "remote.levelButton": "{name} (다섯 단계)",
     "remote.signal.strong": "신호 강함",
     "remote.signal.fair": "신호 보통",
     "remote.signal.weak": "신호 약함",

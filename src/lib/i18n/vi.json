@@ -1794,6 +1794,7 @@
     "remote.goButton": "GO (cue tiếp theo)",
     "remote.beforeButton": "Ánh sáng trước đó (hoàn tác thay đổi vừa rồi)",
     "remote.houseButton": "Đèn khán phòng (năm mức)",
+    "remote.levelButton": "{name} (năm mức)",
     "remote.signal.strong": "sóng mạnh",
     "remote.signal.fair": "sóng trung bình",
     "remote.signal.weak": "sóng yếu",

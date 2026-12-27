@@ -2,9 +2,9 @@
   import { onMount, tick as flush, untrack } from "svelte";
   import ActionEditor from "../ActionEditor.svelte";
   import * as api from "../api";
-  import { HOUSE_BUTTONS, PANEL_BUTTONS } from "../api";
+  import { HOUSE_BUTTONS, PANEL_BUTTONS, STAGE } from "../api";
   import type { Action, Argument, LogEntry, Mapping, MidiMapping, PanelRole } from "../api";
-  import { app, numberOf } from "../app.svelte";
+  import { app, faderName, liveFaders, numberOf } from "../app.svelte";
   import { knownPanels } from "../knownPanels.svelte";
   import { kindOf, panelUpdates } from "../panelUpdates.svelte";
   import DraftInput from "../DraftInput.svelte";
@@ -347,14 +347,16 @@
     { id: "@go", name: t("remote.goButton"), color: "#ffb84d" },
     { id: "@before", name: t("remote.beforeButton"), color: "#8fb7ff" },
     ...(app.show.fixtures.some((f) => f.house) ? [{ id: "@house", name: t("remote.houseButton"), color: "#ffd28a" }] : []),
+    // The faders of Live (program 52); `panel_fader` in show.rs.
+    ...liveFaders(app.show).map((id) => ({ id: id === STAGE ? STAGE : `@f.${id}`, name: t("remote.levelButton", { name: faderName(id) }), color: id === STAGE ? "#8fe0c8" : "#c8b6ff" })),
   ]);
-  const optionalActions = ["@go", "@before", "@house"];
+  const optional = (id: string) => id.startsWith("@") && id !== "@blackout" && id !== "@panic";
   const availableButtons = $derived([...panelActions, ...app.show.scenes]);
   /** Actions first, then scenes, within the total for this panel kind. */
   const shownOn = (role: PanelRole) => {
     const ticked = (role === "booth" ? panelSettings.booth : panelSettings.scenes) ?? [];
     const most = ticked.length ? PANEL_BUTTONS : role === "house" ? HOUSE_BUTTONS : 12;
-    return availableButtons.filter((s) => (ticked.length ? ticked.includes(s.id) : !optionalActions.includes(s.id))).slice(0, most).map((s) => s.id);
+    return availableButtons.filter((s) => (ticked.length ? ticked.includes(s.id) : !optional(s.id))).slice(0, most).map((s) => s.id);
   };
   const onPanel = $derived({ house: shownOn("house"), booth: shownOn("booth") });
   const panelKey = (role: PanelRole) => role === "booth" ? "booth" : "scenes";

@@ -6,6 +6,16 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.80.0 Beta (27 December 2026)
+
+Panel program 52, tried on a 2.4", a 2.8" and a 4" panel.
+
+- **The faders of Live on touch panels:** under **Remote › Touch panels › Choose buttons**, tick **Stage lights** or a group with a fader on
+  **Live**, such as Speaker. Its button shows how far up it is; a tap opens 0, 25, 50, 75 and 100, as **House lights** does, and the lights keep
+  their balance. **Automatic** never adds them.
+- **Fixed:** a 4" panel lying on its side with its words in Spanish restarted when its menu was opened (since panel program 49).
+- `panel/flash.sh --port` loads one named panel when several are plugged in.
+
 ## 0.79.1 Beta (26 December 2026)
 
 Found by a review of the new faders:

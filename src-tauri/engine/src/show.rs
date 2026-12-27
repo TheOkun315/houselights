@@ -468,6 +468,13 @@ pub const PANEL_ACTIONS: [&str; 2] = ["@blackout", "@panic"];
 /// levels (program 46). Until 0.22.0 also "@tap", the tempo: nobody taps along at a light switch during a service. Shows that
 /// have it lose it when they are opened ([`Show::tidy`]); tapping stays in the window and on phones.
 pub const OPTIONAL_PANEL_ACTIONS: [&str; 3] = ["@go", "@before", "@house"];
+/// The faders of Live as panel buttons (program 52), also only when ticked: `STAGE`, and a group's id after this.
+pub const PANEL_FADER: &str = "@f.";
+
+/// How a fader of Live is ticked in Choose buttons.
+pub fn panel_fader(fader: &str) -> String {
+    if fader == STAGE { STAGE.into() } else { format!("{PANEL_FADER}{fader}") }
+}
 
 /// Where a panel is, which chooses its buttons. Each panel keeps its own (panel program version 13); older ones are
 /// house panels.
@@ -522,6 +529,7 @@ impl Show {
         let most = if ticked.is_empty() { if role == PanelRole::House { HOUSE_BUTTONS } else { 12 } } else { PANEL_BUTTONS };
         PANEL_ACTIONS.into_iter().filter(|id| ticked.is_empty() || ticked.iter().any(|s| s == id))
             .chain(OPTIONAL_PANEL_ACTIONS.into_iter().filter(|id| ticked.iter().any(|s| s == id)))
+            .chain(self.live_faders().into_iter().filter_map(|f| ticked.iter().find(|s| **s == panel_fader(f)).map(String::as_str)))
             .chain(self.scenes.iter().filter(|s| ticked.is_empty() || ticked.contains(&s.id)).map(|s| s.id.as_str()))
             .take(most).collect()
     }
@@ -866,7 +874,9 @@ impl Show {
             cue.note = line.trim().chars().take(CUE_NOTE_LENGTH).collect();
         }
         let mut seen = HashSet::new();
-        let action = |id: &str| PANEL_ACTIONS.contains(&id) || OPTIONAL_PANEL_ACTIONS.contains(&id);
+        // A fader's button stays ticked while its group exists, also when the fader is taken off Live for a while.
+        let action = |id: &str| PANEL_ACTIONS.contains(&id) || OPTIONAL_PANEL_ACTIONS.contains(&id) || id == STAGE
+            || id.strip_prefix(PANEL_FADER).is_some_and(|group| self.groups.iter().any(|g| g.id == group));
         self.panel.scenes.retain(|id| (action(id) || scenes.contains(id)) && seen.insert(id.clone()));
         let mut seen = HashSet::new();
         self.panel.booth.retain(|id| (action(id) || scenes.contains(id)) && seen.insert(id.clone()));

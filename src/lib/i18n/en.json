@@ -1855,6 +1855,7 @@
     "remote.goButton": "GO (the next cue)",
     "remote.beforeButton": "Look before (takes back the last change)",
     "remote.houseButton": "House lights (five levels)",
+    "remote.levelButton": "{name} (five levels)",
     "remote.signal.strong": "strong signal",
     "remote.signal.fair": "fair signal",
     "remote.signal.weak": "weak signal",

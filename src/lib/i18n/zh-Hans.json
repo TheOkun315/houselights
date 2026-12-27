@@ -1794,6 +1794,7 @@
     "remote.goButton": "GO（下一个提示）",
     "remote.beforeButton": "上一个灯光效果（撤回上次更改）",
     "remote.houseButton": "场灯（五档）",
+    "remote.levelButton": "{name}（五档）",
     "remote.signal.strong": "信号强",
     "remote.signal.fair": "信号一般",
     "remote.signal.weak": "信号弱",

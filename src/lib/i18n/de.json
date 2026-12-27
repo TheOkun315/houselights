@@ -1855,6 +1855,7 @@
     "remote.goButton": "GO (der nächste Cue)",
     "remote.beforeButton": "Stimmung davor (nimmt die letzte Änderung zurück)",
     "remote.houseButton": "Saallicht (fünf Stufen)",
+    "remote.levelButton": "{name} (fünf Stufen)",
     "remote.signal.strong": "starkes Signal",
     "remote.signal.fair": "mittleres Signal",
     "remote.signal.weak": "schwaches Signal",

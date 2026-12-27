@@ -1855,6 +1855,7 @@
     "remote.goButton": "GO (ang susunod na cue)",
     "remote.beforeButton": "Nakaraang itsura (binabawi ang huling pagbabago)",
     "remote.houseButton": "House lights (limang antas)",
+    "remote.levelButton": "{name} (limang antas)",
     "remote.signal.strong": "malakas na signal",
     "remote.signal.fair": "katamtamang signal",
     "remote.signal.weak": "mahinang signal",
