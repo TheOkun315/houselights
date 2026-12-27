@@ -14,6 +14,7 @@
   import Modal from "./Modal.svelte";
   import { t, tn, message } from "./i18n.svelte";
   import { beside, moved, MOST_PLACES } from "./again";
+  import { looksOf, spaceOf } from "./LightsPicture.svelte";
 
   /** `under`: the controls for the selected lights, in the space under the plan where presets are edited too. Else the
    *  column beside it: the presets and the scene buttons, and the lights' controls only while arranging. */
@@ -169,9 +170,11 @@
     app.edit((s) => s.fixtures.filter((f) => targets.has(f.id)).forEach((f) => {
       const copies = f.copies ?? [];
       if (copies.length + 1 >= MOST_PLACES) return;
-      // Beside the last one drawn, staying on the plan.
+      // Beside the last one drawn, staying on the plan, which is about 900 by 600.
+      const space = spaceOf(looksOf(f));
+      const room = { x: space.w / 900 + 0.01, y: space.h / 600 + 0.05 };
       const from = copies.at(-1) ?? { x: f.x, y: f.y };
-      f.copies = [...copies, moved(from, beside([from], s.fixtures.flatMap((f) => [f, ...(f.copies ?? [])])))];
+      f.copies = [...copies, moved(from, beside([from], s.fixtures.flatMap((f) => [f, ...(f.copies ?? [])]), room))];
     }));
   }
   function removeCopy() {

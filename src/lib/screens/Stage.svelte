@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick, untrack } from "svelte";
+  import type * as api from "../api";
   import type { Fixture, StageObject } from "../api";
   import DraftInput from "../DraftInput.svelte";
   import PresetEditor from "../PresetEditor.svelte";
@@ -143,16 +144,27 @@
   const placesOf = (f: Fixture) => 1 + (f.copies?.length ?? 0);
   const markedOf = $derived(show.fixtures.filter((f) => marked.some((p) => p.id === f.id)).map((f) => ({ places: placesOf(f), marked: marked.filter((p) => p.id === f.id).length })));
 
+  /** Drawing again or taking away is on its way: a second quick press would do it to what was picked before (review 82). */
+  let redrawing = false;
+  async function redraw(change: (show: api.Show) => void, then: () => string[]) {
+    redrawing = true;
+    try {
+      if (await app.edit(change)) pick(then());
+    } finally {
+      redrawing = false;
+    }
+  }
+
   /** The picked drawings once more, in the same arrangement. The new ones are picked, ready to be moved together. */
-  async function drawAgain() {
+  function drawAgain() {
     settle();
-    if (drag || !marked.length || markedOf.some((f) => f.places + f.marked > MOST_PLACES)) return;
+    if (drag || redrawing || !marked.length || markedOf.some((f) => f.places + f.marked > MOST_PLACES)) return;
     const set = marked;
     const space = [...new Set(set.map((p) => p.id))].map((id) => sizes.get(id)!);
     const room = { x: Math.max(...space.map((s) => s.w)) / plan.clientWidth + 0.01, y: Math.max(...space.map((s) => s.h)) / plan.clientHeight + 0.05 };
     const by = beside(set, show.fixtures.flatMap((f) => [f, ...(f.copies ?? [])]), room);
     let made: string[] = [];
-    const done = await app.edit((s) => {
+    void redraw((s) => {
       made = [];
       for (const p of set) {
         const f = s.fixtures.find((f) => f.id === p.id);
@@ -160,17 +172,16 @@
         f.copies = [...(f.copies ?? []), moved(p, by)];
         made.push(spotOf(f.id, f.copies.length));
       }
-    });
-    if (done) pick(made);
+    }, () => made);
   }
 
   /** Takes the picked drawings away. Of a light with all of them picked one stays: it is still a light. */
-  async function removeDrawings() {
+  function removeDrawings() {
     settle();
-    if (drag) return;
+    if (drag || redrawing) return;
     const gone = new Set(chosen);
     let left: string[] = [];
-    const done = await app.edit((s) => {
+    void redraw((s) => {
       left = [];
       for (const f of s.fixtures) {
         const all = [f, ...(f.copies ?? [])].map(({ x, y }) => ({ x, y }));
@@ -180,8 +191,7 @@
         Object.assign(f, own, { copies });
         left.push(spotOf(f.id, copies.length));
       }
-    });
-    if (done) pick(left);
+    }, () => left);
   }
 
   let pressed = { spot: "", at: 0 };
