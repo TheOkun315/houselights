@@ -9,7 +9,7 @@ Stage and house lights for churches, run from a Mac, touch panels on the wall, o
 
 ![LightUsher during a made-up service: the stage, the scenes and the cue list](site/img/live.jpg)
 
-Version 0.75.0 Beta; touch panel program 51. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version. Before 1.0 the app is in beta; after that, 1.0.x is for fixes, 1.x adds features, and 2.0 is for a show file conversion. The panels have their own program number.
+Version 0.76.0 Beta; touch panel program 51. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version. Before 1.0 the app is in beta; after that, 1.0.x is for fixes, 1.x adds features, and 2.0 is for a show file conversion. The panels have their own program number.
 
 A Mac app that controls DMX stage lights through a DMXking ultraDMX MAX, or through other DMX interfaces (see [below](#other-dmx-interfaces)). It keeps running in the background while ProPresenter is in front, and takes button presses from the touch panel.
 
@@ -133,6 +133,8 @@ ProPresenter 7.9.2 or later can start scenes with no MIDI notes on its slides: L
 3. Choose a scene for each header of the playlist (say Before the service, Worship, Message). Playlist headers are the ones to start with: they stay the same every week while the songs change.
 
 A rule looks at one name: the playlist header, the item or presentation, the slide's group (Chorus, which also takes Chorus 2), the slide's label, or the library. Click a name under **Showing now** to make a rule from what is on screen. A rule can start a scene, or do anything else a button can (GO, a cue, a macro). If several rules fit, the one closest to the slide wins: its label, its group, the item, the header, then the library.
+
+**Check the playlist…**, there and in **Ready for service?**, goes through the playlist as it stands and shows what each row starts, and which rules for a header or an item fit nothing in it: a quick way to see that somebody spelled a header differently this week. It only looks. Rules for groups, labels and libraries depend on the slides, so it does not show those. UNTESTED with a real ProPresenter.
 
 How it behaves in a service:
 

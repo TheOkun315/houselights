@@ -8,6 +8,7 @@
   import DraftInput from "./DraftInput.svelte";
   import { app } from "./app.svelte";
   import { message, t, tn } from "./i18n.svelte";
+  import PlanDialog from "./PlanDialog.svelte";
 
   let { open = $bindable(false) }: { open?: boolean } = $props();
 
@@ -26,6 +27,8 @@
       : link.link === "looking" ? t("proPresenter.looking")
       : t("proPresenter.off"),
   );
+
+  let checking = $state(false);
 
   /** Another computer was chosen, but its address is not typed yet. */
   let elsewhere = $state(false);
@@ -130,6 +133,9 @@
     {/if}
   {/if}
 
+  {#if link.link === "connected" && settings.rules.length}
+    <div class="row"><button onclick={() => (checking = true)}>{t("plan.open")}</button><span class="muted small">{t("plan.hint")}</span></div>
+  {/if}
   {#each settings.rules as r, i (i)}
     <div class={["rule", { now: link.rule === i }]}>
       <div class="what">
@@ -157,6 +163,8 @@
   <p class="muted small">{t("proPresenter.whichWins")} {t("proPresenter.adds")}</p>
   {#if notesToo}<p class="small">{t("proPresenter.notesToo")}</p>{/if}
 </details>
+
+{#if checking}<PlanDialog onclose={() => (checking = false)} />{/if}
 
 <style>
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }

@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use houselights_engine::midi::{MidiInput, MidiState};
 use houselights_engine::osc::{LogEntry, OscServer, OscState};
 use houselights_engine::panel::{PanelInfo, Panels};
-use houselights_engine::propresenter::{Names, ProPresenterLink, ProPresenterState};
+use houselights_engine::propresenter::{Names, Plan, ProPresenterLink, ProPresenterState};
 use houselights_engine::web::{WebRemote, WebState};
 use houselights_engine::ports::{self, Port};
 use houselights_engine::profile::{Profile, VIRTUAL_DIMMER, generic_profiles};
@@ -64,6 +64,7 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         leave_note,
         save_report,
         pro_presenter_names,
+        pro_presenter_plan,
         clock_skip,
         only_by_hand,
         set_values,
@@ -1013,6 +1014,12 @@ fn clock_skip(at: i64, skip: bool) {
 #[tauri::command(async)]
 fn pro_presenter_names(link: State<ProPresenterLink>) -> Result<Names, String> {
     link.names()
+}
+
+/// What ProPresenter's playlist would start, row by row. Only looks.
+#[tauri::command(async)]
+fn pro_presenter_plan(engine: State<Arc<Engine>>, link: State<ProPresenterLink>) -> Result<Plan, String> {
+    link.plan(&engine.show())
 }
 
 /// A note for whoever runs the lights next. An empty one takes it away.

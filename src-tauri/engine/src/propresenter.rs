@@ -125,6 +125,24 @@ pub struct Names {
     pub libraries: Vec<String>,
 }
 
+/// One row of the playlist, and the place of the rule that starts something when ProPresenter reaches it.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Planned {
+    pub name: String,
+    pub header: bool,
+    /// Always `None` for a header: nothing is shown until an item under it is.
+    pub rule: Option<usize>,
+}
+
+/// What the rules would do with the playlist as it stands, row by row, without doing any of it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct Plan {
+    pub playlist: String,
+    pub rows: Vec<Planned>,
+    /// Rules for a header or an item that no row has: a name typed differently, or left from another week.
+    pub unused: Vec<usize>,
+}
+
 #[derive(Default)]
 struct Shared {
     state: ProPresenterState,
@@ -167,6 +185,42 @@ impl ProPresenterLink {
         let address = lock(&self.shared).address.clone().ok_or("ProPresenter is not connected")?;
         Ok(names(&address))
     }
+
+    /// Goes through ProPresenter's playlist with the show's rules, only to look. Waits for its answers, as `names` does.
+    pub fn plan(&self, show: &Show) -> Result<Plan, String> {
+        let address = lock(&self.shared).address.clone().ok_or("ProPresenter is not connected")?;
+        let found = playlist(&address);
+        Ok(found.map(|p| plan(&p, &show.pro_presenter.rules)).unwrap_or_default())
+    }
+}
+
+/// The names of the slides' groups and labels, and the library, are not in the playlist: rules for those may still act.
+fn plan(playlist: &Playlist, rules: &[ProPresenterRule]) -> Plan {
+    let mut header = String::new();
+    let mut fitting = vec![false; rules.len()];
+    let rows = playlist.items.iter().map(|row| {
+        let name = row.id.name.clone();
+        if row.kind == "header" {
+            header.clone_from(&name);
+            return Planned { name, header: true, rule: None };
+        }
+        let showing = Showing { playlist: playlist.id.name.clone(), header: header.clone(), item: name.clone(), ..Default::default() };
+        for (fits, rule) in fitting.iter_mut().zip(rules) {
+            *fits |= api::best(std::slice::from_ref(rule), &showing).is_some();
+        }
+        Planned { name, header: false, rule: api::best(rules, &showing) }
+    }).collect();
+    let named = |rule: &ProPresenterRule| matches!(rule.kind, ProPresenterKind::Header | ProPresenterKind::Item) && !rule.text.trim().is_empty();
+    let unused = (0..rules.len()).filter(|i| !fitting[*i] && named(&rules[*i])).collect();
+    Plan { playlist: playlist.id.name.clone(), rows, unused }
+}
+
+/// The playlist that is playing, or else the one that is chosen in ProPresenter's window.
+fn playlist(address: &Address) -> Option<Playlist> {
+    let ask = |what: &str| http::get(address, &format!("/v1/{what}"), ANSWER).unwrap_or_default();
+    let playing = api::named(&ask("playlist/active")["presentation"]["playlist"]);
+    let playlist = playing.or_else(|| api::named(&ask("playlist/focused")["playlist"])).filter(|p| is_id(&p.uuid))?;
+    Playlist::read(&ask(&format!("playlist/{}", playlist.uuid)))
 }
 
 fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -852,9 +906,7 @@ fn names(address: &Address) -> Names {
             list.push(name.to_owned());
         }
     };
-    let playing = api::named(&ask("playlist/active")["presentation"]["playlist"]);
-    let playlist = playing.or_else(|| api::named(&ask("playlist/focused")["playlist"])).filter(|p| is_id(&p.uuid));
-    if let Some(playlist) = playlist.and_then(|p| Playlist::read(&ask(&format!("playlist/{}", p.uuid)))) {
+    if let Some(playlist) = playlist(address) {
         names.playlist = playlist.id.name;
         names.order = playlist.items.iter().map(|item| Row { name: item.id.name.clone(), header: item.kind == "header" }).collect();
         for item in &playlist.items {

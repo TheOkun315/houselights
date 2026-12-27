@@ -351,6 +351,9 @@ export type PastDay = { date: string; starts: { at: number; scene: string; name:
 export const pastDays = () => invoke<PastDay[]>("past_days");
 /** Names from ProPresenter to make rules with. */
 export const proPresenterNames = () => invoke<ProPresenterNames>("pro_presenter_names");
+/** What the rules would do with ProPresenter's playlist, row by row. `rule` and `unused` are places in the show's rules. */
+export type ProPresenterPlan = { playlist: string; rows: { name: string; header: boolean; rule: number | null }[]; unused: number[] };
+export const proPresenterPlan = () => invoke<ProPresenterPlan>("pro_presenter_plan");
 /** Asks where to save a report for whoever helps; false when cancelled. */
 export const saveReport = () => invoke<boolean>("save_report");
 export const openServiceLog = () => invoke<void>("open_service_log");

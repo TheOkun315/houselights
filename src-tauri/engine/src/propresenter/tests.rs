@@ -721,3 +721,26 @@ fn cues_made_from_the_playlist_start_with_it() {
     });
     assert_eq!(rig.engine.show().pro_presenter.rules.len(), 1);
 }
+
+#[test]
+fn the_playlist_is_gone_through_without_starting_anything() {
+    let stand_in = StandIn::start(0, service()).unwrap();
+    let address = http::addresses("localhost", stand_in.port).remove(0);
+    let rules = [
+        rule(Kind::Header, How::Is, "worship", "worship"),
+        rule(Kind::Item, How::Starts, "second song", "blue"),
+        rule(Kind::Header, How::Is, "Mesage", "sermon"),
+        rule(Kind::Group, How::Is, "Bridge", "chorus"),
+        rule(Kind::Header, How::Contains, "ship", "blue"),
+    ];
+    let plan = super::plan(&super::playlist(&address).unwrap(), &rules);
+    let does: Vec<_> = plan.rows.iter().map(|r| (r.name.as_str(), r.rule)).collect();
+    assert_eq!(does, [
+        ("Before the service", None), ("Welcome loop", None), ("Countdown.mp4", None),
+        ("Worship", None), ("Amazing Song", Some(0)), ("Second Song [Key of A]", Some(1)),
+        ("Message", None), ("The talk", None), ("Closing", None), ("Last Song", None),
+    ]);
+    assert_eq!(plan.playlist, "This week");
+    // The misspelt one. Not the group, which is on the slides, nor the header rule that another one always goes before.
+    assert_eq!(plan.unused, [2]);
+}

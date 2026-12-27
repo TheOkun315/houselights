@@ -6,6 +6,13 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.76.0 Beta (26 December 2026)
+
+- **Check the playlist…** shows what ProPresenter's playlist will start before the service does: every row, with the scene, cue or macro its
+  rule starts, and the rules that fit nothing this week (a header spelled differently, for example). It only looks; nothing is started. You
+  find it under **Remote › ProPresenter** and in **Ready for service?**, while ProPresenter is connected and has rules. Tried only against
+  our stand-in, not yet with a real ProPresenter.
+
 ## 0.75.0 Beta (26 December 2026)
 
 - **Live warns before the first press.** Until something is pressed, the lights keep the look they had, and the first scene, cue or level takes

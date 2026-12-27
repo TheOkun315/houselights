@@ -7,6 +7,7 @@
   import { weekdays } from "./clock";
   import { askMac, ready, readyLines } from "./ready.svelte";
   import { t, tn } from "./i18n.svelte";
+  import PlanDialog from "./PlanDialog.svelte";
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -14,6 +15,7 @@
   $effect(() => {
     askMac().then((found) => (mac = found));
   });
+  let checking = $state(false);
   const days = weekdays();
   const toggle = (day: number) => ready.change({ days: ready.plan.days.includes(day) ? ready.plan.days.filter((d) => d !== day) : [...ready.plan.days, day].sort() });
 
@@ -31,6 +33,9 @@
   </ul>
   {#if mac}<p class={bad ? "warn" : "good"}><b>{bad ? tn("ready.toLookAt", bad) : t("ready.allGood")}</b></p>{/if}
   <div class="row"><button type="button" onclick={() => { onclose(); app.showCheck = true; }}>{t("check.open")}</button><span class="muted small">{t("check.openHint")}</span></div>
+  {#if app.status.proPresenter.link === "connected" && app.show.proPresenter.rules.length}
+    <div class="row"><button type="button" onclick={() => (checking = true)}>{t("plan.open")}</button><span class="muted small">{t("plan.hint")}</span></div>
+  {/if}
   <p class="muted small">{t("ready.then")}</p>
   <div class="itself">
     <label class="row"><input type="checkbox" checked={ready.plan.on} onchange={(e) => ready.change({ on: e.currentTarget.checked })} /> <b>{t("ready.byItself")}</b></label>
@@ -46,6 +51,8 @@
     <p class="muted small">{t("ready.byItselfHelp")}</p>
   </div>
 </Modal>
+
+{#if checking}<PlanDialog onclose={() => (checking = false)} />{/if}
 
 <style>
   .checks { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
