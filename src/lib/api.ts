@@ -111,6 +111,8 @@ export type Show = {
   faders?: string[] | null;
   /** The scene of the Safe look button. */
   safeLook?: string | null;
+  /** Scenes and macros without a button in the service view. */
+  serviceHidden?: string[];
   presets: Preset[];
   effects?: Effect[];
   /** Effects never flash more than three times a second. */

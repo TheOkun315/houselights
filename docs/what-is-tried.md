@@ -15,6 +15,7 @@ rely on it in a service.
 - MIDI from ProPresenter, following ProPresenter's slides, and MIDI controllers.
 - DMX interfaces other than the DMXking: cheap USB cables, Art-Net and sACN have only met simulated ones.
 - Effects, **Check the lights**, **Prepare off stage**, the safe look, the house lights' fader and the faders for groups, in a room with people looking.
+- The service view, in a real service.
 - More than one universe.
 - The building hub for Zigbee wall switches: no board has run it yet.
 - The Touch Panel for Lightkey helper over Wi-Fi.

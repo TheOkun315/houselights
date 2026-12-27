@@ -6,6 +6,17 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.84.0 Beta (27 December 2026)
+
+- **Service view**, one simple screen for volunteers with only big buttons: the scenes, **GO** with the next cue's name and note, **Look
+  before**, **Safe look**, the faders, Master, **Blackout** and **Panic**. Open it with the button with four squares beside the padlock, or
+  **Window › Service View…**.
+- When you open it, tick which scenes and macros get a button. A scene you make later is there by itself.
+- While it is open, nobody can change the show on this Mac by accident, and it is still there after a restart. **Leave the service view**, at
+  the bottom right, brings everything back. Opening or leaving it never changes the lights.
+- **Blackout** and **Panic** always stay in view in a very small window, also in the longer languages with **Follow** on. The rest of the top bar
+  gives way, and can be scrolled sideways.
+
 ## 0.83.1 Beta (27 December 2026)
 
 - **Ready for service?** also says that the safe look lights nothing when its only lights are marked out of order.

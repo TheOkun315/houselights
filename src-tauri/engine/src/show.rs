@@ -29,6 +29,10 @@ pub struct Show {
     /// The scene of the button beside GO for when something goes wrong: see `Action::SafeLook`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub safe_look: Option<String>,
+    /// Scenes and macros without a button in the service view, the window's simple screen for volunteers. What is left out is
+    /// kept, not what is shown, so that a new scene is there without anybody thinking of it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub service_hidden: Vec<String>,
     /// Building blocks that scenes are made of.
     pub presets: Vec<Preset>,
     #[serde(default)]
@@ -71,6 +75,7 @@ impl Default for Show {
             groups: vec![],
             faders: None,
             safe_look: None,
+            service_hidden: vec![],
             presets: vec![],
             effects: vec![],
             gentle_flashing: false,
@@ -903,6 +908,8 @@ impl Show {
         let cues: HashSet<String> = self.cues.iter().map(|c| c.id.clone()).collect();
         let groups: HashSet<String> = self.groups.iter().map(|g| g.id.clone()).collect();
         let macros: HashSet<String> = self.macros.iter().map(|m| m.id.clone()).collect();
+        let mut seen = HashSet::new();
+        self.service_hidden.retain(|id| (scenes.contains(id) || macros.contains(id)) && seen.insert(id.clone()));
         if let Some(faders) = &mut self.faders {
             let mut seen = HashSet::new();
             faders.retain(|id| (id == STAGE || groups.contains(id)) && seen.insert(id.clone()));

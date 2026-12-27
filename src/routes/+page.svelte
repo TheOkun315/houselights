@@ -12,6 +12,8 @@
   import Monitor from "$lib/screens/Monitor.svelte";
   import Patch from "$lib/screens/Patch.svelte";
   import Remote from "$lib/screens/Remote.svelte";
+  import Service from "$lib/screens/Service.svelte";
+  import ServiceDialog from "$lib/ServiceDialog.svelte";
   import Stage from "$lib/screens/Stage.svelte";
 
   const screens = { Live, Stage, Patch, Devices, Remote, Monitor };
@@ -36,6 +38,7 @@
         <div class="practice" role="status"><b>{t("practice.title")}</b><span>{t("practice.banner")}</span><button onclick={() => app.practise(false)}>{t("practice.end")}</button></div>
       {/if}
     </div>
+    {#if app.service}<main><Service /></main>{:else}
     <main class={{ told: app.locked && app.tab !== "Live" }}>
       {#if app.locked && app.tab !== "Live"}
         <div class="locked" role="status"><span>{t("lock.banner")}</span><button onclick={() => (app.askingLock = true)}>{t("lock.unlock")}</button></div>
@@ -44,8 +47,10 @@
            instead, and Monitor's checks stay in use. -->
       <fieldset disabled={app.locked && app.tab !== "Live" && app.tab !== "Monitor"}><Screen /></fieldset>
     </main>
+    {/if}
   </div>
   <ReadyNotice />
+  {#if app.askingService}<ServiceDialog />{/if}
   <div class="said" role="status">{#if app.said}<span>{app.said}</span>{/if}</div>
   <Splash />
 {:else if failure}

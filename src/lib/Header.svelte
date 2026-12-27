@@ -8,6 +8,7 @@
   import * as api from "./api";
   import { TABS, app, numberOf, percent, stream } from "./app.svelte";
   import { message, t, tn } from "./i18n.svelte";
+  import { ready } from "./ready.svelte";
 
   const connection = $derived(app.status.output.connection);
   const output = $derived.by(() => {
@@ -89,32 +90,39 @@
   }
 </script>
 
-<header>
-  <nav>
+<header class={{ service: app.service }}>
+  <div class="lead">
+  {#if app.service}<b class="view">{t("service.title")}</b>{:else}<nav>
     {#each TABS as tab (tab)}
       <button class={{ current: app.tab === tab }} aria-current={app.tab === tab ? "page" : undefined} onclick={() => (app.tab = tab)}>{t(`tabs.${tab.toLowerCase()}`)}</button>
     {/each}
-  </nav>
-  <button class="status {output.tone}" title={output.text} onclick={() => (app.tab = "Monitor")}><i></i><span class="text">{output.text}</span>{#if mirrorProblem}<small class="bad">{t("header.mirrorProblem")}</small>{/if}</button>
+  </nav>{/if}
+  <button class="status {output.tone}" title={output.text} onclick={() => (app.service ? (ready.open = true) : (app.tab = "Monitor"))}><i></i><span class="text">{output.text}</span>{#if mirrorProblem}<small class="bad">{t("header.mirrorProblem")}</small>{/if}</button>
   {#if tests}<button class="on" onclick={() => app.attempt(api.clearTests)}>{tn("header.testsHeld", tests)}</button>{/if}
-  {#if app.tab !== "Live" && app.status.messages?.length}
+  {#if !app.service && app.tab !== "Live" && app.status.messages?.length}
     {const seen = $derived(app.status.messages.filter((m) => m.state === "seen").length)}
     <button class={{ on: seen < app.status.messages.length }} title={app.status.messages.map((m) => m.text).filter((text, i, all) => all.indexOf(text) === i).join(" · ")} onclick={() => (app.tab = "Live")}>✉︎ {t("messages.seenBy", { seen, all: app.status.messages.length })}</button>
   {/if}
   <span class="grow"></span>
-  {#if panelUpdates.news}
+  {#if panelUpdates.news && !app.service}
     <button class={["update", { bad: !panelUpdates.active }]} title={t("remote.reviewTitle")} onclick={() => panelUpdates.review()}>
       {panelUpdates.active ? t("header.panelUpdates", { done: panelUpdates.done, all: panelUpdates.selected.length }) : t("header.panelsNotUpdated", { count: panelUpdates.failed })}</button>
   {/if}
-  {#if app.update}<button class="update" title={t("header.whatsNew", { version: app.update.version })} onclick={() => (app.showUpdate = true)}>{t("header.update", { version: app.update.version })}</button>{/if}
-  {#if file}
+  {#if app.update && !app.service}<button class="update" title={t("header.whatsNew", { version: app.update.version })} onclick={() => (app.showUpdate = true)}>{t("header.update", { version: app.update.version })}</button>{/if}
+  {#if file && !app.service}
     <span class="show" title={file.path ?? t("header.notSaved")}>
       <span class="name">{file.name}</span>
       {#if file.edited}<button class="quiet save" title={t("header.saveChanges", { name: file.name })} onclick={() => app.menu("save")}>{t("header.save")}</button>{/if}
     </span>
   {/if}
-  <LockButton />
-  {#if (app.show.effects ?? []).some((e) => e.beats) || app.show.macros.some((m) => m.steps.some((s) => s.beats != null))}
+  {#if !app.service}
+    <button class="to-service" aria-label={t("service.title")} title={t("service.hint")} onclick={() => app.menu("service")}>
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" fill="currentColor" /></svg>
+    </button>
+    <LockButton />
+  {/if}
+  <!-- Following the band never goes on unseen. -->
+  {#if following || (!app.service && ((app.show.effects ?? []).some((e) => e.beats) || app.show.macros.some((m) => m.steps.some((s) => s.beats != null))))}
     <button class="tap" title={t("header.tapHint")} onclick={() => app.perform({ do: "tapTempo" })}>{t("header.tap")} <small>{Math.round(app.live?.tempo ?? 120)}</small></button>
     <button class={["follow", { on: following, locked: following?.locked }]} aria-pressed={!!following} title={following ? (following.locked ? t("header.followingLocked") : t("header.followingHolding")) : t("header.followHint")} onclick={toggleFollow}>
       <i></i>{t("header.follow")}
@@ -125,6 +133,7 @@
       <button class="next-song" title={t("header.bandAtHint", { bpm: bandAt })} onclick={() => app.perform({ do: "setTempo", bpm: bandAt })}><span>{t("header.bandAt", { bpm: bandAt })}</span></button>
     {/if}
   {/if}
+  </div>
   <label class="master" title={t("header.master")}>
     <span class="word">{t("header.master")}</span>
     <input type="range" aria-label={t("header.master")} min="0" max="100" value={master * 100} style:--fill={percent(master)} oninput={setMaster} />
@@ -150,7 +159,7 @@
 
 <style>
   .tap { white-space: nowrap; }
-  .next-song { position: relative; max-width: 220px; border-color: var(--accent); color: var(--accent); }
+  .next-song { position: relative; min-width: 52px; max-width: 220px; border-color: var(--accent); color: var(--accent); }
   .next-song span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .next-song::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); opacity: 0;
     pointer-events: none; animation: breathe 1.6s ease-in-out infinite alternate; }
@@ -161,6 +170,12 @@
   .follow.locked i { background: var(--good); }
   .tap small { color: var(--muted); font-variant-numeric: tabular-nums; }
   header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  /* Everything but the master, Blackout and Panic, which never leave the window: what does not fit here can be scrolled to.
+     The room around it is for the outlines of its buttons. */
+  .lead { flex: 1; display: flex; align-items: center; gap: inherit; min-width: 0; margin: -5px; padding: 5px; overflow-x: auto; scrollbar-width: none; }
+  .lead::-webkit-scrollbar { display: none; }
+  .lead > :global(*) { flex-shrink: 0; }
+  .lead > :global(.status), .lead > .show, .lead > .next-song { flex-shrink: 1; }
   nav { display: flex; gap: 2px; }
   nav button { background: none; border-color: transparent; color: var(--muted); padding: 3px 12px; white-space: nowrap; }
   nav .current { color: var(--text); background: var(--raised); }
@@ -178,6 +193,8 @@
   output { width: 38px; font-size: var(--fs-label); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
   .blackout, .panic { min-height: 36px; font-weight: 600; }
   .blackout { min-width: 124px; }
+  /* Whatever else is up here gives way first. */
+  .blackout, .panic { flex: none; }
   .blackout.active { background: #c4343a; border-color: #c4343a; color: #fff; }
   .panic { background: #f1f3f5; border-color: #f1f3f5; color: #15171a; }
   .panic:hover:not(:disabled) { background: #fff; }
@@ -185,16 +202,29 @@
   .panic.active:hover:not(:disabled) { background: #c4343a; }
   .trouble { display: grid; gap: 4px; padding: 7px 16px; background: #43201f; color: #ffd5d1; -webkit-user-select: text; user-select: text; }
   .action-problem { display: flex; align-items: center; gap: 10px; }
+  .to-service { flex: none; display: grid; place-items: center; min-height: 30px; padding: 4px 8px; background: none; border-color: transparent; color: var(--muted); }
+  /* The service view has the room for what is left here to be big. */
+  .view { font-size: 16px; white-space: nowrap; }
+  .service .blackout, .service .panic { min-height: 48px; padding-inline: 20px; font-size: 16px; }
+  .service .master input { width: 200px; }
+  @media (max-width: 1400px) {
+    nav button { padding-inline: 8px; }
+    .master input { width: 90px; }
+  }
   /* A narrow window (down to 900 px) keeps Blackout and Panic in view: tighter tabs, a shorter master, and the output
      status as its dot alone (its words in the tooltip, and on Monitor). */
   @media (max-width: 1180px) {
-    header { gap: 8px; padding: 10px 10px; }
+    header { gap: 6px; padding: 10px 10px; }
     nav button { padding: 3px 4px; }
+    header:not(.service) .follow { font-size: 0; gap: 0; }
+    .follow i { width: 11px; height: 11px; }
     .master .word { display: none; }
     .status .text { display: none; }
     .show { padding-right: 0; margin-right: 0; border-right: 0; }
     .show .name { max-width: 70px; }
     .master input { width: 76px; }
+    .service .master input { width: 130px; }
+    .service .status .text { display: inline; }
     .blackout { min-width: 104px; }
   }
   .update { flex: none; white-space: nowrap; min-height: 30px; padding: 2px 12px; color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: none; }

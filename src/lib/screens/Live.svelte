@@ -321,7 +321,7 @@
     // Cue options use Enter to run; Space still advances the live sequence.
     if (!editing && el instanceof HTMLElement && el.matches(".go-to[role='option']")) return false;
     if (el instanceof HTMLSelectElement || (el instanceof HTMLElement && el.isContentEditable)) return true;
-    return (el instanceof HTMLButtonElement || el instanceof HTMLAnchorElement || el?.tagName === "SUMMARY") && el.matches(":focus-visible");
+    return (el instanceof HTMLButtonElement || (el instanceof HTMLInputElement && el.type === "checkbox") || el instanceof HTMLAnchorElement || el?.tagName === "SUMMARY") && el.matches(":focus-visible");
   }
 
   /** The names of the scenes that were on before the last press, for the button that goes back to them. */
@@ -609,6 +609,8 @@
   .edit .note-input { flex: 1 1 100%; }
   .editing-banner { padding: 10px; border: 1px solid var(--accent); border-radius: 6px; }
   .head { margin: 4px 0 10px; }
+  /* The buttons beside it go to a second line rather than over it. */
+  .head h2 { min-width: max-content; }
   .before { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 320px; white-space: nowrap; }
   .before span { flex: none; }
   .before small { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }

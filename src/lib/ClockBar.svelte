@@ -32,7 +32,7 @@
       {:else}<span>{moment(next.at)}</span><b class={{ skipped: next.skipped || byHand }}>→ {what}</b>{#if byHand}<small>{t("hand.wont")}</small>{:else if next.skipped}<small>{t("clock.skipped")}</small>{:else if minutes <= 60}<small>{t("clock.minutes", { n: minutes })}</small>{/if}{/if}
     </span>
     {#if next}<button onclick={() => app.attempt(() => api.clockSkip(next.at, !next.skipped))}>{next.skipped ? t("clock.unskip") : t("clock.skip")}</button>{/if}
-    <button class="quiet" onclick={() => app.openRemoteSection("clock")}>{t("clock.open")}</button>
+    {#if !app.service}<button class="quiet" onclick={() => app.openRemoteSection("clock")}>{t("clock.open")}</button>{/if}
   </div>
 {/if}
 

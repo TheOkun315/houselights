@@ -1607,9 +1607,12 @@ fn the_safe_look_holds_until_somebody_starts_something() {
     bench.rig.set_by_hand(false, bench.now);
     bench.act(Action::SafeLook);
     let mut show = safe_show();
+    // The service view forgets what it left out, once that is gone; twice counts once.
+    show.service_hidden = ["blue", "red", "red", "nothing"].map(String::from).to_vec();
     show.scenes.retain(|s| s.id != "blue");
     show.tidy().unwrap();
     assert_eq!(show.safe_look, None);
+    assert_eq!(show.service_hidden, ["red"]);
     bench.rig.set_show(Arc::new(show), bench.now);
     assert_eq!(state(&bench), (false, false));
     bench.act(Action::SafeLook);

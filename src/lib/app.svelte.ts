@@ -11,6 +11,7 @@ export const TABS = ["Live", "Stage", "Patch", "Devices", "Remote", "Monitor"] a
 export type Tab = (typeof TABS)[number];
 
 const LOCKED_KEY = "houselights.locked";
+const SERVICE_KEY = "houselights.service";
 
 class App {
   ready = $state(false);
@@ -62,15 +63,32 @@ class App {
   /** Preset open in preset edit mode, at the bottom of Stage. Null when it is closed. */
   editingPreset = $state<string | null>(null);
   problem = $state("");
-  /** Editing is locked on this Mac (the padlock in the top bar): everything runs, nothing in the show changes. */
-  locked = $state(localStorage.getItem(LOCKED_KEY) === "1");
+  /** The service view: one screen of big buttons for volunteers, until somebody leaves it. Also after a restart. */
+  service = $state(localStorage.getItem(SERVICE_KEY) === "1");
+  /** The question before the service view, or before leaving it, is open. */
+  askingService = $state(false);
+  setService(on: boolean) {
+    this.service = on;
+    // No longer true.
+    if (!on && this.problem === t("service.refused")) this.problem = "";
+    if (on) localStorage.setItem(SERVICE_KEY, "1");
+    else localStorage.removeItem(SERVICE_KEY);
+    this.tab = "Live";
+    void api.editingLocked(this.locked);
+  }
+  /** The padlock in the top bar is closed. */
+  padlock = $state(localStorage.getItem(LOCKED_KEY) === "1");
+  /** Editing is locked on this Mac, by the padlock or the service view: everything runs, nothing in the show changes. */
+  get locked() {
+    return this.padlock || this.service;
+  }
   /** The padlock's question is open. */
   askingLock = $state(false);
   setLocked(locked: boolean) {
-    this.locked = locked;
+    this.padlock = locked;
     if (locked) localStorage.setItem(LOCKED_KEY, "1");
     else localStorage.removeItem(LOCKED_KEY);
-    void api.editingLocked(locked);
+    void api.editingLocked(this.locked);
   }
   /** A newer LightUsher, found by a quiet check after start and every 6 hours. Installs only when asked. */
   update = $state<api.UpdateInfo | null>(null);
@@ -182,7 +200,7 @@ class App {
 
   /** Says why nothing changed. */
   private refuse(): false {
-    this.problem = t("lock.refused");
+    this.problem = t(this.service ? "service.refused" : "lock.refused");
     // So that a typed value disappears from its field again.
     this.accept({ ...this.show });
     return false;
@@ -317,6 +335,9 @@ class App {
     if (id === "versions") {
       await this.commitTyping();
       this.showVersions = true;
+    } else if (id === "service") {
+      await this.commitTyping();
+      this.askingService = true;
     } else if (id === "practice") {
       await this.practise(!this.status.practising);
     } else if (id === "handover") {

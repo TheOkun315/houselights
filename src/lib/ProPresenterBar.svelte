@@ -29,7 +29,7 @@
     {#if settings.enabled && link.link === "connected" && behind && scene}
       <button onclick={() => rule && app.perform(rule.action)}>{t("proPresenter.startScene", { scene: scene.name })}</button>
     {/if}
-    <button class="quiet" onclick={() => app.openRemoteSection("propresenter")}>{t("proPresenter.openRules")}</button>
+    {#if !app.service}<button class="quiet" onclick={() => app.openRemoteSection("propresenter")}>{t("proPresenter.openRules")}</button>{/if}
   </div>
 {/if}
 

@@ -316,7 +316,7 @@ pub fn build(app: &App) -> tauri::Result<()> {
     )?;
     let minimize = PredefinedMenuItem::minimize(app, Some(&label(handle, "menu.minimize")))?;
     let fullscreen = PredefinedMenuItem::fullscreen(app, Some(&label(handle, "menu.fullscreen")))?;
-    let window = Submenu::with_items(app, label(handle, "menu.window"), true, &[&minimize, &fullscreen])?;
+    let window = Submenu::with_items(app, label(handle, "menu.window"), true, &[&item("service", "menu.service", None)?, &line()?, &minimize, &fullscreen])?;
     let help = Submenu::new(app, label(handle, "menu.help"), true)?;
     help.append(&item("example", "menu.example", None)?)?;
     help.append(&item("practice", "menu.practice", None)?)?;
@@ -440,7 +440,7 @@ pub fn handle(app: &AppHandle, id: &str) {
             refresh_recent(app);
         }
         // The UI handles these, because it may have a text field to undo in or unsaved input.
-        "new" | "example" | "practice" | "open" | "save" | "saveAs" | "versions" | "cueSheet" | "handover" | "undo" | "redo" => {
+        "new" | "example" | "practice" | "open" | "save" | "saveAs" | "versions" | "cueSheet" | "handover" | "service" | "undo" | "redo" => {
             let _ = app.emit("menu", id);
         }
         _ if id.starts_with("recent:") => {
