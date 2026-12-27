@@ -139,7 +139,7 @@
 <section id="download">
   <h2>Download and install</h2>
   <a class="get" href="LightUsher.zip" download>Download LightUsher.zip</a>
-  <p class="version">Version 0.80.0 Beta, 27 December 2026. <a href="#whats-new">What's new</a></p>
+  <p class="version">Version 0.81.0 Beta, 27 December 2026. <a href="#whats-new">What's new</a></p>
   <ol>
     <li>Double-click <code>LightUsher.zip</code>. A folder opens with the app, the README and example shows. To look around before connecting anything, open <code>Worship Service.json</code> with <b class="ui">File › Open Show…</b>: a made-up church's whole service, the one in these pictures. New to lighting? The <a href="tutorial.html">step-by-step tutorial</a> builds a smaller show from nothing, with a show to download for each step (they are in the zip's <code>Tutorial</code> folder too).</li>
     <li>Drag <b class="ui">LightUsher</b> into <b class="ui">Applications</b>.</li>
@@ -423,14 +423,15 @@
   <!-- WHATS-NEW -->
 <p>LightUsher was called HouseLights until version 0.73.1, and the notes of those versions say so.</p>
 <p>Version numbers: <b>1.0.1, 1.0.2</b> fix things and add nothing new to learn. <b>1.1, 1.2</b> add features. <b>2.0</b> only if show files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with each release.</p>
+<h3 id="v0.81.0">0.81.0 Beta (27 December 2026)</h3>
+<ul><li><b>Move any drawings of a light together:</b> in <b>Arrange stage</b>, a light drawn in many places is no longer all or nothing. Click one drawing, Shift-click more or draw a box, also across several lights, and drag just those; the rest stay put. The arrow keys move them too. A double-click picks a light with all its drawings.</li><li>What moves together keeps its distances: it stops when the first one reaches the edge of the plan.</li><li><b>The speaker in the dark:</b> in <b>Walk through…</b>, tick the groups that should always be lit. A ⚠ marks each cue that leaves them dark, and <b>Ready for service?</b> names those cues. <b>Dark on purpose</b> is for a cue where it is meant, such as a video. It only tells you; no light changes.</li><li><b>Fixed, found by a review of the panel faders:</b> a fader taken off Live lost its tick under <b>Choose buttons</b> when another button was ticked; a level could get lost when a second button's levels were opened while the first was still on its way (panel program 53); and two groups can no longer be mistaken for each other. <code>panel/flash.sh --port</code> asks which board it is when the board does not say so.</li></ul>
+<p>Panel program 53.</p>
 <h3 id="v0.80.0">0.80.0 Beta (27 December 2026)</h3>
 <p>Panel program 52, tried on a 2.4", a 2.8" and a 4" panel.</p>
 <ul><li><b>The faders of Live on touch panels:</b> under <b>Remote › Touch panels › Choose buttons</b>, tick <b>Stage lights</b> or a group with a fader on <b>Live</b>, such as Speaker. Its button shows how far up it is; a tap opens 0, 25, 50, 75 and 100, as <b>House lights</b> does, and the lights keep their balance. <b>Automatic</b> never adds them.</li><li><b>Fixed:</b> a 4" panel lying on its side with its words in Spanish restarted when its menu was opened (since panel program 49).</li><li><code>panel/flash.sh --port</code> loads one named panel when several are plugged in.</li></ul>
 <h3 id="v0.79.1">0.79.1 Beta (26 December 2026)</h3>
 <p>Found by a review of the new faders:</p>
 <ul><li>Linked faders that share a light, such as <b>Stage lights</b> and Speaker, could leave that light a little darker than its fader said.</li><li>A fader that is all the way down remembers its balance when the show is edited meanwhile.</li><li>On a phone, a fader no longer disappears from under a finger when the faders are changed on the Mac.</li><li>On the Mac, a slider stays where the hand has it when the lights answer late.</li><li>The service log keeps one line for a MIDI or OSC fader that is moved, not one for every step.</li></ul>
-<h3 id="v0.79.0">0.79.0 Beta (26 December 2026)</h3>
-<ul><li><b>A real fader box can move the faders on Live:</b> in <b>Remote › ProPresenter and MIDI</b>, choose <b>Move fader (keeps balance)</b> and then <b>Stage lights</b> or a group. Unlike <b>Set brightness</b>, which puts all its lights at one level, the lights keep their balance. Macros and OSC can do it too. Not yet tried with a real fader box.</li></ul>
 <p><a href="releases.html"><b>Every release since the first</b></a></p>
 <!-- /WHATS-NEW -->
 </section>
