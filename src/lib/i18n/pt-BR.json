@@ -375,6 +375,8 @@
     "phone.lockLabel": "Travar este controle",
     "phone.master": "Master",
     "phone.house": "Luzes da sala",
+    "phone.faders": "Controles de brilho",
+    "phone.stage": "Luzes do palco",
     "phone.blackout": "Blackout",
     "phone.blackoutOn": "Blackout ligado",
     "phone.tapAgain": "Toque de novo para fazer blackout",

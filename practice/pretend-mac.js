@@ -38,7 +38,7 @@
   const lastSlid = {};
   function note(what) {
     if (offline) return;
-    if (what === "master" || what === "house") {
+    if (what === "master" || what === "house" || what === "fader") {
       if (Date.now() - (lastSlid[what] || 0) < 1000) return;
       lastSlid[what] = Date.now();
     }
@@ -47,7 +47,7 @@
 
   // ---- The show as it stands ----
   const on = new Set();
-  let master = 1, blackout = false, house = 0, houseBy = null, byHand = false, tempo = 100;
+  let master = 1, blackout = false, house = 0, houseBy = null, stage = 0, speaker = 0, byHand = false, tempo = 100;
   let cue = null, followAt = null;
   // "Look before": only once something has been done to the lights, as on the Mac.
   let live = false, before = null, beforeAt = 0;
@@ -89,6 +89,7 @@
     live = true;
     on.add(id);
     if (wanted.house != null) [house, houseBy] = [wanted.house, id];
+    if (wanted.solo) [stage, speaker] = wanted.strip.length ? [1, 0.8] : [0, 0];
     if (wanted.solo) for (const other of show.scenes) if (other.solo && other.id !== id) release(other.id);
   }
   function goTo(at, follow) {
@@ -154,6 +155,7 @@
       lost: false,
       before: before !== null,
       house,
+      faders: [{ id: "@stage", name: "", level: stage }, { id: "speaker", name: "Speaker", level: speaker }],
       tempo,
       songs: [song],
       playing: songAt === null ? [] : [song.id],
@@ -211,6 +213,14 @@
         house = clamp(action.level);
         live = true;
         return ok("house");
+      case "moveFader":
+        if (!["@stage", "speaker"].includes(action.fader) || !level(action.level)) return notAllowed();
+        if (action.fader === "speaker") speaker = clamp(action.level);
+        // The speaker's light is one of the stage's, and keeps its share.
+        else [stage, speaker] = [clamp(action.level), stage ? clamp(speaker * (action.level / stage)) : clamp(action.level)];
+        stage = Math.max(stage, speaker);
+        live = true;
+        return ok("fader");
       case "blackout":
         blackout = typeof action.on === "boolean" ? action.on : !blackout;
         if (blackout) live = true;

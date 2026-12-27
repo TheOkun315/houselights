@@ -375,6 +375,8 @@
     "phone.lockLabel": "Lock this remote",
     "phone.master": "Master",
     "phone.house": "House lights",
+    "phone.faders": "Faders",
+    "phone.stage": "Stage lights",
     "phone.blackout": "Blackout",
     "phone.blackoutOn": "Blackout on",
     "phone.tapAgain": "Tap again to black out",

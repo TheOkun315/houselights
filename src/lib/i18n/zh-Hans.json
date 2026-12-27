@@ -372,6 +372,8 @@
     "phone.lockLabel": "锁定此遥控",
     "phone.master": "总控",
     "phone.house": "场灯",
+    "phone.faders": "推杆",
+    "phone.stage": "舞台灯",
     "phone.blackout": "全黑",
     "phone.blackoutOn": "全黑已开启",
     "phone.tapAgain": "再点一次以全黑",

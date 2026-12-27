@@ -375,6 +375,8 @@
     "phone.lockLabel": "I-lock ang remote na ito",
     "phone.master": "Master",
     "phone.house": "House lights",
+    "phone.faders": "Mga fader",
+    "phone.stage": "Mga ilaw sa stage",
     "phone.blackout": "Blackout",
     "phone.blackoutOn": "Naka-blackout",
     "phone.tapAgain": "I-tap ulit para mag-blackout",

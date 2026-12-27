@@ -372,6 +372,8 @@
     "phone.lockLabel": "Khóa điều khiển từ xa này",
     "phone.master": "Master",
     "phone.house": "Đèn khán phòng",
+    "phone.faders": "Thanh trượt",
+    "phone.stage": "Đèn sân khấu",
     "phone.blackout": "Blackout",
     "phone.blackoutOn": "Blackout bật",
     "phone.tapAgain": "Chạm lại để Blackout",

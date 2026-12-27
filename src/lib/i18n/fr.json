@@ -375,6 +375,8 @@
     "phone.lockLabel": "Verrouiller cette télécommande",
     "phone.master": "Général",
     "phone.house": "Lumières de salle",
+    "phone.faders": "Curseurs",
+    "phone.stage": "Lumières de scène",
     "phone.blackout": "Blackout",
     "phone.blackoutOn": "Blackout activé",
     "phone.tapAgain": "Touchez de nouveau pour le blackout",

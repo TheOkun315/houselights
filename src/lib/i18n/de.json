@@ -375,6 +375,8 @@
     "phone.lockLabel": "Diese Fernbedienung sperren",
     "phone.master": "Master",
     "phone.house": "Saallicht",
+    "phone.faders": "Regler",
+    "phone.stage": "Bühnenlicht",
     "phone.blackout": "Blackout",
     "phone.blackoutOn": "Blackout an",
     "phone.tapAgain": "Noch einmal tippen für Blackout",

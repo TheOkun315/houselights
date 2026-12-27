@@ -372,6 +372,8 @@
     "phone.lockLabel": "Kunci remote ini",
     "phone.master": "Master",
     "phone.house": "Lampu ruangan",
+    "phone.faders": "Fader",
+    "phone.stage": "Lampu panggung",
     "phone.blackout": "Blackout",
     "phone.blackoutOn": "Blackout aktif",
     "phone.tapAgain": "Ketuk lagi untuk blackout",

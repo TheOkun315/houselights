@@ -436,6 +436,9 @@ struct Page {
     /// How bright the house lights are set, 0 to 1, when the show has any (then the page shows their fader).
     #[serde(skip_serializing_if = "Option::is_none")]
     house: Option<f32>,
+    /// The other faders on Live, folded away on the page until they are asked for.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    faders: Vec<Fader>,
     /// The tempo, when the show has effects or macros that follow it (then the page shows Tap).
     #[serde(skip_serializing_if = "Option::is_none")]
     tempo: Option<f32>,
@@ -642,6 +645,14 @@ struct ByHand {
 }
 
 #[derive(Serialize)]
+struct Fader {
+    id: String,
+    /// Empty for the stage's: the page says that in its own language.
+    name: String,
+    level: f32,
+}
+
+#[derive(Serialize)]
 struct Button {
     id: String,
     name: String,
@@ -672,6 +683,11 @@ fn page(show: &Show, engine: &Engine) -> Page {
         example: show.is_example(),
         before: live.before.is_some() && !live.panic,
         house: live.house,
+        faders: live.faders.iter().map(|(id, level)| Fader {
+            id: id.clone(),
+            name: show.groups.iter().find(|g| g.id == *id).map_or_else(String::new, |g| g.name.clone()),
+            level: *level,
+        }).collect(),
         tempo: follows_tempo(show).then_some(live.tempo),
         songs: show
             .macros
@@ -728,6 +744,8 @@ fn allowed(action: &Action, show: &Show) -> Option<String> {
         Action::ToggleScene { scene: id, .. } => scene(id).map(|n| format!("Switch {n}")),
         Action::SetMaster { level: Some(level), .. } if level.is_finite() => Some(format!("Master {}%", (level.clamp(0.0, 1.0) * 100.0).round())),
         Action::SetIntensity { target: Target::House, level: Some(level), .. } if level.is_finite() => crate::osc::house_level(*level, show),
+        // Only the faders that Live has.
+        Action::MoveFader { fader, level } if level.is_finite() && show.live_faders().contains(&fader.as_str()) => Some(crate::journal::words(action, show)),
         Action::Blackout { on } => Some(match on {
             Some(true) => "Blackout on".into(),
             Some(false) => "Blackout off".into(),
@@ -1224,6 +1242,15 @@ mod tests {
         for other in [level(Target::House, None), level(Target::House, Some(f32::NAN)), level(Target::All, Some(0.4)), level(Target::Fixture("h".into()), Some(0.4))] {
             assert_eq!(allowed(&other, &lit), None, "{other:?}");
         }
+        // The faders that are on Live, and no other group.
+        let fader = |fader: &str, level| Action::MoveFader { fader: fader.into(), level };
+        let group = |id: &str, name: &str| crate::show::Group { id: id.into(), name: name.into(), fixtures: vec!["h".into()] };
+        let faders = Show { groups: vec![group("s", "Speaker"), group("p", "PARs")], faders: Some(vec!["s".into()]), ..lit.clone() };
+        assert_eq!(allowed(&fader("s", 0.4), &faders).as_deref(), Some("Speaker fader 40%"));
+        for other in [fader("p", 0.4), fader("@stage", 0.4), fader("gone", 0.4), fader("s", f32::NAN)] {
+            assert_eq!(allowed(&other, &faders), None, "{other:?}");
+        }
+        assert_eq!(allowed(&fader("@stage", 0.4), &lit).as_deref(), Some("Stage lights fader 40%"));
         let mut with_songs = show.clone();
         with_songs.macros = vec![
             crate::show::Macro { id: "m".into(), name: "Lights up".into(), ..Default::default() },

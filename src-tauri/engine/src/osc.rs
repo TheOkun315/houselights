@@ -202,7 +202,8 @@ fn enter(shared: &Mutex<Shared>, from: &str, message: String, result: Result<Str
     };
     let line = format!("{from}: {message}{said}");
     // A fader being moved sends many: the service log keeps the last.
-    match ["Master ", HOUSE_LEVEL].into_iter().find(|fader| message.starts_with(fader) && message.ends_with('%')) {
+    let group = || message.rsplit_once(' ').map(|(name, _)| name).filter(|name| name.ends_with(" fader"));
+    match ["Master ", HOUSE_LEVEL].into_iter().find(|fader| message.starts_with(fader)).or_else(group).filter(|_| message.ends_with('%')) {
         Some(fader) => crate::journal::note_folded(line, format!("{from} {fader}")),
         None => crate::journal::note(line),
     }

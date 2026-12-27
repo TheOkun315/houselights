@@ -6,6 +6,12 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.78.0 Beta (26 December 2026)
+
+- **The group faders are on phones too:** the button with three sliders, beside **House lights**, opens the ones that Live has, so you can
+  set the speaker's light from a seat in the room. They stay folded away until then. Blackout stays in reach, also on a phone held sideways.
+- On a very narrow phone, **Tap** no longer covers part of **Master**.
+
 ## 0.77.0 Beta (26 December 2026)
 
 - **Faders for groups on Live,** beside the house lights' own: Speaker, PARs, Musicians, whichever you like. Select the lights on **Stage**,

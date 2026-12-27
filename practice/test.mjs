@@ -119,6 +119,11 @@ assert.equal((await mac.act({ do: "setMaster" })).status, 403);
 assert.equal((await mac.act("{")).status, 400);
 await mac.act({ do: "setIntensity", target: "house", level: 0.5, fade: 0 });
 assert.equal((await mac.state()).house, 0.5);
+await mac.act({ do: "moveFader", fader: "@stage", level: 0.8 });
+await mac.act({ do: "moveFader", fader: "speaker", level: 0.4 });
+await mac.act({ do: "moveFader", fader: "@stage", level: 0.4 });
+assert.deepEqual((await mac.state()).faders.map((f) => f.level), [0.4, 0.2]);
+assert.equal((await mac.act({ do: "moveFader", fader: "gone", level: 1 })).status, 403);
 assert.equal((await mac.ask("/api/skip", { at: state.clock.at, skip: true })).clock.skipped, true);
 
 // Messages: sent, seen, taken back.
@@ -192,7 +197,7 @@ assert.equal(notes(), masters + 2);
 
 // Noted addresses: a fixed shape, so nothing typed or named can be in one.
 for (const [url, options] of mac.sent) {
-  assert.match(url, /^noted\?v=[0-9a-f]{8}&n=\d+&what=(scene|scene-off|go|back|master|house|blackout|before|hand|skip|message|take-back|tempo|check|check-open|describe|song|song-stop)$/);
+  assert.match(url, /^noted\?v=[0-9a-f]{8}&n=\d+&what=(scene|scene-off|go|back|master|house|fader|blackout|before|hand|skip|message|take-back|tempo|check|check-open|describe|song|song-stop)$/);
   assert.equal(options.credentials, "omit");
 }
 assert.equal(new Set(mac.sent.map(([url]) => url.slice(0, 16))).size, 1, "one number for one visit");
