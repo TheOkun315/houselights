@@ -1300,6 +1300,7 @@
     "action.releaseScene": "씬 끄기",
     "action.toggleScene": "씬 전환",
     "action.setIntensity": "밝기 설정",
+    "action.moveFader": "페이더 이동 (균형 유지)",
     "action.setColor": "색상 설정",
     "action.setMaster": "마스터 설정",
     "action.blackout": "블랙아웃",

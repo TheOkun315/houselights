@@ -1324,6 +1324,7 @@
     "action.releaseScene": "Désactiver la scène",
     "action.toggleScene": "Basculer la scène",
     "action.setIntensity": "Régler la luminosité",
+    "action.moveFader": "Déplacer un curseur (garde l’équilibre)",
     "action.setColor": "Régler la couleur",
     "action.setMaster": "Régler le général",
     "action.blackout": "Blackout",

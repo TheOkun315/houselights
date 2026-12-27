@@ -382,8 +382,8 @@ pub enum Action {
     Panic,
     SetIntensity { target: Target, #[serde(default)] level: Option<f32>, #[serde(default)] fade: f32 },
     /// A fader on Live: brings the brightest of its lights to `level` and the others along, so that their balance stays (0.77.0).
-    /// `fader` is a group, or `STAGE`.
-    MoveFader { fader: String, level: f32 },
+    /// `fader` is a group, or `STAGE`. `level` is missing when a MIDI or OSC message brings it.
+    MoveFader { fader: String, #[serde(default)] level: Option<f32> },
     /// `color` is `#rrggbb`.
     SetColor { target: Target, color: String, #[serde(default)] fade: f32 },
     /// One tap of the beat (23 Dec). Two or more taps less than two seconds apart set the tempo; any tap also puts

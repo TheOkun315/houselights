@@ -1300,6 +1300,7 @@
     "action.releaseScene": "关闭场景",
     "action.toggleScene": "切换场景",
     "action.setIntensity": "设置亮度",
+    "action.moveFader": "移动推杆（保持比例）",
     "action.setColor": "设置颜色",
     "action.setMaster": "设置总控",
     "action.blackout": "全黑",

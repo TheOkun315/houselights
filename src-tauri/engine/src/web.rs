@@ -745,7 +745,7 @@ fn allowed(action: &Action, show: &Show) -> Option<String> {
         Action::SetMaster { level: Some(level), .. } if level.is_finite() => Some(format!("Master {}%", (level.clamp(0.0, 1.0) * 100.0).round())),
         Action::SetIntensity { target: Target::House, level: Some(level), .. } if level.is_finite() => crate::osc::house_level(*level, show),
         // Only the faders that Live has.
-        Action::MoveFader { fader, level } if level.is_finite() && show.live_faders().contains(&fader.as_str()) => Some(crate::journal::words(action, show)),
+        Action::MoveFader { fader, level: Some(level) } if level.is_finite() && show.live_faders().contains(&fader.as_str()) => Some(crate::journal::words(action, show)),
         Action::Blackout { on } => Some(match on {
             Some(true) => "Blackout on".into(),
             Some(false) => "Blackout off".into(),
@@ -1243,7 +1243,7 @@ mod tests {
             assert_eq!(allowed(&other, &lit), None, "{other:?}");
         }
         // The faders that are on Live, and no other group.
-        let fader = |fader: &str, level| Action::MoveFader { fader: fader.into(), level };
+        let fader = |fader: &str, level| Action::MoveFader { fader: fader.into(), level: Some(level) };
         let group = |id: &str, name: &str| crate::show::Group { id: id.into(), name: name.into(), fixtures: vec!["h".into()] };
         let faders = Show { groups: vec![group("s", "Speaker"), group("p", "PARs")], faders: Some(vec!["s".into()]), ..lit.clone() };
         assert_eq!(allowed(&fader("s", 0.4), &faders).as_deref(), Some("Speaker fader 40%"));

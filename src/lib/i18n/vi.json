@@ -1300,6 +1300,7 @@
     "action.releaseScene": "Tắt cảnh",
     "action.toggleScene": "Chuyển đổi cảnh",
     "action.setIntensity": "Đặt độ sáng",
+    "action.moveFader": "Di chuyển thanh trượt (giữ tỉ lệ)",
     "action.setColor": "Đặt màu",
     "action.setMaster": "Đặt master",
     "action.blackout": "Blackout",

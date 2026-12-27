@@ -1324,6 +1324,7 @@
     "action.releaseScene": "I-off ang scene",
     "action.toggleScene": "I-toggle ang scene",
     "action.setIntensity": "I-set ang liwanag",
+    "action.moveFader": "Igalaw ang fader (nananatili ang balanse)",
     "action.setColor": "I-set ang kulay",
     "action.setMaster": "I-set ang master",
     "action.blackout": "Blackout",

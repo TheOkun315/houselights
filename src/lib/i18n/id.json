@@ -1300,6 +1300,7 @@
     "action.releaseScene": "Matikan scene",
     "action.toggleScene": "Alihkan scene",
     "action.setIntensity": "Atur kecerahan",
+    "action.moveFader": "Gerakkan fader (keseimbangan tetap)",
     "action.setColor": "Atur warna",
     "action.setMaster": "Atur master",
     "action.blackout": "Blackout",

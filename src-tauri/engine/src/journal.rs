@@ -175,7 +175,10 @@ pub fn words(action: &Action, show: &Show) -> String {
         },
         Action::MoveFader { fader, level } => {
             let name = if fader == crate::show::STAGE { "Stage lights".to_owned() } else { target(&Target::Group(fader.clone())) };
-            format!("{name} fader {}%", (level.clamp(0.0, 1.0) * 100.0).round())
+            match level {
+                Some(level) => format!("{name} fader {}%", (level.clamp(0.0, 1.0) * 100.0).round()),
+                None => format!("{name} fader"),
+            }
         }
         Action::SetColor { target: t, color, .. } => format!("{} to {color}", target(t)),
         Action::TapTempo => "Tap".into(),

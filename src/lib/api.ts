@@ -92,7 +92,7 @@ export type Action =
   | { do: "blackout"; on: boolean | null }
   | { do: "setIntensity"; target: Target; level: number | null; fade: number }
   /** A fader on Live: `fader` is a group's id or STAGE. Its lights keep their balance. */
-  | { do: "moveFader"; fader: string; level: number }
+  | { do: "moveFader"; fader: string; level: number | null }
   | { do: "setColor"; target: Target; color: string; fade: number }
   | { do: "tapTempo" }
   | { do: "lookBefore" }

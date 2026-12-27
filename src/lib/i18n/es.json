@@ -1324,6 +1324,7 @@
     "action.releaseScene": "Apagar escena",
     "action.toggleScene": "Alternar escena",
     "action.setIntensity": "Fijar brillo",
+    "action.moveFader": "Mover control (mantiene el equilibrio)",
     "action.setColor": "Fijar color",
     "action.setMaster": "Fijar Master",
     "action.blackout": "Blackout",

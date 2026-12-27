@@ -774,7 +774,7 @@ impl Rig {
             Action::LookBefore => self.can_go_before(now),
             Action::SetIntensity { target, level: Some(level), .. } => level.is_finite() && !self.targets(target).is_empty(),
             Action::SetIntensity { .. } => false,
-            Action::MoveFader { fader, level } => level.is_finite() && self.fader_level(fader).is_some(),
+            Action::MoveFader { fader, level } => level.is_some_and(f32::is_finite) && self.fader_level(fader).is_some(),
             Action::SetColor { target, color, .. } => color::parse(color).is_some() && !self.targets(target).is_empty(),
             Action::TapTempo | Action::SetTempo { .. } => false,
         };
@@ -861,7 +861,7 @@ impl Rig {
                 }
             }
             Action::SetIntensity { .. } => {}
-            Action::MoveFader { fader, level } if level.is_finite() => self.move_fader(fader, level.clamp(0.0, 1.0) * 255.0, now),
+            Action::MoveFader { fader, level: Some(level) } if level.is_finite() => self.move_fader(fader, level.clamp(0.0, 1.0) * 255.0, now),
             Action::MoveFader { .. } => {}
             Action::SetColor { target, color, fade } => {
                 if let Some(rgb) = color::parse(color) {

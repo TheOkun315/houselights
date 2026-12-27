@@ -1324,6 +1324,7 @@
     "action.releaseScene": "Desligar cena",
     "action.toggleScene": "Alternar cena",
     "action.setIntensity": "Definir brilho",
+    "action.moveFader": "Mover controle (mantém o equilíbrio)",
     "action.setColor": "Definir cor",
     "action.setMaster": "Definir master",
     "action.blackout": "Blackout",

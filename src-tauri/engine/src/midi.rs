@@ -270,12 +270,12 @@ fn interpret(show: &Show, message: &MidiMessage, continuous: bool) -> Vec<Action
     show.midi.mappings.iter().filter(|m| {
         m.kind == message.kind && m.note == message.number && m.channel.is_none_or(|c| c == message.channel)
     }).filter_map(|m| {
-        let level_action = matches!(m.action, Action::SetMaster { .. } | Action::SetIntensity { .. });
+        let level_action = matches!(m.action, Action::SetMaster { .. } | Action::SetIntensity { .. } | Action::MoveFader { .. });
         if message.kind == MidiKind::Control {
             if level_action != continuous { return None; }
             let mut action = m.action.clone();
             match &mut action {
-                Action::SetMaster { level, .. } | Action::SetIntensity { level, .. } => *level = Some(f32::from(message.value) / 127.0),
+                Action::SetMaster { level, .. } | Action::SetIntensity { level, .. } | Action::MoveFader { level, .. } => *level = Some(f32::from(message.value) / 127.0),
                 _ => {}
             }
             Some(action)
@@ -355,12 +355,13 @@ mod tests {
     }
     #[test]
     fn cc_levels_and_channel_matching() {
-        for action in [Action::SetMaster { level: None, fade: 0.0 }, Action::SetIntensity { target: Target::Group("g".into()), level: None, fade: 0.0 }, Action::SetIntensity { target: Target::Fixture("f".into()), level: None, fade: 0.0 }] {
+        for action in [Action::SetMaster { level: None, fade: 0.0 }, Action::SetIntensity { target: Target::Group("g".into()), level: None, fade: 0.0 }, Action::SetIntensity { target: Target::Fixture("f".into()), level: None, fade: 0.0 },
+            Action::MoveFader { fader: "g".into(), level: None }] {
             let mut show = Show::default();
             show.midi.mappings.push(MidiMapping { kind: MidiKind::Control, note: 7, channel: Some(2), action: action.clone() });
             for value in [0, 64, 127] {
                 let mut expected = action.clone();
-                match &mut expected { Action::SetMaster { level, .. } | Action::SetIntensity { level, .. } => *level = Some(f32::from(value) / 127.0), _ => unreachable!() }
+                match &mut expected { Action::SetMaster { level, .. } | Action::SetIntensity { level, .. } | Action::MoveFader { level, .. } => *level = Some(f32::from(value) / 127.0), _ => unreachable!() }
                 assert_eq!(interpret(&show, &message(0xb1, 7, value), true), vec![expected]);
             }
             assert!(interpret(&show, &message(0xb0, 7, 127), true).is_empty());

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { app, numberOf } from "./app.svelte";
-  import type { Action, Target } from "./api";
+  import { app, faderName, liveFaders, numberOf } from "./app.svelte";
+  import { STAGE, type Action, type Target } from "./api";
   import { t } from "./i18n.svelte";
 
   let { action, onchange, inMacro = false, numbers = !inMacro }: {
@@ -13,11 +13,9 @@
   } = $props();
 
   const show = $derived(app.show);
-  /** Not the faders on Live: `setIntensity` is what a mapping or a macro uses. */
-  type Kind = Exclude<Action["do"], "moveFader">;
   /** The kinds in the order shown. Each one's label is the key `action.<kind>`. */
-  const KINDS: Kind[] = [
-    "fireScene", "releaseScene", "toggleScene", "setIntensity", "setColor", "setMaster", "blackout",
+  const KINDS: Action["do"][] = [
+    "fireScene", "releaseScene", "toggleScene", "setIntensity", "moveFader", "setColor", "setMaster", "blackout",
     "go", "back", "goToCue", "stopCues", "lookBefore", "runMacro", "panic", "tapTempo", "setTempo",
   ];
   const kinds = $derived(
@@ -29,7 +27,7 @@
     }),
   );
 
-  function create(kind: Kind): Action {
+  function create(kind: Action["do"]): Action {
     const level = numbers ? null : 1;
     switch (kind) {
       case "fireScene":
@@ -46,6 +44,8 @@
         return { do: kind, on: null };
       case "setIntensity":
         return { do: kind, target: "all", level, fade: 0 };
+      case "moveFader":
+        return { do: kind, fader: liveFaders(show)[0] ?? STAGE, level };
       case "setColor":
         return { do: kind, target: "all", color: "#ffffff", fade: 0 };
       case "setTempo":
@@ -62,7 +62,7 @@
 </script>
 
 <div class="row">
-  <select aria-label={t("action.action")} value={action.do} onchange={(e) => onchange(create(e.currentTarget.value as Kind))}>
+  <select aria-label={t("action.action")} value={action.do} onchange={(e) => onchange(create(e.currentTarget.value as Action["do"]))}>
     {#each kinds as kind (kind)}<option value={kind}>{t(`action.${kind}`)}</option>{/each}
   </select>
 
@@ -77,6 +77,10 @@
   {:else if "macro" in action}
     <select aria-label={t("action.macro")} value={action.macro} onchange={(e) => change({ macro: e.currentTarget.value })}>
       {#each show.macros as m (m.id)}<option value={m.id}>{m.name}</option>{/each}
+    </select>
+  {:else if action.do === "moveFader"}
+    <select aria-label={t("live.faders")} value={action.fader} onchange={(e) => change({ fader: e.currentTarget.value })}>
+      {#each [STAGE, ...show.groups.map((g) => g.id)] as id (id)}<option value={id}>{faderName(id)}</option>{/each}
     </select>
   {:else if action.do === "setTempo"}
     <label class="bpm"><input type="number" min="40" max="240" step="1" aria-label={t("action.bpm")} value={action.bpm} onchange={(e) => change({ bpm: Math.min(240, Math.max(40, Number(e.currentTarget.value) || 120)) })} /> {t("action.bpm")}</label>

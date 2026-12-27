@@ -277,7 +277,7 @@ fn with_value(action: &Action, argument: Argument, value: Option<f32>) -> Result
     let mut action = action.clone();
     match &mut action {
         // Faders. 0 is a level here, not a released button.
-        Action::SetMaster { level: level @ None, .. } | Action::SetIntensity { level: level @ None, .. } => {
+        Action::SetMaster { level: level @ None, .. } | Action::SetIntensity { level: level @ None, .. } | Action::MoveFader { level: level @ None, .. } => {
             *level = Some(value.ok_or("This address needs a number from 0 to 1")?);
             return Ok(Some(action));
         }

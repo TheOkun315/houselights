@@ -449,7 +449,7 @@ fn the_house_fader_moves_only_house_lights_and_never_jumps() {
 }
 
 fn fader(fader: &str, level: f32) -> Action {
-    Action::MoveFader { fader: fader.into(), level }
+    Action::MoveFader { fader: fader.into(), level: Some(level) }
 }
 
 #[test]

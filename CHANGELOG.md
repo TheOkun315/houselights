@@ -6,6 +6,12 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.79.0 Beta (26 December 2026)
+
+- **A real fader box can move the faders on Live:** in **Remote › ProPresenter and MIDI**, choose **Move fader (keeps balance)** and then
+  **Stage lights** or a group. Unlike **Set brightness**, which puts all its lights at one level, the lights keep their balance. Macros and OSC
+  can do it too. Not yet tried with a real fader box.
+
 ## 0.78.0 Beta (26 December 2026)
 
 - **The group faders are on phones too:** the button with three sliders, beside **House lights**, opens the ones that Live has, so you can

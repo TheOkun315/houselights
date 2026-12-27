@@ -1324,6 +1324,7 @@
     "action.releaseScene": "Szene ausschalten",
     "action.toggleScene": "Szene umschalten",
     "action.setIntensity": "Helligkeit einstellen",
+    "action.moveFader": "Regler bewegen (Verhältnis bleibt)",
     "action.setColor": "Farbe einstellen",
     "action.setMaster": "Master einstellen",
     "action.blackout": "Blackout",

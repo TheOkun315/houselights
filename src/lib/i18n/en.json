@@ -1324,6 +1324,7 @@
     "action.releaseScene": "Turn off scene",
     "action.toggleScene": "Toggle scene",
     "action.setIntensity": "Set brightness",
+    "action.moveFader": "Move fader (keeps balance)",
     "action.setColor": "Set colour",
     "action.setMaster": "Set master",
     "action.blackout": "Blackout",
