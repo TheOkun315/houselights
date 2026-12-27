@@ -139,7 +139,7 @@
 <section id="download">
   <h2>Descargar e instalar</h2>
   <a class="get" href="LightUsher.zip" download>Descargar LightUsher.zip</a>
-  <p class="version">Versión 0.82.0 Beta, 27 de diciembre de 2026. <a href="#whats-new">Novedades</a></p>
+  <p class="version">Versión 0.82.1 Beta, 27 de diciembre de 2026. <a href="#whats-new">Novedades</a></p>
   <ol>
     <li>Haz doble clic en <code>LightUsher.zip</code>. Se abre una carpeta con la app, el README y shows de ejemplo. Para explorar antes de conectar nada, abre <code>Worship Service.json</code> con <b class="ui">Archivo › Abrir show…</b>: un servicio completo de una iglesia inventada, el mismo que aparece en estas imágenes. ¿Nuevo en iluminación? El <a href="tutorial-es.html">tutorial paso a paso</a> arma un show más pequeño desde cero, con un show para descargar en cada paso (también están en la carpeta <code>Tutorial</code> del zip).</li>
     <li>Arrastra <b class="ui">LightUsher</b> a <b class="ui">Applications</b> (Aplicaciones).</li>
@@ -424,14 +424,13 @@
   <!-- WHATS-NEW -->
 <p>LightUsher was called HouseLights until version 0.73.1, and the notes of those versions say so.</p>
 <p>Version numbers: <b>1.0.1, 1.0.2</b> fix things and add nothing new to learn. <b>1.1, 1.2</b> add features. <b>2.0</b> only if show files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with each release.</p>
+<h3 id="v0.82.1">0.82.1 Beta (27 de diciembre de 2026)</h3>
+<ul><li><b>Arrange stage:</b> pressing <b>Draw again</b> or <b>Remove</b> twice very quickly no longer does it twice to the same drawings.</li><li>A big <b>Dots</b> light that is drawn again no longer lands on top of itself.</li></ul>
 <h3 id="v0.82.0">0.82.0 Beta (27 de diciembre de 2026)</h3>
 <ul><li><b>Draw a whole arrangement again:</b> in <b>Arrange stage</b>, pick the drawings you arranged and press <b>Draw these 10 again</b> (or ⌘D). The same arrangement appears once more, below it or where there is room, already picked: drag it into place. <b>Remove 10 copies</b> takes the picked ones away.</li><li><b>The light itself brings its copies:</b> clicking or boxing the original, the one with the description, picks all its copies too. Click it again, or draw the box again, for only what you touched. A copy is still picked by itself.</li><li><b>One light can be drawn in up to 100 places</b> (13 before), and drawing many is no more work for the Mac than before. Version 0.81.1 and older show only the first 13.</li></ul>
 <h3 id="v0.81.1">0.81.1 Beta (27 de diciembre de 2026)</h3>
 <p>Found by a review of 0.81.0:</p>
 <ul><li><b>Arrange stage:</b> after <b>Remove a copy</b>, the last drawing that is left is picked, not all of them; and Shift-click to let go of one no longer drags the others along.</li><li><b>The speaker in the dark:</b> a pulse, strobe, chase or flicker on lights that are off no longer hides the warning, and after the cues are moved <b>Ready for service?</b> still names the right ones.</li><li>A touch panel that still shows its buttons of a moment ago can never move the wrong group.</li></ul>
-<h3 id="v0.81.0">0.81.0 Beta (27 de diciembre de 2026)</h3>
-<ul><li><b>Move any drawings of a light together:</b> in <b>Arrange stage</b>, a light drawn in many places is no longer all or nothing. Click one drawing, Shift-click more or draw a box, also across several lights, and drag just those; the rest stay put. The arrow keys move them too. A double-click picks a light with all its drawings.</li><li>What moves together keeps its distances: it stops when the first one reaches the edge of the plan.</li><li><b>The speaker in the dark:</b> in <b>Walk through…</b>, tick the groups that should always be lit. A ⚠ marks each cue that leaves them dark, and <b>Ready for service?</b> names those cues. <b>Dark on purpose</b> is for a cue where it is meant, such as a video. It only tells you; no light changes.</li><li><b>Fixed, found by a review of the panel faders:</b> a fader taken off Live lost its tick under <b>Choose buttons</b> when another button was ticked; a level could get lost when a second button's levels were opened while the first was still on its way (panel program 53); and two groups can no longer be mistaken for each other. <code>panel/flash.sh --port</code> asks which board it is when the board does not say so.</li></ul>
-<p>Panel program 53.</p>
 <p><a href="releases-es.html"><b>Todas las versiones desde la primera</b></a></p>
 <!-- /WHATS-NEW -->
 </section>
