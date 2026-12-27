@@ -31,7 +31,8 @@ Conviene saber:
 • La conexión con la Mac no está cifrada: usa una red Wi-Fi de confianza
 • Pruébala antes de un servicio, no durante uno
 
-Consigue LightUsher para Mac: escribe a houselights@theokun.com
+Consigue LightUsher para Mac, gratis: https://lightusher.com
+Preguntas: houselights@theokun.com
 
 Mac es una marca de Apple Inc. LightUsher no está hecha ni respaldada por Apple.
 

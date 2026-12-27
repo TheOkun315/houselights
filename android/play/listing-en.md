@@ -31,7 +31,8 @@ Good to know:
 • The connection to the Mac is not encrypted, so use a Wi-Fi network that you trust
 • Try it before a service, not during one
 
-Get LightUsher for Mac: write to houselights@theokun.com
+Get LightUsher for Mac, free: https://lightusher.com
+Questions: houselights@theokun.com
 
 Mac is a trademark of Apple Inc. LightUsher is not made or endorsed by Apple.
 
