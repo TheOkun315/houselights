@@ -24,7 +24,7 @@ vite.config.ts.timestamp-*
 
 # ChatGPT job costs (a local log)
 /handoff/chatgpt-job-costs.jsonl
-# What ChatGPT writes for HouseLights through the shared queue; Claude looks it over and moves it to its place.
+# What ChatGPT writes for LightUsher through the shared queue; Claude looks it over and moves it to its place.
 /handoff/exchange/
 .private-words
 CLAUDE.local.md

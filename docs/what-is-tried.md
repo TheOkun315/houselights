@@ -1,13 +1,13 @@
 # What has been tried for real
 
-HouseLights is in beta. It has a large set of automatic tests, but a test is not a room full of lights, so this page says
+LightUsher is in beta. It has a large set of automatic tests, but a test is not a room full of lights, so this page says
 which parts have met real equipment and which have not yet. **It has not run a live service yet.** Try anything in the second list on your own lights before you
 rely on it in a service.
 
 ## Tried on real equipment
 
 - A first try on a church's lights, through a DMXking ultraDMX MAX, with a show imported from Lightkey.
-- Touch panels (4", 2.8" and 2.4") on USB and on Wi-Fi: their buttons, lock PIN, and updates from HouseLights.
+- Touch panels (4", 2.8" and 2.4") on USB and on Wi-Fi: their buttons, lock PIN, and updates from LightUsher.
 - The phone remote on phones, and updating the app from inside the app.
 
 ## UNTESTED on real equipment

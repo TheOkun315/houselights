@@ -17,7 +17,7 @@ page.paste(logo.convert("RGB"), (70, 70), mask.resize((360, 360), Image.LANCZOS)
 draw = ImageDraw.Draw(page)
 def font(size, bold):
     return ImageFont.truetype("/System/Library/Fonts/HelveticaNeue.ttc", size, index=1 if bold else 0)
-draw.text((490, 150), "HouseLights", font=font(82, True), fill=(255, 255, 255))
+draw.text((490, 150), "LightUsher", font=font(82, True), fill=(255, 255, 255))
 draw.text((494, 250), "Your church's lights,", font=font(38, False), fill=(174, 182, 193))
 draw.text((494, 298), "from your phone.", font=font(38, False), fill=(255, 182, 77))
 page.save(out / "feature-1024x500.png")

@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="looking">Mencari HouseLights di jaringan ini…</string>
-    <string name="found">HouseLights ada di sini:</string>
-    <string name="none">HouseLights tidak ditemukan. Pastikan ponsel ini tersambung ke Wi-Fi gereja, Mac menyala, dan ponsel diaktifkan di HouseLights di bawah Remote.</string>
+    <string name="looking">Mencari LightUsher di jaringan ini…</string>
+    <string name="found">LightUsher ada di sini:</string>
+    <string name="none">LightUsher tidak ditemukan. Pastikan ponsel ini tersambung ke Wi-Fi gereja, Mac menyala, dan ponsel diaktifkan di LightUsher di bawah Remote.</string>
     <string name="no_wifi">Ponsel ini tidak memakai Wi-Fi. Sambungkan dulu ke Wi-Fi gereja.</string>
-    <string name="lost">HouseLights berhenti menjawab.</string>
+    <string name="lost">LightUsher berhenti menjawab.</string>
     <string name="again">Cari lagi</string>
     <string name="scan">Pindai kode QR</string>
-    <string name="scan_hint">Arahkan kamera ke kode QR di Mac, di HouseLights di bawah Remote.</string>
-    <string name="scan_wrong">Itu bukan kode dari HouseLights.</string>
-    <string name="no_camera">Kamera tidak bisa dipakai. Izinkan untuk HouseLights di pengaturan ponsel ini, atau ketik alamatnya.</string>
-    <string name="old_browser">Browser bawaan ponsel ini terlalu lama untuk HouseLights. Perbarui Android System WebView dan Chrome di Play Store, lalu buka HouseLights lagi.</string>
+    <string name="scan_hint">Arahkan kamera ke kode QR di Mac, di LightUsher di bawah Remote.</string>
+    <string name="scan_wrong">Itu bukan kode dari LightUsher.</string>
+    <string name="no_camera">Kamera tidak bisa dipakai. Izinkan untuk LightUsher di pengaturan ponsel ini, atau ketik alamatnya.</string>
+    <string name="old_browser">Browser bawaan ponsel ini terlalu lama untuk LightUsher. Perbarui Android System WebView dan Chrome di Play Store, lalu buka LightUsher lagi.</string>
     <string name="practice">Coba tanpa Mac</string>
     <string name="privacy">Privasi</string>
     <string name="type">Ketik alamatnya…</string>
-    <string name="type_hint">Alamatnya ada di Mac, di HouseLights di bawah Remote. Contohnya 192.168.1.20:7701</string>
+    <string name="type_hint">Alamatnya ada di Mac, di LightUsher di bawah Remote. Contohnya 192.168.1.20:7701</string>
     <string name="bad_address">Itu bukan alamat di jaringan ini.</string>
     <string name="open">Buka</string>
     <string name="cancel">Batal</string>

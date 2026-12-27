@@ -43,7 +43,7 @@ def qxw():
         places.append(f'  <MonFixItem ID="{i}" XPos="{int(x * 1000)}" YPos="{int(y * 1000)}"/>')
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE Workspace>\n'
             '<Workspace xmlns="http://www.qlcplus.org/Workspace" CurrentWindow="FixtureManager">\n'
-            ' <Creator>\n  <Name>Q Light Controller Plus</Name>\n  <Version>4.13.1</Version>\n  <Author>HouseLights example</Author>\n </Creator>\n'
+            ' <Creator>\n  <Name>Q Light Controller Plus</Name>\n  <Version>4.13.1</Version>\n  <Author>LightUsher example</Author>\n </Creator>\n'
             ' <Engine>\n' + "\n".join(fixtures) + '\n </Engine>\n'
             ' <Monitor DisplayMode="1" ShowLabels="1">\n' + "\n".join(places) + '\n </Monitor>\n</Workspace>\n')
 
@@ -59,7 +59,7 @@ def mvr():
             f'       <GDTFSpec>Generic@{model}.gdtf</GDTFSpec>\n       <GDTFMode>Standard</GDTFMode>\n'
             f'       <FixtureID>{i + 1}</FixtureID>\n       <Addresses><Address break="0">{address}</Address></Addresses>\n'
             f'      </Fixture>')
-    scene = ('<?xml version="1.0" encoding="UTF-8"?>\n<GeneralSceneDescription verMajor="1" verMinor="6" provider="HouseLights example">\n'
+    scene = ('<?xml version="1.0" encoding="UTF-8"?>\n<GeneralSceneDescription verMajor="1" verMinor="6" provider="LightUsher example">\n'
              ' <Scene>\n  <Layers>\n   <Layer name="Lights" uuid="00000000-0000-4000-8000-100000000000">\n    <ChildList>\n'
              + "\n".join(objects) + '\n    </ChildList>\n   </Layer>\n  </Layers>\n </Scene>\n</GeneralSceneDescription>\n')
     data = io.BytesIO()

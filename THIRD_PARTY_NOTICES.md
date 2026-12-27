@@ -1,6 +1,6 @@
 # Third-party notices
 
-HouseLights is free software under the GNU GPL v3 or later (see `LICENSE`). It is built from the open-source work below, each under its own
+LightUsher is free software under the GNU GPL v3 or later (see `LICENSE`). It is built from the open-source work below, each under its own
 licence. Made by `scripts/third-party-notices.py`; run it again after changing a dependency.
 
 ## Data and fonts

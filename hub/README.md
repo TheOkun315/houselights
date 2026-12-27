@@ -1,6 +1,6 @@
 # Building hub
 
-An ESP32-C5 that speaks Zigbee to wall switches and bulbs around the building, for HouseLights. **UNTESTED: it builds, but no
+An ESP32-C5 that speaks Zigbee to wall switches and bulbs around the building, for LightUsher. **UNTESTED: it builds, but no
 board has run it yet.** It has run on a Mac with a made-up plug (below).
 
 ## Parts
@@ -30,22 +30,22 @@ Check the order of the pins on your own screen: some are sold with GND and VCC t
 
 ![The hub's screens](screens.png)
 
-The name on top. Then a full dot for what is there and a ring for what is missing: other hubs, lights, HouseLights.
+The name on top. Then a full dot for what is there and a ring for what is missing: other hubs, lights, LightUsher.
 
 ## Putting it on Wi-Fi
 
 A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, and nothing is plugged into the Mac.
 
-1. Put the program on it (step 1 below), and leave it plugged in with HouseLights open.
+1. Put the program on it (step 1 below), and leave it plugged in with LightUsher open.
 2. **Live › Rooms › Set up rooms…**, under **Hubs**: give it a name, then **Same Wi-Fi as the panels** or **Set up Wi-Fi…**.
-3. When it says **ready on** your network, unplug it and hang it up. HouseLights finds it again within seconds, also when its
+3. When it says **ready on** your network, unplug it and hang it up. LightUsher finds it again within seconds, also when its
    address changes. **Not answering** means that it has no power or no Wi-Fi.
 
 - **Updates** come over Wi-Fi: **Update hub** in the same place. A hub that nobody can reach within three minutes of an update goes
   back to its old program by itself, and so does one whose new program cannot start Zigbee.
 - **The first hub is the main one.** Press **Make it a helper** on every other one: it joins the main hub and carries its signal
   further.
-- **Only this HouseLights can use it.** Both prove a key to each other, which goes to the hub over the cable and never over Wi-Fi.
+- **Only this LightUsher can use it.** Both prove a key to each other, which goes to the hub over the cable and never over Wi-Fi.
   For another Mac, or another network, plug the hub in there once.
 - It has to be on the same network as the Mac, and a guest network usually keeps devices apart.
 - **Keep the key to the church's own panels and Mac.** Any device that has the building's key can switch every light.
@@ -57,24 +57,24 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
 ## Trying the first one with a wall switch
 
 1. `pio run -d hub/firmware -e xiao -t upload` (16 MB boards: `-e c5-16mb`, 4 MB: `-e c5`), with only the C5 plugged in.
-   HouseLights leaves a hub alone.
+   LightUsher leaves a hub alone.
 2. Open it at 115200 (`pio device monitor -d hub/firmware`) and type `PAIR:120`.
 3. Hold the switch's button until its light blinks. `LIGHT:<address>:<endpoint>:?` means it has joined.
 4. `SET:<address>:<endpoint>:on`, then `off`. The hub repeats what the switch answers.
 5. Press the switch by hand. The hub should say so within 20 seconds, or at once if the switch reports by itself.
 6. Unplug the hub and plug it in again: `LIGHTS` should still list the switch, and `SET` should still work.
 
-7. Set times: in **Set up rooms… › Set times**, let the switch go on two minutes from now, close HouseLights and wait. Then once more
+7. Set times: in **Set up rooms… › Set times**, let the switch go on two minutes from now, close LightUsher and wait. Then once more
    with the hub's plug pulled for a few seconds first: with internet it finds the time again by itself.
 
-With HouseLights open instead: the hub shows up on **Live** under **Rooms**, and **Set up rooms… › Add a switch** does step 2.
+With LightUsher open instead: the hub shows up on **Live** under **Rooms**, and **Set up rooms… › Add a switch** does step 2.
 
 **Without a board:** `bash hub/firmware/host/run.sh` runs the same program on a Mac with a made-up plug, and
 `python3 hub/firmware/host/test_hub.py` checks what it lets in, what it refuses and how it takes an update. Only that Mac reaches it;
 with `HUB_ADDRESS=<the Mac's address>` in front, real panels on the Wi-Fi do too.
 
 **After changing the program:** raise `VERSION` in `main.cpp` and `HUB_PROGRAM` in `src-tauri/engine/src/hubs.rs`, build `xiao`, and copy
-`.pio/build/xiao/firmware.bin` to `hub/prebuilt/xiao-update.bin`. HouseLights carries that file. Other boards are updated over USB.
+`.pio/build/xiao/firmware.bin` to `hub/prebuilt/xiao-update.bin`. LightUsher carries that file. Other boards are updated over USB.
 
 All commands are at the top of `firmware/src/main.cpp`. Pictures of the screen: build `firmware/preview/main.cpp`.
 

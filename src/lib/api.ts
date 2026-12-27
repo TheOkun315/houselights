@@ -250,7 +250,7 @@ export type Status = {
     /** Touch panels that control one room instead of the show: chip id (in capitals) to room. */
     panels: Record<string, string>;
   };
-  /** The panel program version HouseLights carries, for updates over Wi-Fi. */
+  /** The panel program version LightUsher carries, for updates over Wi-Fi. */
   panelProgram?: number;
   /** Boards on USB with a panel's chip but no panel program; program installs over USB by device. */
   blankBoards?: { device: string; kind: string; id: string; known: string | null }[];
@@ -282,7 +282,7 @@ export type PatchImport = {
   kinds: { manufacturer: string; model: string; mode: string; suggestion: string | null }[];
   skipped: string[];
 };
-/** What HouseLights read from a Lightkey project file. Cues come as scenes built from the presets. */
+/** What LightUsher read from a Lightkey project file. Cues come as scenes built from the presets. */
 export type LightkeyProject = { version: string; profiles: Profile[]; fixtures: Fixture[]; cues: Scene[]; presets: Preset[]; midi: MidiMapping[]; notes: string[] };
 export type ImportFile = { kind: "list"; source: string; list: PatchImport } | { kind: "project"; name: string; project: LightkeyProject } | { kind: "show"; name: string; show: Show };
 export type PresetRecording = { id: string; name: string; color: string; fixtures: string[]; parts: Part[] };
@@ -326,10 +326,10 @@ export const openCueSheet = (html: string) => invoke<void>("open_cue_sheet", { h
 export const goBackTo = (file: string) => invoke<Show>("go_back_to", { file });
 /** Offers to save unsaved changes. False: the user chose to stay. */
 export const keepChanges = () => invoke<boolean>("keep_changes");
-/** A newer HouseLights, if there is one. */
+/** A newer LightUsher, if there is one. */
 export type UpdateInfo = { version: string; notes: string };
 export const checkUpdate = () => invoke<UpdateInfo | null>("check_update");
-/** Downloads, checks the signature, installs and restarts HouseLights. */
+/** Downloads, checks the signature, installs and restarts LightUsher. */
 export const installUpdate = () => invoke<void>("install_update");
 export const leaveDevice = (name: string) => invoke<boolean>("leave_device", { name });
 export const importFixtures = () => invoke<Show | null>("import_fixtures");
@@ -339,7 +339,7 @@ export const libraryProfile = (id: string) => invoke<Profile>("library_profile",
 export const readImport = () => invoke<ImportFile | null>("read_import");
 export const replaceShow = (show: Show) => invoke<Show>("replace_show", { show });
 export const perform = (action: Action) => invoke<void>("perform", { action });
-/** Opens today's service log (~/Library/Logs/HouseLights, one file a day) in the Mac's own viewer. */
+/** Opens today's service log (~/Library/Logs/LightUsher, one file a day) in the Mac's own viewer. */
 /** Leaves out what is due at this moment (`Status.clock.next.at`), that one time only, or puts it back. */
 /** Nothing changes the lights by itself while this is on. */
 export const onlyByHand = (on: boolean) => invoke<void>("only_by_hand", { on });

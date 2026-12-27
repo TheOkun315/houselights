@@ -1,9 +1,9 @@
-//! A stand-in for ProPresenter's network, to try HouseLights' ProPresenter link without ProPresenter:
-//! `cargo run --example stand_in_propresenter -- 50001`, then in HouseLights: Remote › ProPresenter, port 50001.
+//! A stand-in for ProPresenter's network, to try LightUsher's ProPresenter link without ProPresenter:
+//! `cargo run --example stand_in_propresenter -- 50001`, then in LightUsher: Remote › ProPresenter, port 50001.
 //! Enter: the next slide. "4 2": the third slide of the fifth item (both count from 0). "away" and "back": the network
 //! goes and comes back. "list": the playlist. "quit" ends it.
 //!
-//! Copied to a file called ProPresenter and run from there, HouseLights finds it by itself, as it finds the real one.
+//! Copied to a file called ProPresenter and run from there, LightUsher finds it by itself, as it finds the real one.
 #[path = "../src/propresenter/stand_in.rs"]
 mod stand_in;
 

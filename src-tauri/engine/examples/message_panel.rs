@@ -2,7 +2,7 @@
 //! `cargo run --example message_panel -- <data folder> <chip id> "<text>" [<chip id> "<text>"...]`
 //! With `all "<text>"` it goes to every panel that answers within eight seconds, as **All that are on** in the window.
 //! It waits 40 seconds for a tap, or `WAIT=<seconds>`.
-//! Quit HouseLights first: this answers the panels in its place, with the show (and PIN) in its data folder. No lights: it
+//! Quit LightUsher first: this answers the panels in its place, with the show (and PIN) in its data folder. No lights: it
 //! sends Art-Net to this Mac only.
 use std::sync::Arc;
 use std::time::{Duration, Instant};

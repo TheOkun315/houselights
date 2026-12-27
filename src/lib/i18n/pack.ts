@@ -6,7 +6,7 @@
 export type PackFile = {
   /** BCP 47 language code, such as "es" or "pt-BR". */
   code: string;
-  /** The language's name in that language, such as "Español". Shown in HouseLights › Language. */
+  /** The language's name in that language, such as "Español". Shown in LightUsher › Language. */
   name: string;
   strings: Record<string, string>;
 };

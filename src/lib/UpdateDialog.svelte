@@ -14,7 +14,7 @@
     installing = true;
     failed = "";
     try {
-      await api.installUpdate(); // HouseLights restarts when this succeeds
+      await api.installUpdate(); // LightUsher restarts when this succeeds
     } catch (e) {
       failed = String(e);
       installing = false;

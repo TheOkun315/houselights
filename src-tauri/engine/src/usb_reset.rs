@@ -1,6 +1,6 @@
 //! Brings back a 4" panel whose USB has stopped answering.
 //!
-//! Seen on 24 December 2026: after HouseLights restarted, the ESP32-S3's own USB answered nothing at all any more, not
+//! Seen on 24 December 2026: after LightUsher restarted, the ESP32-S3's own USB answered nothing at all any more, not
 //! even its serial number, while its program ran on over Wi-Fi. macOS still listed it, so it looked like a board without
 //! a program, and the only way out was to pull the cable. A reset of that one USB port from the Mac brought it back in
 //! 0.3 seconds, without restarting the panel.

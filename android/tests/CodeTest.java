@@ -5,7 +5,7 @@ import java.nio.file.Paths;
 import java.util.List;
 import java.util.Random;
 
-/** Reads the QR code of HouseLights from pictures as a hand-held phone takes them of a screen: turned, from the side (up to 30
+/** Reads the QR code of LightUsher from pictures as a hand-held phone takes them of a screen: turned, from the side (up to 30
  *  degrees; at 45 it cannot), small, blurred, dim and grainy. */
 final class CodeTest {
     private static final int W = 1280, H = 720;
@@ -53,7 +53,7 @@ final class CodeTest {
                 double cx = (u * cos + v * sin) / size * n + n / 2.0, cy = (v * cos - u * sin) / size * n + n / 2.0;
                 boolean paper = cx >= -2 && cy >= -2 && cx < n + 2 && cy < n + 2;
                 boolean inside = cx >= 0 && cy >= 0 && cx < n && cy < n;
-                // Outside the white frame: HouseLights' own dark window.
+                // Outside the white frame: LightUsher's own dark window.
                 sum += !paper ? dark + 12 : inside && code.get((int) cy).charAt((int) cx) == '1' ? dark : light;
             }
             at[y * W + x] = sum / 4;

@@ -9,13 +9,13 @@ bad() { printf '  \033[33m!\033[0m %s\n' "$1"; warn=$((warn + 1)); }
 
 echo "Ready for service?"
 
-# HouseLights itself.
-app=/Applications/HouseLights.app
+# LightUsher itself.
+app=/Applications/LightUsher.app
 if [ -d "$app" ]; then
   version=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$app/Contents/Info.plist" 2>/dev/null)
-  if pgrep -xq houselights; then good "HouseLights $version is running"; else bad "HouseLights $version is installed but not open: open it"; fi
+  if pgrep -xq houselights; then good "LightUsher $version is running"; else bad "LightUsher $version is installed but not open: open it"; fi
 else
-  bad "HouseLights is not in Applications"
+  bad "LightUsher is not in Applications"
 fi
 
 # Nothing else may hold the DMX interface or the panels.
@@ -34,7 +34,7 @@ if grep -qiE "dmxking|ultradmx|enttec|dmx usb pro" <<<"$usb"; then good "A DMX i
 # Power and room to save.
 if pmset -g batt 2>/dev/null | grep -q "AC Power"; then good "The Mac is on power"; else bad "The Mac is on battery: plug in its charger"; fi
 free=$(df -g / 2>/dev/null | awk 'NR == 2 {print $4}')
-if [ -n "$free" ] && [ "$free" -ge 2 ]; then good "${free} GB free on the disk"; else bad "Less than 2 GB free on the disk: HouseLights may not be able to save"; fi
+if [ -n "$free" ] && [ "$free" -ge 2 ]; then good "${free} GB free on the disk"; else bad "Less than 2 GB free on the disk: LightUsher may not be able to save"; fi
 
 # The phone remote and OSC, if they are on.
 if curl -s -o /dev/null -m 2 http://127.0.0.1:7701/; then good "The phone remote is answering on port 7701"; else bad "The phone remote is not answering on port 7701 (fine if it is off)"; fi

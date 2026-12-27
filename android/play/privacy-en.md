@@ -1,10 +1,10 @@
-# Privacy policy: HouseLights Remote (Android)
+# Privacy policy: LightUsher Remote (Android)
 
-The maker of HouseLights Remote does not receive any data from this app. It has no account, no ads, no analytics and no
+The maker of LightUsher Remote does not receive any data from this app. It has no account, no ads, no analytics and no
 tracking, and it sends nothing to us or to any server of ours.
 
 ## What is kept on your phone
-- The address of the Mac that runs HouseLights.
+- The address of the Mac that runs LightUsher.
 - The PIN you typed, so that you type it once.
 - Which panels you last chose for messages, and, while the app stays open, the messages you sent.
 
@@ -12,9 +12,9 @@ The app leaves this out of Android's cloud backup. The lock button in the remote
 in the phone's settings, or removing the app, removes all of it.
 
 ## What is sent, and where
-- To find HouseLights, the app asks the addresses on your own local network for the HouseLights page.
+- To find LightUsher, the app asks the addresses on your own local network for the LightUsher page.
 - After that it talks to your Mac over your network: the PIN, the buttons you press, and what you type (messages and notes
-  about lights). The Mac keeps what it needs as part of HouseLights, for example a light's note in your show. After too
+  about lights). The Mac keeps what it needs as part of LightUsher, for example a light's note in your show. After too
   many wrong PINs the Mac writes your phone's network address in its own log.
 - This connection is **not encrypted** (plain http). Somebody else on the same network could read it, the PIN included.
   Use a network you trust and a PIN you use nowhere else.

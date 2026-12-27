@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app">HouseLights</string>
-    <string name="looking">Looking for HouseLights on this network…</string>
-    <string name="found">HouseLights is here:</string>
-    <string name="none">HouseLights was not found. Check that this phone is on the church\'s Wi-Fi, that the Mac is on, and that phones are turned on in HouseLights under Remote.</string>
+    <string name="app">LightUsher</string>
+    <string name="looking">Looking for LightUsher on this network…</string>
+    <string name="found">LightUsher is here:</string>
+    <string name="none">LightUsher was not found. Check that this phone is on the church\'s Wi-Fi, that the Mac is on, and that phones are turned on in LightUsher under Remote.</string>
     <string name="no_wifi">This phone is not on Wi-Fi. Connect it to the church\'s Wi-Fi first.</string>
-    <string name="lost">HouseLights stopped answering.</string>
+    <string name="lost">LightUsher stopped answering.</string>
     <string name="again">Look again</string>
     <string name="scan">Scan the QR code</string>
-    <string name="scan_hint">Point the camera at the QR code on the Mac, in HouseLights under Remote.</string>
-    <string name="scan_wrong">That is not the code from HouseLights.</string>
-    <string name="no_camera">The camera cannot be used. Allow it for HouseLights in this phone\'s settings, or type the address.</string>
-    <string name="old_browser">This phone\'s built-in browser is too old for HouseLights. Update Android System WebView and Chrome in the Play Store, then open HouseLights again.</string>
+    <string name="scan_hint">Point the camera at the QR code on the Mac, in LightUsher under Remote.</string>
+    <string name="scan_wrong">That is not the code from LightUsher.</string>
+    <string name="no_camera">The camera cannot be used. Allow it for LightUsher in this phone\'s settings, or type the address.</string>
+    <string name="old_browser">This phone\'s built-in browser is too old for LightUsher. Update Android System WebView and Chrome in the Play Store, then open LightUsher again.</string>
     <string name="practice">Try without a Mac</string>
     <string name="privacy">Privacy</string>
     <string name="type">Type the address…</string>
-    <string name="type_hint">The address is on the Mac, in HouseLights under Remote. For example 192.168.1.20:7701</string>
+    <string name="type_hint">The address is on the Mac, in LightUsher under Remote. For example 192.168.1.20:7701</string>
     <string name="bad_address">That is not an address on this network.</string>
     <string name="open">Open</string>
     <string name="cancel">Cancel</string>

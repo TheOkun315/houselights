@@ -1,5 +1,5 @@
 //! Rooms at set times: "every evening at ten, the whole building off". Kept here, done by the main hub itself, because the Mac
-//! is asleep or gone by then. HouseLights only tells the hub what is set, and shows what the hub says it will do.
+//! is asleep or gone by then. LightUsher only tells the hub what is set, and shows what the hub says it will do.
 
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -165,7 +165,7 @@ fn lines(kept: &Kept, knows_sun: bool) -> (Vec<String>, String) {
     (lines, place.unwrap_or_default())
 }
 
-/// By which HouseLights sees that the hub has these. "-" is none at all, as in a new hub.
+/// By which LightUsher sees that the hub has these. "-" is none at all, as in a new hub.
 fn label(lines: &[String], place: &str) -> String {
     use sha2::{Digest, Sha256};
     if lines.is_empty() {

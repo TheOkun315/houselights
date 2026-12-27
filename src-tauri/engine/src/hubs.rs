@@ -1,6 +1,6 @@
 //! The building's ordinary lights: wall switches that speak Zigbee, reached through a hub (an ESP32-C5, `hub/`).
 //!
-//! A hub is set up once on USB and then hangs anywhere, on Wi-Fi: HouseLights finds it, proves the panel key to it, and says
+//! A hub is set up once on USB and then hangs anywhere, on Wi-Fi: LightUsher finds it, proves the panel key to it, and says
 //! the same lines as over USB (`hub/firmware/src/main.cpp` lists them). A hub on both is spoken to over USB.
 //!
 //! Kept apart from the show on purpose: names and rooms are in `building.json`, and no
@@ -26,7 +26,7 @@ pub use times::{set_place, set_times, skip as skip_time, HubClock, Place, RoomTi
 /// How a hub introduces itself, every second: `HELLO:houselights-hub:<program>:<chip>:<main|extra>:<name>`.
 pub(crate) const HUB_HELLO: &str = "HELLO:houselights-hub:";
 const HUB_LOST: Duration = Duration::from_secs(10);
-/// The hub shows whether HouseLights is there, from this.
+/// The hub shows whether LightUsher is there, from this.
 const SAY_HELLO: Duration = Duration::from_secs(2);
 /// Now and then the whole list again, in case a line was lost.
 const ASK_LIGHTS: Duration = Duration::from_secs(30);
@@ -36,9 +36,9 @@ pub const PAIR_SECONDS: u64 = 120;
 pub const NAME_LENGTH: usize = 40;
 /// Hubs on Wi-Fi answer here, and say every few seconds over UDP that they are there.
 const WIFI_PORT: u16 = 7703;
-/// The hub program HouseLights carries. Must match VERSION in the hub's main.cpp (a test checks), and
+/// The hub program LightUsher carries. Must match VERSION in the hub's main.cpp (a test checks), and
 /// hub/prebuilt/xiao-update.bin must be that build.
-pub const HUB_PROGRAM: u32 = 7;
+pub const HUB_PROGRAM: u32 = 8;
 /// The first program that proves the key over Wi-Fi as it is done here.
 const WIFI_PROGRAM: u32 = 4;
 static UPDATE_XIAO: &[u8] = include_bytes!("../../../hub/prebuilt/xiao-update.bin");
@@ -114,7 +114,7 @@ pub struct Hub {
     pub usb: bool,
     /// None for a program that knows no Wi-Fi.
     pub wifi: Option<HubWifi>,
-    /// HouseLights has a newer program for its board, and it can take one over Wi-Fi.
+    /// LightUsher has a newer program for its board, and it can take one over Wi-Fi.
     pub can_update: bool,
     /// How many lights joined through it, once it has said.
     pub lights: Option<usize>,
@@ -336,7 +336,7 @@ pub(crate) fn room_of(chip: &str) -> Option<String> {
     state().kept.panels.get(&chip.to_uppercase()).cloned()
 }
 
-/// Where the main hub is on the network, for room panels to ask while HouseLights is closed.
+/// Where the main hub is on the network, for room panels to ask while LightUsher is closed.
 pub(crate) fn main_address() -> Option<String> {
     let state = state();
     let main = state.hubs.iter().find(|h| h.hub.main).map(|h| &h.hub);
@@ -369,7 +369,7 @@ fn hub_here<'a>(state: &'a mut State, id: &str) -> Result<&'a mut Connected, Str
     state.hubs.iter_mut().find(|c| c.hub.id == id).ok_or_else(|| "That hub is not connected".into())
 }
 
-/// Puts the hub on USB on this Wi-Fi network, with the key that lets HouseLights in there; an empty network turns its Wi-Fi
+/// Puts the hub on USB on this Wi-Fi network, with the key that lets LightUsher in there; an empty network turns its Wi-Fi
 /// off again.
 pub fn set_wifi(id: &str, network: &str, password: &str) -> Result<(), String> {
     if [network, password].iter().any(|f| f.contains(['\t', '\n', '\r'])) {
@@ -381,7 +381,7 @@ pub fn set_wifi(id: &str, network: &str, password: &str) -> Result<(), String> {
     if !network.is_empty() && !password.is_empty() && !(8..=63).contains(&password.len()) {
         return Err("A Wi-Fi password is 8 to 63 characters (or empty for an open network)".into());
     }
-    let key = key().ok_or("HouseLights has no key for its hubs")?;
+    let key = key().ok_or("LightUsher has no key for its hubs")?;
     let mut state = state();
     let connected = hub_here(&mut state, id)?;
     if !connected.hub.usb {
@@ -523,7 +523,7 @@ impl Wireless {
     /// Connects to the hub `id` at `address`, and has both sides prove the key.
     fn open(id: &str, address: &str) -> Result<Self, String> {
         let silent = || format!("The hub at {address} did not answer");
-        let key = key().ok_or("HouseLights has no key for its hubs")?;
+        let key = key().ok_or("LightUsher has no key for its hubs")?;
         let place: SocketAddr = (address.parse())
             .or_else(|_| address.parse().map(|ip| SocketAddr::new(ip, WIFI_PORT)))
             .map_err(|_| "The hub's address is not known yet".to_owned())?;
@@ -553,7 +553,7 @@ impl Wireless {
     }
 }
 
-/// Puts the hub program HouseLights carries on the hub `id`, over Wi-Fi. It restarts into it, and goes back to the old one by
+/// Puts the hub program LightUsher carries on the hub `id`, over Wi-Fi. It restarts into it, and goes back to the old one by
 /// itself when nobody can reach it afterwards.
 pub fn update(id: &str) -> Result<(), String> {
     let (board, address) = {
@@ -562,7 +562,7 @@ pub fn update(id: &str) -> Result<(), String> {
         (hub.board.clone(), hub.wifi.as_ref().map(|w| w.address.clone()).unwrap_or_default())
     };
     let address = Some(address).filter(|a| !a.is_empty()).or_else(|| state().kept.hubs.get(id).map(|h| h.address.clone())).unwrap_or_default();
-    let program = program_for(&board).ok_or("HouseLights has no program for that board")?;
+    let program = program_for(&board).ok_or("LightUsher has no program for that board")?;
     send_program(id, &address, program)
 }
 
@@ -572,7 +572,7 @@ fn program_for(board: &str) -> Option<&'static [u8]> {
 
 fn send_program(id: &str, address: &str, program: &[u8]) -> Result<(), String> {
     use sha2::{Digest, Sha256};
-    let key = key().ok_or("HouseLights has no key for its hubs")?;
+    let key = key().ok_or("LightUsher has no key for its hubs")?;
     let mut hub = Wireless::open(id, address)?;
     let sum: String = Sha256::digest(program).iter().map(|b| format!("{b:02x}")).collect();
     let proof = crate::panel::hmac_hex(key.as_bytes(), format!("update:{}:{sum}", hub.challenge).as_bytes());
@@ -589,7 +589,7 @@ fn send_program(id: &str, address: &str, program: &[u8]) -> Result<(), String> {
     said(hub.line(&["OK:updated", "ERR:"], Duration::from_secs(30)))
 }
 
-/// Keeps HouseLights in touch with the building's hubs on Wi-Fi, from threads of their own, until the program ends.
+/// Keeps LightUsher in touch with the building's hubs on Wi-Fi, from threads of their own, until the program ends.
 pub fn find_wireless() {
     let _ = std::thread::Builder::new().name("building hubs".into()).spawn(|| {
         // Only for hubs that got a new address. When the port is taken, their last address still works.
@@ -825,7 +825,7 @@ pub(crate) fn test_light(id: &str, name: &str, room: &str, on: bool) {
     state.heard.insert(id.into(), Heard { on: Some(on), asked: None });
 }
 
-/// A hub that is there: what HouseLights asks it is returned by the next call, and it does all of it at once.
+/// A hub that is there: what LightUsher asks it is returned by the next call, and it does all of it at once.
 #[cfg(test)]
 pub(crate) fn test_hub() -> Vec<String> {
     let mut state = state();

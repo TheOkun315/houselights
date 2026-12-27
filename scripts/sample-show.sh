@@ -1,21 +1,21 @@
 #!/bin/bash
-# Opens the made-up "Worship Service" show (examples/sample-service.json) in the installed HouseLights, for taking the
+# Opens the made-up "Worship Service" show (examples/sample-service.json) in the installed LightUsher, for taking the
 # download page's pictures, and puts your own show back afterwards, exactly as it was.
 #
-#   bash scripts/sample-show.sh load [show.json]   closes HouseLights, keeps your show aside, opens the sample show
+#   bash scripts/sample-show.sh load [show.json]   closes LightUsher, keeps your show aside, opens the sample show
 #                                                  (or the show given, such as a light finder)
-#   bash scripts/sample-show.sh restore            closes HouseLights, puts your show back, opens it again. A show
+#   bash scripts/sample-show.sh restore            closes LightUsher, puts your show back, opens it again. A show
 #                                                  other than the sample is first saved, with every change made while
 #                                                  it was open, as "<its name> (arranged).json" beside it.
 #
-# Not during a service or a rehearsal: HouseLights closes for a few seconds each time, and touch panels show the
+# Not during a service or a rehearsal: LightUsher closes for a few seconds each time, and touch panels show the
 # sample show's buttons while it is open. Your show's backups are set aside too, so they come back as they were.
 # Nothing is sent to the lights until someone presses something.
 # The sample show keeps your web remote's PIN while it is open (so phones and panels keep working); the PIN is only
-# ever in HouseLights' own folder, never in examples/.
+# ever in LightUsher's own folder, never in examples/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-APP=/Applications/HouseLights.app
+APP=/Applications/LightUsher.app
 DATA="$HOME/Library/Application Support/com.houselights.desktop"
 KEPT="$DATA/before-sample-show"
 FILES=(show.json show.last-good.json files.json state.json)
@@ -24,20 +24,20 @@ close_app() {
   local running
   running="$(pgrep -f "^$APP/Contents/MacOS/houselights" || true)"
   [ -n "$running" ] || return 0
-  echo "Closing HouseLights..."
+  echo "Closing LightUsher..."
   kill -TERM $running
   for _ in $(seq 50); do
     pgrep -f "^$APP/Contents/MacOS/houselights" >/dev/null || return 0
     sleep 0.2
   done
-  echo "HouseLights did not close. Quit it by hand, then run this again."
+  echo "LightUsher did not close. Quit it by hand, then run this again."
   exit 1
 }
 
 case "${1:-}" in
   load)
     [ -e "$KEPT" ] && { echo "The sample show is already open (your show is in $KEPT). Run: $0 restore"; exit 1; }
-    [ -f "$DATA/show.json" ] || { echo "No HouseLights show found in $DATA."; exit 1; }
+    [ -f "$DATA/show.json" ] || { echo "No LightUsher show found in $DATA."; exit 1; }
     close_app
     mkdir "$KEPT"
     for f in "${FILES[@]}"; do [ -e "$DATA/$f" ] && cp -p "$DATA/$f" "$KEPT/"; done

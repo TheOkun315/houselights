@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Records the step-by-step tutorial's clips from the installed HouseLights, and turns them into small MP4s.
+"""Records the step-by-step tutorial's clips from the installed LightUsher, and turns them into small MP4s.
 
-    python3 scripts/tutorial-clips.py rec DIR        captures the HouseLights window (only that window, about 6 times a
+    python3 scripts/tutorial-clips.py rec DIR        captures the LightUsher window (only that window, about 6 times a
                                                      second) into DIR until stopped (Ctrl-C or kill)
     python3 scripts/tutorial-clips.py make DIR NAME  makes site/img/tutorial/NAME.mp4 and NAME-poster.jpg from DIR
 
-Only the HouseLights window is captured (screencapture -l), so the rest of the screen stays yours, and the window can
+Only the LightUsher window is captured (screencapture -l), so the rest of the screen stays yours, and the window can
 be behind others. Load a tutorial show first with scripts/sample-show.sh and put yours back with its restore.
 While making the clip, stretches where nothing changes (someone thinking, waiting for a click) are cut to under a
 second, so a few minutes of clicking become a short clip. The last frame is held for a moment before it loops.
@@ -15,10 +15,10 @@ import json, os, signal, subprocess, sys, tempfile, time
 FIND_WINDOW = r'''
 import CoreGraphics
 let list = CGWindowListCopyWindowInfo(CGWindowListOption(arrayLiteral: .optionAll), kCGNullWindowID) as! [[String: Any]]
-for w in list where (w[kCGWindowOwnerName as String] as? String ?? "") == "HouseLights" {
+for w in list where (w[kCGWindowOwnerName as String] as? String ?? "") == "LightUsher" {
   let name = w[kCGWindowName as String] as? String ?? ""
   let b = w[kCGWindowBounds as String] as? [String: Any] ?? [:]
-  if name.hasSuffix("HouseLights"), (b["Height"] as? Double ?? 0) > 300 { print(w[kCGWindowNumber as String]!); break }
+  if name.hasSuffix("LightUsher"), (b["Height"] as? Double ?? 0) > 300 { print(w[kCGWindowNumber as String]!); break }
 }
 '''
 
@@ -34,7 +34,7 @@ def window_id():
         if out:
             return out
         time.sleep(0.3)
-    sys.exit("No HouseLights window found. Is HouseLights open?")
+    sys.exit("No LightUsher window found. Is LightUsher open?")
 
 
 def rec(folder):

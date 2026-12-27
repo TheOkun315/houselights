@@ -178,7 +178,7 @@ fn download(to: &Path) -> Result<(), String> {
     }
     let result = Command::new("/usr/bin/curl")
         .args(["--fail", "--silent", "--show-error", "--location", "--proto", "=https", "--max-time", "180"])
-        .args(["--user-agent", "HouseLights", "--max-filesize", &MAX_DOWNLOAD.to_string(), "--output"])
+        .args(["--user-agent", "LightUsher", "--max-filesize", &MAX_DOWNLOAD.to_string(), "--output"])
         .arg(to)
         .arg(ADDRESS)
         .output()

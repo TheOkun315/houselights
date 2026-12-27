@@ -1,5 +1,5 @@
 <script lang="ts">
-  // File > Earlier Versions…: the copies HouseLights put aside, with what is different now, and going back to one.
+  // File > Earlier Versions…: the copies LightUsher put aside, with what is different now, and going back to one.
   import * as api from "./api";
   import { app } from "./app.svelte";
   import Modal from "./Modal.svelte";

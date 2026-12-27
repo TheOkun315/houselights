@@ -17,7 +17,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
-/** Finds HouseLights on the network the phone is on, by knocking on its door at every address there. No Android in here, so that it can be tried on a computer. */
+/** Finds LightUsher on the network the phone is on, by knocking on its door at every address there. No Android in here, so that it can be tried on a computer. */
 final class Finder {
     static final int PORT = 7701;
     private static final int KNOCK_MS = 700, READ_MS = 2500;
@@ -56,7 +56,7 @@ final class Finder {
         ExecutorService pool = Executors.newFixedThreadPool(64);
         try {
             for (String host : hosts) pool.execute(() -> {
-                if (knock(host, port) && isHouseLights(host + ":" + port)) found.accept(host + ":" + port);
+                if (knock(host, port) && isLightUsher(host + ":" + port)) found.accept(host + ":" + port);
             });
             pool.shutdown();
             pool.awaitTermination(40, TimeUnit.SECONDS);
@@ -75,7 +75,7 @@ final class Finder {
     }
 
     /** Its page says so. Something else may answer at the same port. */
-    static boolean isHouseLights(String address) {
+    static boolean isLightUsher(String address) {
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL("http://" + address + "/").openConnection(Proxy.NO_PROXY);
@@ -88,7 +88,8 @@ final class Finder {
             try (InputStream in = c.getInputStream()) {
                 for (int r; n < start.length && (r = in.read(start, n, start.length - n)) > 0; ) n += r;
             }
-            return new String(start, 0, n, StandardCharsets.UTF_8).contains("<title>HouseLights");
+            String page = new String(start, 0, n, StandardCharsets.UTF_8);
+            return page.contains("<title>LightUsher") || page.contains("<title>HouseLights");  // its name until 0.73.1
         } catch (IOException | RuntimeException e) {
             return false;
         } finally {

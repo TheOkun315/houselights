@@ -1,4 +1,4 @@
-//! Prints what HouseLights reads from a Lightkey project: `cargo run --example lightkey_summary -- file.lightkeyproj`
+//! Prints what LightUsher reads from a Lightkey project: `cargo run --example lightkey_summary -- file.lightkeyproj`
 fn main() {
     let path = std::env::args().nth(1).expect("give a .lightkeyproj file");
     let project = houselights_engine::lightkey_project::read(&std::fs::read(path).unwrap()).unwrap();

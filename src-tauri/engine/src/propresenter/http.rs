@@ -20,7 +20,7 @@ pub struct Address {
 
 #[derive(Debug, PartialEq)]
 pub enum Failure {
-    /// No way there at all: another network, or macOS keeps HouseLights off this one.
+    /// No way there at all: another network, or macOS keeps LightUsher off this one.
     Unreachable,
     /// Nothing there, or it stopped answering.
     NoAnswer(String),

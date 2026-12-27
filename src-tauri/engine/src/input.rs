@@ -163,14 +163,14 @@ impl Capture {
                         None,
                     ),
                     other => {
-                        let _ = ready.send(Err(format!("The sound input gives {other:?} samples, which HouseLights can't read.")));
+                        let _ = ready.send(Err(format!("The sound input gives {other:?} samples, which LightUsher can't read.")));
                         return;
                     }
                 };
                 let stream = match stream {
                     Ok(s) if s.play().is_ok() => s,
                     _ => {
-                        let _ = ready.send(Err("Couldn't start listening. If macOS asked, allow HouseLights to use the microphone (System Settings › Privacy & Security › Microphone).".into()));
+                        let _ = ready.send(Err("Couldn't start listening. If macOS asked, allow LightUsher to use the microphone (System Settings › Privacy & Security › Microphone).".into()));
                         return;
                     }
                 };

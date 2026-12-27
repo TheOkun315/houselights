@@ -76,7 +76,7 @@ fn a_scene_pressed_by_hand_holds_until_another_rule_fits() {
     let show = with(&rules);
     let mut memory = Memory::default();
     let slide = |n| Some(("p".to_owned(), n));
-    // Already on screen when HouseLights starts: only noted.
+    // Already on screen when LightUsher starts: only noted.
     assert_eq!(memory.moved(&show, &showing("Worship", "A", "", ""), slide(0), &live(&[]), false).1, Step::Noted(0));
     assert_eq!(memory.moved(&show, &showing("Worship", "A", "", ""), slide(1), &live(&["blue"]), true).1, Step::Stay);
     assert_eq!(memory.moved(&show, &showing("Worship", "B", "", ""), slide(0), &live(&["blue"]), true).1, Step::Stay, "the same rule: the scene pressed by hand holds");
@@ -169,7 +169,7 @@ fn ports_from_lsof() {
     assert_eq!(ports(""), [0u16; 0]);
 }
 
-/// The names for a slide of the stand-in's service, as HouseLights reads them.
+/// The names for a slide of the stand-in's service, as LightUsher reads them.
 fn read(stand_in: &StandIn) -> Showing {
     let mut session = Session::open(http::addresses("localhost", stand_in.port).remove(0)).unwrap();
     while !session.wait().unwrap() {}
@@ -475,7 +475,7 @@ fn a_service_runs_its_scenes() {
 
 #[test]
 fn a_header_named_late_starts_nothing_either() {
-    // The slide is on when HouseLights starts, but ProPresenter is still too busy to list the playlist.
+    // The slide is on when LightUsher starts, but ProPresenter is still too busy to list the playlist.
     let stand_in = StandIn::start(0, service()).unwrap();
     stand_in.stage().quirks.busy = 2;
     stand_in.press(4, 0);

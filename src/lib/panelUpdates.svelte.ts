@@ -51,7 +51,7 @@ class PanelUpdates {
     const byName = (a: AnsweringPanel, b: AnsweringPanel) => a.name.localeCompare(b.name, undefined, { numeric: true }) || a.key.localeCompare(b.key);
     return [...usb.sort(byName), ...wifi.sort(byName)];
   });
-  /** On an older program that HouseLights can update now: over USB, or over Wi-Fi when they have room. */
+  /** On an older program that LightUsher can update now: over USB, or over Wi-Fi when they have room. */
   readonly outdated = $derived(
     this.answering.filter(
       (p) => p.version && Number(p.version) < this.newest && !this.installingOn(p.device) && !this.updating[p.address ?? ""] &&

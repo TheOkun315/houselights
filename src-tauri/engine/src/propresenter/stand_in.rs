@@ -1,4 +1,4 @@
-//! A stand-in for ProPresenter's network: answers like it, for the tests and for trying HouseLights without it
+//! A stand-in for ProPresenter's network: answers like it, for the tests and for trying LightUsher without it
 //! (`cargo run --example stand_in_propresenter`). Written from the published description and what other programs that
 //! use it have found; it is not ProPresenter.
 #![allow(dead_code)]

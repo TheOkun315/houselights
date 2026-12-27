@@ -1,4 +1,4 @@
-"""Writes dist/updates/: the signed app archive and latest.json, which HouseLights reads to offer an update.
+"""Writes dist/updates/: the signed app archive and latest.json, which LightUsher reads to offer an update.
 The notes are this version's section of CHANGELOG.md. Run by package.sh after a signed build."""
 import json, re, shutil, sys
 from datetime import datetime, timezone
@@ -10,18 +10,18 @@ version = conf["version"]
 endpoint = conf["plugins"]["updater"]["endpoints"][0]
 folder_url = endpoint.rsplit("/", 1)[0]
 bundle = root / "src-tauri/target/release/bundle/macos"
-archive, signature = bundle / "HouseLights.app.tar.gz", bundle / "HouseLights.app.tar.gz.sig"
+archive, signature = bundle / "LightUsher.app.tar.gz", bundle / "LightUsher.app.tar.gz.sig"
 if not archive.exists() or not signature.exists():
     sys.exit("No signed update archive: is the key in ~/.houselights-keys?")
 
 text = (root / "CHANGELOG.md").read_text()
 section = re.search(rf"^## {re.escape(version)}\b.*?\n(.*?)(?=^## |\Z)", text, re.S | re.M)
-notes = section.group(1).strip() if section else f"HouseLights {version}"
+notes = section.group(1).strip() if section else f"LightUsher {version}"
 
 out = root / "dist/updates"
 shutil.rmtree(out, ignore_errors=True)
 out.mkdir(parents=True)
-name = f"HouseLights-{version}.app.tar.gz"
+name = f"LightUsher-{version}.app.tar.gz"
 shutil.copy(archive, out / name)
 manifest = {
     "version": version,

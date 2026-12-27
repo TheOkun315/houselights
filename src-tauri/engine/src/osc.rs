@@ -2,7 +2,7 @@
 //!
 //! Three kinds of address work:
 //! * the user's own mappings;
-//! * `/houselights/...` commands;
+//! * `/lightusher/...` commands (`/houselights/...`, from before the app was renamed, too);
 //! * Lightkey's addresses, so a panel made for Lightkey only needs the new port number.
 
 use std::collections::VecDeque;
@@ -262,11 +262,11 @@ fn interpret(message: &OscMessage, show: &Show) -> Meaning {
     }
     let parts: Vec<&str> = message.addr.split('/').skip(1).collect();
     match parts.as_slice() {
-        ["houselights", rest @ ..] => own_address(rest, value, show),
+        ["lightusher" | "houselights", rest @ ..] => own_address(rest, value, show),
         ["live", .., "cue", name, verb] => lightkey_cue(name, verb, value, show),
         ["live", rest @ ..] if !rest.contains(&"frame") => lightkey_cue_list(rest, show),
         ["output", "master"] => master(value),
-        ["output" | "palette" | "live", ..] => Err("HouseLights does not support this Lightkey message".into()),
+        ["output" | "palette" | "live", ..] => Err("LightUsher does not support this Lightkey message".into()),
         _ => Err("Nothing is mapped to this address".into()),
     }
 }
@@ -328,7 +328,7 @@ fn own_address(parts: &[&str], value: Option<f32>, show: &Show) -> Meaning {
             let actions = found.iter().map(|m| Action::RunMacro { r#macro: m.id.clone() }).collect();
             return Ok((actions, format!("Macro: {}", first.name)));
         }
-        _ => return Err("Unknown HouseLights address".into()),
+        _ => return Err("Unknown LightUsher address".into()),
     };
     Ok((vec![action], summary.into()))
 }
@@ -354,7 +354,7 @@ fn lightkey_cue(name: &str, verb: &str, value: Option<f32>, show: &Show) -> Mean
         return Ok((actions, format!("{what}: {}", names.join(", "))));
     }
     if !scenes.is_empty() {
-        return Err(format!("HouseLights cannot {verb} a scene"));
+        return Err(format!("LightUsher cannot {verb} a scene"));
     }
     let macros: Vec<_> = show.macros.iter().filter(|m| matches(name, &m.name)).collect();
     if verb == "activate" && !macros.is_empty() {
@@ -373,7 +373,7 @@ fn lightkey_cue_list(parts: &[&str], show: &Show) -> Meaning {
             Some(cue) => Action::GoToCue { cue: cue.id.clone() },
             None => return Err("The cue list is empty".into()),
         },
-        _ => return Err("HouseLights does not support this Lightkey message".into()),
+        _ => return Err("LightUsher does not support this Lightkey message".into()),
     };
     Ok((vec![action], "Cue list".into()))
 }
@@ -480,6 +480,7 @@ mod tests {
     #[test]
     fn own_addresses() {
         assert_eq!(actions("/houselights/scene/Walk-in", &[]), Ok(vec![fire("w", None)]));
+        assert_eq!(actions("/lightusher/scene/Walk-in", &[]), Ok(vec![fire("w", None)]));
         assert_eq!(actions("/houselights/blackout", &[0.0]), Ok(vec![Action::Blackout { on: Some(false) }]));
         assert_eq!(actions("/houselights/blackout", &[]), Ok(vec![Action::Blackout { on: None }]));
         assert_eq!(actions("/houselights/panic", &[0.0]), Ok(vec![]));

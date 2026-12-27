@@ -59,7 +59,7 @@ b {{ font-weight: 700; }}
 .call {{ margin-top: 22px; font-size: 15pt; }}
 p {{ margin: 6px 0; }}
 .foot {{ margin-top: 10px; color: #777; font-size: 9pt; }}
-</style></head><body>{"".join(out)}<p class="foot">HouseLights {version} Beta</p></body></html>"""
+</style></head><body>{"".join(out)}<p class="foot">LightUsher {version} Beta</p></body></html>"""
 open(out_path, "w").write(page)
 EOF
   "$CHROME" --headless=new --disable-gpu --allow-file-access-from-files --no-pdf-header-footer \

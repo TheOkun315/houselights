@@ -46,9 +46,11 @@ pub struct Show {
 }
 
 pub const FORMAT: u32 = 1;
-/// Written first in every saved show, so a show file says what made it: `"app": "HouseLights"` and the version that
-/// saved it. Shows saved before 0.15.1 do not have it and still open.
+/// Written first in every saved show, so a show file says what made it, with the version that saved it. LightUsher was
+/// called HouseLights until 0.73.1, and shows keep that mark so that those versions still open them. `NAME` counts too.
+/// Shows saved before 0.15.1 have no mark and still open.
 pub const APP: &str = "HouseLights";
+const NAME: &str = "LightUsher";
 pub const DESCRIPTION_LENGTH: usize = 80;
 
 impl Default for Show {
@@ -637,7 +639,7 @@ pub struct Mapping {
     pub action: Action,
 }
 
-/// Whether a newer HouseLights saved this show: it may hold a kind of button or target that this one does not know.
+/// Whether a newer LightUsher saved this show: it may hold a kind of button or target that this one does not know.
 fn newer(text: &str) -> bool {
     let number = |version: &str| version.split('.').map(|n| n.parse::<u32>().ok()).collect::<Option<Vec<_>>>();
     serde_json::from_str::<serde_json::Value>(text).ok()
@@ -660,7 +662,7 @@ pub enum Argument {
 
 impl Show {
     pub fn parse(text: &str) -> Result<Self, String> {
-        const NEWER: &str = "This show was made with a newer version of HouseLights";
+        const NEWER: &str = "This show was made with a newer version of LightUsher";
         let mut show: Show = serde_json::from_str(text)
             .map_err(|e| if newer(text) { NEWER.to_owned() } else { format!("Not a readable show file: {e}") })?;
         if show.format > FORMAT {
@@ -684,7 +686,7 @@ impl Show {
             .expect("a show is always valid JSON")
     }
 
-    /// Whether a JSON file is a HouseLights show: marked as one, or (saved before the mark existed) with a show's own
+    /// Whether a JSON file is a LightUsher show: marked as one, or (saved before the mark existed) with a show's own
     /// fields. Every field of a show has a default, so without this any JSON file would open as an empty show.
     pub fn looks_like_show(text: &str) -> Result<(), String> {
         let value: serde_json::Value = serde_json::from_str(text).map_err(|_| "This file is not readable JSON.".to_owned())?;
@@ -692,10 +694,10 @@ impl Show {
         // (it would open as an empty show, and saving would empty the file).
         let complete = value.get("format").is_some_and(|f| f.is_u64()) && value.get("fixtures").is_some_and(|f| f.is_array());
         match value.get("app").and_then(|a| a.as_str()) {
-            Some(APP) | None if complete => Ok(()),
-            Some(APP) => Err("This HouseLights show file is incomplete: it has no lights list.".into()),
-            Some(other) => Err(format!("This file was made by {}, not HouseLights.", other.chars().take(40).collect::<String>())),
-            None => Err("This .json file is not a HouseLights show.".into()),
+            Some(APP | NAME) | None if complete => Ok(()),
+            Some(APP | NAME) => Err("This LightUsher show file is incomplete: it has no lights list.".into()),
+            Some(other) => Err(format!("This file was made by {}, not LightUsher.", other.chars().take(40).collect::<String>())),
+            None => Err("This .json file is not a LightUsher show.".into()),
         }
     }
 
@@ -1037,7 +1039,7 @@ mod tests {
     }
 
     #[test]
-    fn saved_shows_say_they_are_houselights_shows() {
+    fn saved_shows_say_what_made_them() {
         let text = Show::default().to_json();
         assert!(text.starts_with("{\n  \"app\": \"HouseLights\",\n  \"appVersion\": "), "{text}");
         assert_eq!(Show::parse(&text).unwrap(), Show::default());
@@ -1046,6 +1048,8 @@ mod tests {
         assert!(Show::looks_like_show(r#"{"format": 1, "name": "Old", "fixtures": []}"#).is_ok());
         assert!(Show::looks_like_show(r#"{"name": "package", "version": "1.0.0"}"#).is_err());
         assert!(Show::looks_like_show(r#"{"app": "Other", "format": 1, "fixtures": []}"#).unwrap_err().contains("Other"));
+        // By either name of the app.
+        assert!(Show::looks_like_show(r#"{"app": "LightUsher", "format": 1, "fixtures": []}"#).is_ok());
         // Marked, but not a show: refused rather than opened empty.
         assert!(Show::looks_like_show(r#"{"app": "HouseLights"}"#).unwrap_err().contains("incomplete"));
         assert!(Show::looks_like_show(r#"{"format": 1, "fixtures": "no"}"#).is_err());
@@ -1060,7 +1064,7 @@ mod tests {
             show["osc"]["mappings"] = serde_json::json!([{ "address": "/x", "action": { "do": "danceAlong" } }]);
             Show::parse(&show.to_string()).unwrap_err()
         };
-        assert_eq!(made_by("99.0.0"), "This show was made with a newer version of HouseLights");
+        assert_eq!(made_by("99.0.0"), "This show was made with a newer version of LightUsher");
         for version in ["0.1.0", env!("CARGO_PKG_VERSION"), "soon", ""] {
             assert!(made_by(version).starts_with("Not a readable show file"), "{version}");
         }

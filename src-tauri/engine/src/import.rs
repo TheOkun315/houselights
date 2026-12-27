@@ -73,7 +73,7 @@ impl Import {
 /// The list readers all enforce the same physical limits before offering an import.
 pub(crate) fn patch(universe: u32, address: u32, channels: Option<usize>) -> Result<(u32, u16), String> {
     if !(1..=4).contains(&universe) {
-        return Err(format!("universe {universe} is outside HouseLights' universes 1–4"));
+        return Err(format!("universe {universe} is outside LightUsher's universes 1–4"));
     }
     if !(1..=512).contains(&address) {
         return Err(format!("address {address} is outside DMX addresses 1–512"));

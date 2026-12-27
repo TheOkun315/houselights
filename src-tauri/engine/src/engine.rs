@@ -21,7 +21,7 @@ const VIEW_EVERY: u32 = 2;
 /// Far more than people and panels send; only a runaway sender reaches it.
 const COMMANDS_PER_FRAME: usize = 200;
 const COMMAND_CAPACITY: usize = 4096;
-pub(crate) const BUSY: &str = "HouseLights is busy; try again";
+pub(crate) const BUSY: &str = "LightUsher is busy; try again";
 
 // Blackout is a function on a bool: identity, toggle, off, or on. Compose it
 // atomically so even a flood of toggles uses constant space and preserves parity.
@@ -733,7 +733,7 @@ mod tests {
         engine.go_dark();
         settle();
         assert!(engine.outbox.published().unwrap().levels.iter().flatten().all(|&level| level == 0));
-        // Open when HouseLights starts: nothing at all is sent.
+        // Open when LightUsher starts: nothing at all is sent.
         let engine = Engine::start(port, example, None).unwrap();
         fire(&engine, 5);
         settle();

@@ -1,4 +1,4 @@
-//! Makes a HouseLights show from a Lightkey project, as Patch > Import from Lightkey does:
+//! Makes a LightUsher show from a Lightkey project, as Patch > Import from Lightkey does:
 //! `cargo run --example lightkey_to_show -- Christmas.lightkeyproj Christmas.json`
 use houselights_engine::{lightkey_project, show::Show};
 

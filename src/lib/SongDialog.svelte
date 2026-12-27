@@ -6,7 +6,7 @@
   import { message, t, tn } from "./i18n.svelte";
 
   // "Light show from a song" (Sam, 23 Dec): pick a song, the lights, colours and effects (and a haze machine, if the
-  // show has one); HouseLights listens to the song and makes scenes and one macro that follows it. The macro is
+  // show has one); LightUsher listens to the song and makes scenes and one macro that follows it. The macro is
   // pressed when the song starts. Everything made can be changed or deleted afterwards like anything else.
   let { onclose }: { onclose: () => void } = $props();
 

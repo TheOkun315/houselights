@@ -155,7 +155,7 @@ pub struct AppStatus {
     web: WebState,
     panels: Vec<PanelInfo>,
     wifi_panels: Vec<houselights_engine::web::WifiPanel>,
-    /// The panel program version HouseLights carries for updates over Wi-Fi.
+    /// The panel program version LightUsher carries for updates over Wi-Fi.
     panel_program: u32,
     /// Boards on USB that look like panels but have no panel program, and program installs over USB.
     blank_boards: Vec<houselights_engine::panel::BlankBoard>,
@@ -259,7 +259,7 @@ fn start(app: AppHandle, document: State<Document>) -> Start {
     }
 }
 
-/// Every language pack, checked, and the one this Mac uses (HouseLights › Language).
+/// Every language pack, checked, and the one this Mac uses (LightUsher › Language).
 #[tauri::command]
 fn languages(languages: State<Languages>) -> serde_json::Value {
     languages.for_window()
@@ -526,7 +526,7 @@ async fn keep_changes(app: AppHandle) -> Result<bool, String> {
     }
 }
 
-/// A newer HouseLights, if the update folder has one. The updater checks its signature before installing it.
+/// A newer LightUsher, if the update folder has one. The updater checks its signature before installing it.
 #[derive(Serialize)]
 pub struct UpdateInfo {
     version: String,
@@ -541,7 +541,7 @@ async fn check_update(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
 }
 
 /// Only when someone presses Install: downloads the update, checks its signature, saves the show, puts the new app in
-/// place and restarts HouseLights. Never by itself, so never in the middle of a service.
+/// place and restarts LightUsher. Never by itself, so never in the middle of a service.
 #[tauri::command]
 async fn install_update(app: AppHandle) -> Result<(), String> {
     use tauri_plugin_updater::UpdaterExt;
@@ -643,7 +643,7 @@ async fn library_profile(app: AppHandle, id: String) -> Result<Profile, String> 
     library.profile(&id).cloned().ok_or("This light is no longer in the library. Search for it again".into())
 }
 
-/// A song chosen for "Light show from a song", and what HouseLights heard in it.
+/// A song chosen for "Light show from a song", and what LightUsher heard in it.
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct SongHeard {
@@ -674,7 +674,7 @@ async fn song_listen(app: AppHandle) -> Result<Option<SongHeard>, String> {
 
 /// The same as `song_listen`, for a song on the web: a link straight to an audio file (not a page, and not a video
 /// site, whose terms forbid taking the sound out). macOS's own curl fetches it into a temporary file, with no shell,
-/// http(s) only, at most 200 MB and two minutes; HouseLights listens to it and deletes it. Only the analysis is kept.
+/// http(s) only, at most 200 MB and two minutes; LightUsher listens to it and deletes it. Only the analysis is kept.
 #[tauri::command]
 async fn song_listen_link(link: String) -> Result<SongHeard, String> {
     let link = link.trim().to_owned();
@@ -687,7 +687,7 @@ async fn song_listen_link(link: String) -> Result<SongHeard, String> {
         .iter()
         .any(|site| host == *site || host.ends_with(&format!(".{site}")))
     {
-        return Err("HouseLights can't take the sound out of a streaming site (their terms forbid it). Play it in your browser and use Listen instead.".into());
+        return Err("LightUsher can't take the sound out of a streaming site (their terms forbid it). Play it in your browser and use Listen instead.".into());
     }
     // The file's name from the link, without its folder, query or extension, for the show's name.
     let last = link.split(['?', '#']).next().unwrap_or("").rsplit('/').next().unwrap_or("").to_owned();
@@ -721,7 +721,7 @@ async fn song_listen_link(link: String) -> Result<SongHeard, String> {
         let heard = houselights_engine::song::read(&file).map(|(samples, rate)| houselights_engine::song::analyse(&samples, rate));
         let _ = std::fs::remove_file(&file);
         let analysis = heard.map_err(|e| {
-            if e.starts_with("HouseLights can't read") { "That link isn't an audio file (it may be a web page). Use a link that ends in .mp3, .m4a, .wav or similar.".to_owned() } else { e }
+            if e.starts_with("LightUsher can't read") { "That link isn't an audio file (it may be a web page). Use a link that ends in .mp3, .m4a, .wav or similar.".to_owned() } else { e }
         })?;
         Ok(SongHeard { name: name.trim().to_owned(), analysis })
     })
@@ -741,7 +741,7 @@ async fn song_inputs() -> Vec<String> {
     tauri::async_runtime::spawn_blocking(houselights_engine::song::inputs).await.unwrap_or_default()
 }
 
-/// Starts listening on `input` (or the default one). The first time, macOS asks whether HouseLights may use the
+/// Starts listening on `input` (or the default one). The first time, macOS asks whether LightUsher may use the
 /// microphone.
 #[tauri::command]
 async fn song_listen_start(listening: State<'_, SongListening>, input: Option<String>) -> Result<(), String> {
@@ -825,7 +825,7 @@ struct ServiceCheck {
     on_power: Option<bool>,
     /// Whole GB free where the show is kept: a full disk cannot save.
     free_gb: Option<u64>,
-    /// Opens at login (HouseLights > Open at Login). None where macOS cannot do that.
+    /// Opens at login (LightUsher > Open at Login). None where macOS cannot do that.
     at_login: Option<bool>,
     /// A desktop Mac starts again by itself after a power cut. None on a MacBook, which has a battery and no such setting.
     auto_restart: Option<bool>,
@@ -941,9 +941,9 @@ async fn read_import(app: AppHandle) -> Result<Option<ImportFile>, String> {
     let extension = path.extension().and_then(|e| e.to_str()).unwrap_or_default().to_ascii_lowercase();
     if extension == "json" {
         let name = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-        let text = String::from_utf8(bytes).map_err(|_| format!("{} is not a HouseLights show.", path.display()))?;
+        let text = String::from_utf8(bytes).map_err(|_| format!("{} is not a LightUsher show.", path.display()))?;
         Show::looks_like_show(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        let mut show = Show::parse(&text).map_err(|e| format!("{} is not a HouseLights show: {e}", path.display()))?;
+        let mut show = Show::parse(&text).map_err(|e| format!("{} is not a LightUsher show: {e}", path.display()))?;
         // Another show's phone PIN, OSC, MIDI input and panel settings never come along: they belong to its own Mac.
         show.web = Default::default();
         show.osc = Default::default();
@@ -1046,11 +1046,11 @@ fn open_cue_sheet(folder: State<Folder>, html: String) -> Result<(), String> {
     std::process::Command::new("/usr/bin/open").arg(&file).spawn().map(|_| ()).map_err(|e| format!("Could not open the cue sheet: {e}"))
 }
 
-/// HouseLights > Save a Report…: asks where, saves it there and shows it in the Finder. False when cancelled.
+/// LightUsher > Save a Report…: asks where, saves it there and shows it in the Finder. False when cancelled.
 #[tauri::command]
 pub async fn save_report(app: AppHandle) -> Result<bool, String> {
     let today = houselights_engine::journal::today(std::path::Path::new(""));
-    let name = format!("HouseLights report {}.zip", today.file_stem().unwrap_or_default().to_string_lossy());
+    let name = format!("LightUsher report {}.zip", today.file_stem().unwrap_or_default().to_string_lossy());
     let dialog = file_dialog(&app).add_filter("ZIP", &["zip"]).set_title(words(&app, "dialog.saveReport")).set_file_name(name);
     let Some(file) = dialog.blocking_save_file() else { return Ok(false) };
     let to = file.into_path().map_err(|e| e.to_string())?;
@@ -1355,7 +1355,7 @@ async fn hub_forget(id: String) -> Result<(), String> {
     houselights_engine::hubs::forget_hub(&id)
 }
 
-/// Puts the hub program HouseLights carries on a hub, over Wi-Fi.
+/// Puts the hub program LightUsher carries on a hub, over Wi-Fi.
 #[tauri::command]
 async fn hub_update(id: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || houselights_engine::hubs::update(&id)).await.map_err(|e| e.to_string())?
@@ -1367,7 +1367,7 @@ async fn panel_room(id: String, room: Option<String>) -> Result<(), String> {
     houselights_engine::hubs::set_panel_room(&id, room.as_deref())
 }
 
-/// Before the web remote's PIN changes from `old` to `new`: gives every panel HouseLights knows the new one, over USB
+/// Before the web remote's PIN changes from `old` to `new`: gives every panel LightUsher knows the new one, over USB
 /// or over Wi-Fi with the old one, so none of them is shut out. Says what happened, for the Remote screen.
 #[tauri::command]
 async fn panels_new_pin(panels: State<'_, Panels>, web: State<'_, WebRemote>, old: String, new: String) -> Result<String, String> {
@@ -1413,12 +1413,12 @@ fn install_panel(panels: State<Panels>, device: String, fresh: bool, board: Opti
             Some(board) => board,
             None => panels.connected().into_iter().find(|p| p.device == device).map(|p| p.board).ok_or("That panel is not connected")?,
         };
-        Program::for_board(&board).ok_or("HouseLights has no program for that board")?
+        Program::for_board(&board).ok_or("LightUsher has no program for that board")?
     };
     panels.install(&device, program)
 }
 
-/// Puts the panel program HouseLights carries on the 4" panel at `address`, over Wi-Fi, with the web remote's PIN.
+/// Puts the panel program LightUsher carries on the 4" panel at `address`, over Wi-Fi, with the web remote's PIN.
 #[tauri::command]
 async fn update_panel(engine: State<'_, Arc<Engine>>, address: String, board: String) -> Result<(), String> {
     let pin = engine.show().web.pin.clone();

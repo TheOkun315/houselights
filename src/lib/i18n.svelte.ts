@@ -1,4 +1,4 @@
-// The window's words, in the language chosen in HouseLights › Language. See src/lib/i18n/pack.ts for the rules.
+// The window's words, in the language chosen in LightUsher › Language. See src/lib/i18n/pack.ts for the rules.
 //
 // en.json is the source of truth and is built in. The app sends the other packs (the built-in ones and any in the
 // Languages folder), already checked, and says which one this Mac uses; this window checks them again.
@@ -68,7 +68,7 @@ const messages = Object.entries(english)
   .filter(([key]) => key.startsWith("msg."))
   .map(([key, template]) => ({ key, ...matcher(template), literal: template.replace(/\{[A-Za-z][A-Za-z0-9_]*\}/g, "").length }));
 
-/** A message from the engine, in the chosen language when it is one HouseLights knows. Otherwise as it came. */
+/** A message from the engine, in the chosen language when it is one LightUsher knows. Otherwise as it came. */
 export function message(text: string): string {
   if (!text || state.code === "en") return text;
   const key = `${state.code}\u0000${text}`;
@@ -125,7 +125,7 @@ function use(packs: Pack[], chosen: string) {
   document.documentElement.lang = state.code;
 }
 
-/** Takes the packs and the choice from the app, and follows HouseLights › Language from then on. Stays in English if
+/** Takes the packs and the choice from the app, and follows LightUsher › Language from then on. Stays in English if
  * the app cannot say. */
 export async function loadLanguages() {
   try {

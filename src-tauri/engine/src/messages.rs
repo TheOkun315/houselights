@@ -2,7 +2,7 @@
 //!
 //! The panel is told with every heartbeat (`MSG:<number><tab><text>`, or `MSG:` when there is none), so a lost answer or
 //! a panel that restarts changes nothing. A tap closes it on the panel at once, whatever the network does, and the panel
-//! repeats `@seen=<number>` until HouseLights stops sending that message.
+//! repeats `@seen=<number>` until LightUsher stops sending that message.
 //!
 //! Texts live only in memory: they may name a child, so they never go to the show's file or the service log.
 
@@ -13,7 +13,7 @@ use serde::Serialize;
 
 /// The first panel program that shows messages.
 pub const MESSAGE_PROGRAM: u32 = 47;
-/// Where a message for whoever sits at the Mac goes (from a phone): the top of HouseLights' window, in any letters.
+/// Where a message for whoever sits at the Mac goes (from a phone): the top of LightUsher's window, in any letters.
 pub const MAC: &str = "@mac";
 /// Messages waiting at the Mac, at most: phones may write several before anybody looks.
 const AT_THE_MAC: usize = 5;
@@ -124,7 +124,7 @@ pub fn send_to(panels: &[impl AsRef<str>], text: &str) -> Result<Vec<u32>, Strin
 }
 
 fn put(messages: &mut Vec<Kept>, panel: &str, text: String) -> u32 {
-    // Never a number from before HouseLights last started: a panel remembers the last one it closed.
+    // Never a number from before LightUsher last started: a panel remembers the last one it closed.
     let newest = messages.iter().map(|m| m.number).max().unwrap_or(0);
     let number = (unix_now() as u32).max(newest.wrapping_add(1));
     if panel == MAC {

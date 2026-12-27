@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="looking">Đang tìm HouseLights trên mạng này…</string>
-    <string name="found">HouseLights ở đây:</string>
-    <string name="none">Không tìm thấy HouseLights. Hãy kiểm tra điện thoại này đang dùng Wi-Fi của nhà thờ, máy Mac đã bật, và điện thoại đã được bật trong HouseLights ở mục Điều khiển từ xa.</string>
+    <string name="looking">Đang tìm LightUsher trên mạng này…</string>
+    <string name="found">LightUsher ở đây:</string>
+    <string name="none">Không tìm thấy LightUsher. Hãy kiểm tra điện thoại này đang dùng Wi-Fi của nhà thờ, máy Mac đã bật, và điện thoại đã được bật trong LightUsher ở mục Điều khiển từ xa.</string>
     <string name="no_wifi">Điện thoại này không dùng Wi-Fi. Hãy kết nối Wi-Fi của nhà thờ trước.</string>
-    <string name="lost">HouseLights ngừng phản hồi.</string>
+    <string name="lost">LightUsher ngừng phản hồi.</string>
     <string name="again">Tìm lại</string>
     <string name="scan">Quét mã QR</string>
-    <string name="scan_hint">Hướng camera vào mã QR trên máy Mac, trong HouseLights ở mục Điều khiển từ xa.</string>
-    <string name="scan_wrong">Đó không phải mã của HouseLights.</string>
-    <string name="no_camera">Không dùng được camera. Hãy cho phép HouseLights dùng camera trong cài đặt của điện thoại này, hoặc nhập địa chỉ.</string>
-    <string name="old_browser">Trình duyệt tích hợp của điện thoại này quá cũ so với HouseLights. Hãy cập nhật Android System WebView và Chrome trong Cửa hàng Play, rồi mở lại HouseLights.</string>
+    <string name="scan_hint">Hướng camera vào mã QR trên máy Mac, trong LightUsher ở mục Điều khiển từ xa.</string>
+    <string name="scan_wrong">Đó không phải mã của LightUsher.</string>
+    <string name="no_camera">Không dùng được camera. Hãy cho phép LightUsher dùng camera trong cài đặt của điện thoại này, hoặc nhập địa chỉ.</string>
+    <string name="old_browser">Trình duyệt tích hợp của điện thoại này quá cũ so với LightUsher. Hãy cập nhật Android System WebView và Chrome trong Cửa hàng Play, rồi mở lại LightUsher.</string>
     <string name="practice">Dùng thử không cần Mac</string>
     <string name="privacy">Quyền riêng tư</string>
     <string name="type">Nhập địa chỉ…</string>
-    <string name="type_hint">Địa chỉ có trên máy Mac, trong HouseLights ở mục Điều khiển từ xa. Ví dụ 192.168.1.20:7701</string>
+    <string name="type_hint">Địa chỉ có trên máy Mac, trong LightUsher ở mục Điều khiển từ xa. Ví dụ 192.168.1.20:7701</string>
     <string name="bad_address">Đó không phải địa chỉ trong mạng này.</string>
     <string name="open">Mở</string>
     <string name="cancel">Hủy</string>

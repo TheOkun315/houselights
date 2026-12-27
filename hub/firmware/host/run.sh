@@ -1,5 +1,5 @@
 #!/bin/bash
-# The real hub program on this Mac, with a made-up plug in place of Zigbee: type its lines here, or let HouseLights reach it on
+# The real hub program on this Mac, with a made-up plug in place of Zigbee: type its lines here, or let LightUsher reach it on
 # 127.0.0.1. Its Wi-Fi is "Church" with the password "long enough".
 #   bash hub/firmware/host/run.sh          (--build only builds it)
 set -euo pipefail

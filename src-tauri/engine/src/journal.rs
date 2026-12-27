@@ -1,6 +1,6 @@
 //! The service log: one plain text file a day (`2026-12-27.log`) of what happened, to read after a service. Incoming
 //! messages (ProPresenter, panels, phones, OSC), presses on the Mac, the DMX interface coming and going, shows opened,
-//! and HouseLights starting and quitting, each with the time.
+//! and LightUsher starting and quitting, each with the time.
 //!
 //! Writing never holds anything up: lines go to a writer thread through a bounded queue, and a line that finds the
 //! queue full is dropped (the DMX thread calls `note` too). Lines that repeat fast, such as a master slider being

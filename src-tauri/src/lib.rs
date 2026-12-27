@@ -69,7 +69,7 @@ pub fn run() {
             }
         })
         .build(tauri::generate_context!())
-        .expect("could not start HouseLights")
+        .expect("could not start LightUsher")
         .run(|app, event| match event {
             // Clicking the Dock icon, or opening the app again, brings the window back.
             RunEvent::Reopen { .. } => menus::show_window(app),
@@ -77,7 +77,7 @@ pub fn run() {
             RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
             RunEvent::Exit => {
                 app.state::<Autosave>().save_now();
-                houselights_engine::journal::note("HouseLights quit");
+                houselights_engine::journal::note("LightUsher quit");
                 houselights_engine::journal::flush(Duration::from_millis(300));
             }
             _ => {}
@@ -95,7 +95,7 @@ fn start(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     };
     // The service log, first, so it has everything from here on (see journal.rs).
     houselights_engine::journal::start(logs.clone());
-    houselights_engine::journal::note(format!("HouseLights {} started", env!("CARGO_PKG_VERSION")));
+    houselights_engine::journal::note(format!("LightUsher {} started", env!("CARGO_PKG_VERSION")));
     app.manage(commands::LogFolder(logs));
     app.manage(handover::Handover::new(&folder));
     houselights_engine::panel::use_panel_key(&folder)?;
@@ -182,7 +182,7 @@ extern "C" fn asked_to_quit(_: libc::c_int) {
     ASKED_TO_QUIT.store(true, Ordering::SeqCst);
 }
 
-/// `kill` (SIGTERM) closes HouseLights properly, saving on the way out and without the "Quit?"
+/// `kill` (SIGTERM) closes LightUsher properly, saving on the way out and without the "Quit?"
 /// question, so that `scripts/install.sh` can update it. The lights hold their last look meanwhile.
 fn quit_on_signal(app: &AppHandle) {
     // SAFETY: the handler only stores to an atomic, which is allowed in a signal handler.

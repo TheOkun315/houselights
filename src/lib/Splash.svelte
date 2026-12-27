@@ -5,7 +5,7 @@
   import { app } from "./app.svelte";
   import { t, tn } from "./i18n.svelte";
 
-  // Shown for 5 seconds when HouseLights opens, over a window that is already working: the lights, phones and panels
+  // Shown for 5 seconds when LightUsher opens, over a window that is already working: the lights, phones and panels
   // start behind it, and panels connect while it shows. A click or any key ends it (the key does nothing else, so a
   // Space meant to skip it never presses GO).
   const SHOW_FOR = 5000;
@@ -52,7 +52,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <div class="splash" role="status" aria-label={t("splash.starting")} onclick={skip} out:fade={{ duration: 300 }}>
     <img src="/logo.png" alt="" width="128" height="128" />
-    <h1>HouseLights</h1>
+    <h1>LightUsher</h1>
     <p class="version">{version ? t(beta ? "splash.versionBeta" : "splash.version", { version }) : " "}</p>
     <p class="show">{app.show.name}</p>
     <ul>

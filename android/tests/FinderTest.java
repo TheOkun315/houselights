@@ -27,18 +27,20 @@ final class FinderTest {
         for (String bad : Arrays.asList("", "8.8.8.8", "example.com", "192.168.1", "192.168.1.300", "10.0.0.1:0", "10.0.0.1:x", "10.0.0.1:70000",
             "evil.com#.local", "a@b.local", "192.168.1.20.evil.com", "[::1]:7701", "https://192.168.1.20")) same(null, Finder.address(bad));
 
-        HttpServer real = serve("127.0.0.1", 0, 200, "<!doctype html><title>HouseLights remote</title>");
+        HttpServer real = serve("127.0.0.1", 0, 200, "<!doctype html><title>LightUsher remote</title>");
         int port = real.getAddress().getPort();
+        HttpServer older = serve("127.0.0.1", 0, 200, "<!doctype html><title>HouseLights remote</title>");
         HttpServer other = serve("127.0.0.1", 0, 200, "<title>Printer</title>");
-        HttpServer error = serve("127.0.0.1", 0, 500, "<title>HouseLights remote</title>");
-        same(true, Finder.isHouseLights("127.0.0.1:" + port));
-        same(false, Finder.isHouseLights("127.0.0.1:" + other.getAddress().getPort()));
-        same(false, Finder.isHouseLights("127.0.0.1:" + error.getAddress().getPort()));
-        same(false, Finder.isHouseLights("127.0.0.1:1"));
+        HttpServer error = serve("127.0.0.1", 0, 500, "<title>LightUsher remote</title>");
+        same(true, Finder.isLightUsher("127.0.0.1:" + port));
+        same(true, Finder.isLightUsher("127.0.0.1:" + older.getAddress().getPort()));
+        same(false, Finder.isLightUsher("127.0.0.1:" + other.getAddress().getPort()));
+        same(false, Finder.isLightUsher("127.0.0.1:" + error.getAddress().getPort()));
+        same(false, Finder.isLightUsher("127.0.0.1:1"));
         List<String> found = new CopyOnWriteArrayList<>();
         Finder.look(Arrays.asList("127.0.0.2", "127.0.0.1", "nobody.invalid"), port, found::add);
         same(Arrays.asList("127.0.0.1:" + port), found);
-        for (HttpServer s : Arrays.asList(real, other, error)) s.stop(0);
+        for (HttpServer s : Arrays.asList(real, older, other, error)) s.stop(0);
 
         // A whole network with nobody at most of the addresses, as at church: how long somebody waits.
         if (none.length > 0) {

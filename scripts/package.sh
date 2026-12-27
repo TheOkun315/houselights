@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds dist/HouseLights.zip, for Apple Silicon Macs, and (when there is a shows/ folder) dist/HouseLights-church.zip
+# Builds dist/LightUsher.zip, for Apple Silicon Macs, and (when there is a shows/ folder) dist/LightUsher-church.zip
 # with the church's own shows. A fresh copy of the source, without shows/, still builds the public zip.
 # The panel programs are inside the app, so these are all a church Mac or a new touch panel needs.
 set -euo pipefail
@@ -24,10 +24,10 @@ else
   echo "No update signing key: building without an update archive."
   npm run tauri build -- --config '{"bundle":{"createUpdaterArtifacts":false}}'
 fi
-folder=dist/HouseLights
-rm -rf "$folder" dist/HouseLights.zip
+folder=dist/LightUsher
+rm -rf "$folder" dist/LightUsher.zip
 mkdir -p "$folder"
-ditto src-tauri/target/release/bundle/macos/HouseLights.app "$folder/HouseLights.app"
+ditto src-tauri/target/release/bundle/macos/LightUsher.app "$folder/LightUsher.app"
 cp README.md CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.md examples/church-start.json examples/demo-church.json "$folder/"
 # The licences of what is built into the app and the panel programs (see THIRD_PARTY_NOTICES.md).
 mkdir "$folder/Licences"
@@ -53,18 +53,18 @@ cp examples/import/tutorial-church.* "$folder/Import examples/"
 # The step-by-step tutorial's shows (site/tutorial.html): made up, no PIN.
 mkdir "$folder/Tutorial"
 cp examples/tutorial/[0-9][0-9]-*.json "$folder/Tutorial/"
-codesign --verify --deep --strict "$folder/HouseLights.app"
-ditto -c -k --norsrc --noextattr --keepParent "$folder" dist/HouseLights.zip
+codesign --verify --deep --strict "$folder/LightUsher.app"
+ditto -c -k --norsrc --noextattr --keepParent "$folder" dist/LightUsher.zip
 
 # For the church Macs: the same, plus the church's own shows. These hold the web remote's PIN, so this one is for a
 # flash drive, never for a download page. Without shows/ (a fresh copy of the source) there is no church zip at all,
 # rather than one that would send a volunteer off rebuilding the patch.
-rm -rf dist/church dist/HouseLights-church.zip
+rm -rf dist/church dist/LightUsher-church.zip
 if ! ls shows/*.json >/dev/null 2>&1; then
-  echo "Ready: dist/HouseLights.zip (no shows/ folder, so no church zip)"
+  echo "Ready: dist/LightUsher.zip (no shows/ folder, so no church zip)"
   exit 0
 fi
-church=dist/church/HouseLights
+church=dist/church/LightUsher
 mkdir -p "$church/Shows"
 ditto "$folder" "$church"
 # Every show, but not the light finder's helper copies (its untouched copy and the shows' backups stay at home).
@@ -73,6 +73,6 @@ for show in shows/*.json; do
   cp "$show" "$church/Shows/"
 done
 [ -f "shows/Light finder.json" ] && cp docs/light-finder.md "$church/Light finder.md"
-ditto -c -k --norsrc --noextattr --keepParent "$church" dist/HouseLights-church.zip
+ditto -c -k --norsrc --noextattr --keepParent "$church" dist/LightUsher-church.zip
 rm -rf dist/church
-echo "Ready: dist/HouseLights.zip (for anyone) and dist/HouseLights-church.zip (with the church's shows: flash drive only)"
+echo "Ready: dist/LightUsher.zip (for anyone) and dist/LightUsher-church.zip (with the church's shows: flash drive only)"

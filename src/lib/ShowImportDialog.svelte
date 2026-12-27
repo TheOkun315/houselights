@@ -5,8 +5,8 @@
   import Modal from "./Modal.svelte";
   import { pieces, t, tn } from "./i18n.svelte";
 
-  // Parts of another HouseLights show, brought into this one. Its phone PIN, OSC and panel settings never come along
-  // (HouseLights leaves them out when it reads the file).
+  // Parts of another LightUsher show, brought into this one. Its phone PIN, OSC and panel settings never come along
+  // (LightUsher leaves them out when it reads the file).
   let { name, show: other, onclose }: { name: string; show: Show; onclose: () => void } = $props();
 
   let lights = $state(true);

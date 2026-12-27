@@ -1,4 +1,4 @@
-//! Puts the panel program on a board plugged in by USB, from inside HouseLights, so a new panel needs no Terminal.
+//! Puts the panel program on a board plugged in by USB, from inside LightUsher, so a new panel needs no Terminal.
 //! Only ever called for a device with a panel's USB ID, on the user's request, and it checks the chip before writing.
 
 use std::time::Duration;
@@ -8,7 +8,7 @@ use espflash::flasher::Flasher;
 use espflash::target::{Chip, ProgressCallbacks};
 use serialport::{SerialPortType, UsbPortInfo};
 
-/// The panel programs HouseLights carries (from panel/prebuilt): whole images for a new board, and the program alone
+/// The panel programs LightUsher carries (from panel/prebuilt): whole images for a new board, and the program alone
 /// for an update that keeps the panel's buttons, Wi-Fi and settings.
 const FULL_ES3C40P: &[u8] = include_bytes!("../../../panel/prebuilt/es3c40p.bin");
 const FULL_CYD28: &[u8] = include_bytes!("../../../panel/prebuilt/cyd28.bin");
@@ -26,7 +26,7 @@ const LAYOUT_CYD28: &[u8] = include_bytes!("../../../panel/prebuilt/cyd28-partit
 const LAYOUT_CYD28_ILI9341: &[u8] = include_bytes!("../../../panel/prebuilt/cyd28-ili9341-partitions.bin");
 const LAYOUT_CYD24: &[u8] = include_bytes!("../../../panel/prebuilt/cyd24-partitions.bin");
 
-/// The boards HouseLights has a panel program for, by the name each panel reports.
+/// The boards LightUsher has a panel program for, by the name each panel reports.
 const BOARDS: [&str; 4] = ["es3c40p", "cyd28", "cyd28-ili9341", "cyd24"];
 
 /// The program alone for a board, as sent over Wi-Fi.

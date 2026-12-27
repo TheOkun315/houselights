@@ -1,12 +1,12 @@
-// Building hub: speaks Zigbee to wall switches and bulbs around the building, for HouseLights. See hub/README.md.
+// Building hub: speaks Zigbee to wall switches and bulbs around the building, for LightUsher. See hub/README.md.
 //
 // One program for every hub. The main hub starts the building's Zigbee network and lets new switches in; the others join it
 // and pass everything on. UNTESTED: no C5 board has run this yet.
 //
 // It is set up once over USB and then hangs anywhere there is power: the same lines go over Wi-Fi (TCP, port 7703), but only
-// with somebody who proves the key HouseLights gave it over USB. It answers whoever has the key, so it needs no particular Mac.
+// with somebody who proves the key LightUsher gave it over USB. It answers whoever has the key, so it needs no particular Mac.
 //
-// Over USB (115200, one line each; HouseLights or a person can type them):
+// Over USB (115200, one line each; LightUsher or a person can type them):
 //   HELLO              -> HELLO:houselights-hub:<program>:<chip>:<main|extra>:<name>   (also said every second)
 //   NAME:<name>           up to 20 letters, shown on the screen
 //   MAIN:<1|0>            this hub starts the network (1) or joins one (0); forgets its network and restarts
@@ -20,7 +20,7 @@
 //                         The place, in hundredths of a degree north and east, is for sunrise and sunset
 //                      -> OK:times, or ERR, and then it goes on with the ones it had
 //   CLOCK:<Unix seconds>:<time zone as POSIX writes it>
-//                         the time, for a hub that cannot ask the internet; and the zone, which only HouseLights knows
+//                         the time, for a hub that cannot ask the internet; and the zone, which only LightUsher knows
 //   SKIP:<Unix seconds>   leaves out what is set for that one moment; 0 takes that back
 //   (after HELLO)      -> TIMES:<label or ->:<1 when it knows the time>:<next, or 0>:<skipped, or 0>:<last ran, or 0>:<lights
 //                         then>:<of those, how many did not do it>
@@ -71,7 +71,7 @@
 #define HUB_BOARD "c5"
 #endif
 
-static const char *VERSION = "7";
+static const char *VERSION = "8";
 static const uint16_t WIFI_PORT = 7703;
 static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000;
 static const int SCREEN_SDA = SCREEN_SDA_PIN, SCREEN_SCL = SCREEN_SCL_PIN, SCREEN_ADDRESS = 0x3C;
@@ -125,7 +125,7 @@ static const uint32_t JOIN_GRACE_MS = 15000;
 static std::string name = "Hub";
 static bool isMain, screenThere;
 static uint32_t hostAt, pairUntil;
-static Caller callers[8];  // HouseLights, and the room panels when HouseLights is not there
+static Caller callers[8];  // LightUsher, and the room panels when LightUsher is not there
 static Caller *asking;  // whose line is being answered; null for USB
 static std::string network, password, key;
 static NetworkServer server(WIFI_PORT);
@@ -704,10 +704,10 @@ static void onLine(const std::string &line) {
   size_t colon = line.find(':');
   std::string kind = line.substr(0, colon), rest = colon == std::string::npos ? "" : line.substr(colon + 1);
   bool panel = asking && asking->panel;
-  if (panel && kind != "HELLO" && kind != "LIGHTS" && kind != "SET") return answer("ERR:only for HouseLights");
-  if (!panel) hostAt = millis() | 1;  // the screen's dot for HouseLights
+  if (panel && kind != "HELLO" && kind != "LIGHTS" && kind != "SET") return answer("ERR:only for LightUsher");
+  if (!panel) hostAt = millis() | 1;  // the screen's dot for LightUsher
   if (kind == "HELLO") {
-    trustProgram(!panel && (asking || network.empty()));  // a new program is good when HouseLights can bring the next one
+    trustProgram(!panel && (asking || network.empty()));  // a new program is good when LightUsher can bring the next one
     answer("%s", helloLine().substr(0, helloLine().size() - 1).c_str());
     std::string wifi = wifiLine();
     answer("%s", wifi.substr(0, wifi.size() - 1).c_str());
@@ -931,7 +931,7 @@ static void serviceWifi() {
     if (udp.beginPacket(WiFi.broadcastIP(), WIFI_PORT)) udp.write((const uint8_t *)hello.data(), hello.size()), udp.endPacket();
   }
   if (NetworkClient visitor = server.accept()) {
-    // When it is full, the one who has gone longest without proving the key makes room: strangers cannot keep HouseLights out.
+    // When it is full, the one who has gone longest without proving the key makes room: strangers cannot keep LightUsher out.
     Caller *room = nullptr;
     for (auto &c : callers)
       if (!c.there) room = &c;
@@ -1007,7 +1007,7 @@ void setup() {
   startScreen();
   serviceScreen();
 
-  lights.setManufacturerAndModel("HouseLights", "Hub");
+  lights.setManufacturerAndModel("LightUsher", "Hub");
   lights.allowMultipleBinding(true);
   lights.onLightStateChangeWithSource(heard);
   // The library only speaks once it knows of a light.

@@ -16,7 +16,7 @@
     const second = spanish ? " Esta página anota qué botones se pulsan, sin nombres." : " This page notes which buttons are pressed, without names.";
     const line = document.getElementById("practice");
     line.textContent = offline ? first : first + second;
-    // On a real Mac this is started in HouseLights' own window.
+    // On a real Mac this is started in LightUsher's own window.
     checkButton = document.createElement("button");
     checkButton.type = "button";
     checkButton.onclick = () => {

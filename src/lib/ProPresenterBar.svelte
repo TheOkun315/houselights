@@ -11,7 +11,7 @@
   );
   const rule = $derived(link.rule === null ? undefined : settings.rules[link.rule]);
   const scene = $derived(rule?.action.do === "fireScene" ? app.show.scenes.find((s) => rule.action.do === "fireScene" && s.id === rule.action.scene) : undefined);
-  /** The scene that fits is not on: someone chose another, or it was showing before HouseLights started. */
+  /** The scene that fits is not on: someone chose another, or it was showing before LightUsher started. */
   const behind = $derived(scene && !app.live?.scenes.includes(scene.id));
 </script>
 

@@ -296,7 +296,7 @@ impl Outbox {
     }
 
     /// How long the lights have been without the interface they had. `None`: it is there, or never was since it was
-    /// chosen or HouseLights started (a Mac with no interface is not in trouble).
+    /// chosen or LightUsher started (a Mac with no interface is not in trouble).
     pub fn lost_for(&self) -> Option<Duration> {
         self.lock().lost_at.map(|at| at.elapsed())
     }
@@ -471,11 +471,11 @@ fn open_pro(selection: &OutputSelection) -> Result<Opened, Connection> {
 fn explain(error: &str) -> String {
     let text = error.to_lowercase();
     if text.contains("busy") {
-        "Another app is using the interface. Quit it (Lightkey?) and HouseLights will connect.".into()
+        "Another app is using the interface. Quit it (Lightkey?) and LightUsher will connect.".into()
     } else if text.contains("host is down") {
         "The DMX box does not answer. Check its address, its power and the network cable.".into()
     } else if text.contains("no route to host") || text.contains("unreachable") {
-        "The DMX box cannot be reached. Check the network cable, and allow HouseLights under System Settings > Privacy & Security > Local Network.".into()
+        "The DMX box cannot be reached. Check the network cable, and allow LightUsher under System Settings > Privacy & Security > Local Network.".into()
     } else {
         error.into()
     }

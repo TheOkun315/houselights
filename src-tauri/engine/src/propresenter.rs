@@ -1,7 +1,7 @@
 //! Following ProPresenter: what it shows starts scenes, with no MIDI notes on the slides.
 //!
 //! ProPresenter (7.9.2 and later) answers over its own network once Settings › Network › Enable Network is on.
-//! HouseLights only ever reads from it. One thread, `propresenter`, does all the waiting: it subscribes to changes,
+//! LightUsher only ever reads from it. One thread, `propresenter`, does all the waiting: it subscribes to changes,
 //! works out the names that go with what is showing (the slide's label and group, the playlist item, the header above
 //! it, the library), and hands the best-fitting rule's action to the engine's queue like any other remote. If
 //! ProPresenter is slow, closed or unplugged, the lights stay as they are.
@@ -9,8 +9,8 @@
 //! When it acts:
 //! * only when ProPresenter moves to something that another rule fits, so a scene pressed by hand holds until then
 //!   (a rule for a slide's label acts on every new slide that has it, as a MIDI note on the slide would);
-//! * what is already showing when HouseLights starts, or when following is turned on, is only noted: starting
-//!   HouseLights again during a service must not change the lights;
+//! * what is already showing when LightUsher starts, or when following is turned on, is only noted: starting
+//!   LightUsher again during a service must not change the lights;
 //! * a scene that adds to the others (without "Only one at a time") goes out again when its rule no longer fits: one
 //!   started for the chorus does not stay on into the talk. Unless someone turned it off meanwhile: then it is theirs;
 //! * changing the rules never changes the lights by itself. A new rule for what is showing counts from the next slide
@@ -674,7 +674,7 @@ impl Session {
                 if name.is_empty() { "ProPresenter".to_owned() } else { name.to_owned() }
             }
             Err(Failure::Unreachable) => {
-                return Err(Some(format!("{} cannot be reached. Check that both computers are on the same network, and allow HouseLights under System Settings > Privacy & Security > Local Network.", address.host)));
+                return Err(Some(format!("{} cannot be reached. Check that both computers are on the same network, and allow LightUsher under System Settings > Privacy & Security > Local Network.", address.host)));
             }
             Err(_) => return Err(None),
         };
@@ -731,7 +731,7 @@ impl Session {
     fn wait(&mut self) -> Result<bool, String> {
         let lost = || STOPPED.to_owned();
         let unreadable = |failure| match failure {
-            Failure::Unreadable(reason) => format!("ProPresenter sent something HouseLights cannot read ({reason})"),
+            Failure::Unreadable(reason) => format!("ProPresenter sent something LightUsher cannot read ({reason})"),
             _ => lost(),
         };
         // Something new is waiting to settle: look again as soon as it has.

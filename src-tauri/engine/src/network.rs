@@ -125,7 +125,7 @@ pub fn sacn(frame: &Frame, universe: u16, sequence: u8, sender: &[u8; 16]) -> [u
     put(22, sender);
     put(38, &length(38));
     put(40, &2u32.to_be_bytes());
-    put(44, b"HouseLights");
+    put(44, b"LightUsher");
     put(108, &[100]); // Priority: the standard's default.
     put(111, &[sequence]);
     // 112, options: never "stream terminated", which would tell lights to go dark when we stop.
@@ -139,7 +139,7 @@ pub fn sacn(frame: &Frame, universe: u16, sequence: u8, sender: &[u8; 16]) -> [u
 }
 
 /// Tells this Mac apart from other senders. The same every time, so that a box sees a restarted
-/// HouseLights as the same sender and not as a second one.
+/// LightUsher as the same sender and not as a second one.
 fn sender_id() -> [u8; 16] {
     let mut id = [0u8; 16];
     let wait = libc::timespec { tv_sec: 1, tv_nsec: 0 };
@@ -223,7 +223,7 @@ mod tests {
         assert_eq!(packet.len(), 638);
         assert_eq!(packet[..22], *b"\x00\x10\x00\x00ASC-E1.17\0\0\0\x72\x6e\x00\x00\x00\x04");
         assert_eq!(packet[22..38], [9; 16]);
-        assert_eq!(packet[38..55], *b"\x72\x58\x00\x00\x00\x02HouseLights");
+        assert_eq!(packet[38..55], *b"\x72\x58\x00\x00\x00\x02LightUsher\0");
         assert_eq!(packet[108..126], [100, 0, 0, 7, 0, 1, 2, 0x72, 0x0b, 2, 0xa1, 0, 0, 0, 1, 2, 1, 0]);
         assert_eq!((packet[126], packet[637]), (0xAA, 0x55));
     }

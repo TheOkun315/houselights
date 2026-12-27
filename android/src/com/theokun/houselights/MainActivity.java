@@ -57,8 +57,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The phone remote of HouseLights as an app: it finds the Mac on the church's network and shows the page that HouseLights
- * itself serves, full screen. So it is always as new as the HouseLights on the Mac, and knows nothing of its own but the
+ * The phone remote of LightUsher as an app: it finds the Mac on the church's network and shows the page that LightUsher
+ * itself serves, full screen. So it is always as new as the LightUsher on the Mac, and knows nothing of its own but the
  * Mac's address.
  */
 public final class MainActivity extends Activity {
@@ -147,7 +147,7 @@ public final class MainActivity extends Activity {
         over = net.bindProcessToNetwork(n) ? n : null;
     }
 
-    /** The networks HouseLights can be on: Wi-Fi and cable, never mobile data or a VPN. */
+    /** The networks LightUsher can be on: Wi-Fi and cable, never mobile data or a VPN. */
     private List<Network> networks() {
         List<Network> all = new ArrayList<>();
         for (Network n : net.getAllNetworks()) {
@@ -240,7 +240,7 @@ public final class MainActivity extends Activity {
             return;
         }
         // The page then leaves out its tip about adding it to the home screen.
-        s.setUserAgentString(s.getUserAgentString() + " HouseLightsApp/1");
+        s.setUserAgentString(s.getUserAgentString() + " LightUsherApp/1");
         // Shows the questions the page asks ("Are you sure?"), which Android otherwise answers with no.
         page.setWebChromeClient(new WebChromeClient());
         page.setWebViewClient(new WebViewClient() {
@@ -393,7 +393,7 @@ public final class MainActivity extends Activity {
                 for (Network n : networks) {
                     if (mine != round) return;
                     use(n);
-                    if (last == null || !Finder.isHouseLights(last)) continue;
+                    if (last == null || !Finder.isLightUsher(last)) continue;
                     where.put(last, n);
                     if (open) {
                         runOnUiThread(() -> {
@@ -453,7 +453,7 @@ public final class MainActivity extends Activity {
         return new ArrayList<>(all);
     }
 
-    // The QR code that HouseLights shows under Remote: it holds the address, never the PIN ----------------------------------
+    // The QR code that LightUsher shows under Remote: it holds the address, never the PIN ----------------------------------
 
     private void scan() {
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {

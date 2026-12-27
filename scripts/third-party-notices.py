@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes THIRD_PARTY_NOTICES.md: the open-source pieces HouseLights is built from, with their licences.
+"""Writes THIRD_PARTY_NOTICES.md: the open-source pieces LightUsher is built from, with their licences.
 Run again after adding or updating a dependency:  python3 scripts/third-party-notices.py   (needs cargo and npm installed)"""
 import collections, json, os, subprocess
 
@@ -25,7 +25,7 @@ def npm(name):
 window = [npm(n) for n in ["@tauri-apps/api", "qrcode-generator", "svelte", "@sveltejs/kit"]]
 
 out = ["# Third-party notices", "",
-       "HouseLights is free software under the GNU GPL v3 or later (see `LICENSE`). It is built from the open-source work below, each under its own",
+       "LightUsher is free software under the GNU GPL v3 or later (see `LICENSE`). It is built from the open-source work below, each under its own",
        "licence. Made by `scripts/third-party-notices.py`; run it again after changing a dependency.", "",
        "## Data and fonts", "",
        "- **Open Fixture Library** (open-fixture-library.org): the built-in fixture library "

@@ -273,7 +273,7 @@ impl Request {
     pub(super) fn url(&self) -> &str { &self.url }
     pub(super) fn method(&self) -> &Method { &self.method }
     pub(super) fn as_reader(&mut self) -> &mut Self { self }
-    /// When the request arrived at HouseLights.
+    /// When the request arrived at LightUsher.
     pub(super) fn accepted(&self) -> Instant { self.connection.accepted }
     pub(super) fn respond(mut self, response: Response) -> io::Result<()> {
         self.connection.send(response)

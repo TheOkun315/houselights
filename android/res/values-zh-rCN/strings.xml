@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="looking">正在此网络中查找 HouseLights…</string>
-    <string name="found">HouseLights 在这里：</string>
-    <string name="none">找不到 HouseLights。请检查这部手机已连上教会的 Wi-Fi、Mac 已开机，并且在 HouseLights 的“遥控”中已开启手机。</string>
+    <string name="looking">正在此网络中查找 LightUsher…</string>
+    <string name="found">LightUsher 在这里：</string>
+    <string name="none">找不到 LightUsher。请检查这部手机已连上教会的 Wi-Fi、Mac 已开机，并且在 LightUsher 的“遥控”中已开启手机。</string>
     <string name="no_wifi">这部手机没有连接 Wi-Fi。请先连接教会的 Wi-Fi。</string>
-    <string name="lost">HouseLights 没有响应了。</string>
+    <string name="lost">LightUsher 没有响应了。</string>
     <string name="again">重新查找</string>
     <string name="scan">扫描二维码</string>
-    <string name="scan_hint">将相机对准 Mac 上的二维码，它位于 HouseLights 的“遥控”中。</string>
-    <string name="scan_wrong">这不是 HouseLights 的二维码。</string>
-    <string name="no_camera">无法使用相机。请在本机设置中允许 HouseLights 使用相机，或输入地址。</string>
-    <string name="old_browser">本机内置浏览器版本过旧，无法运行 HouseLights。请在 Play 商店中更新 Android System WebView 和 Chrome，然后重新打开 HouseLights。</string>
+    <string name="scan_hint">将相机对准 Mac 上的二维码，它位于 LightUsher 的“遥控”中。</string>
+    <string name="scan_wrong">这不是 LightUsher 的二维码。</string>
+    <string name="no_camera">无法使用相机。请在本机设置中允许 LightUsher 使用相机，或输入地址。</string>
+    <string name="old_browser">本机内置浏览器版本过旧，无法运行 LightUsher。请在 Play 商店中更新 Android System WebView 和 Chrome，然后重新打开 LightUsher。</string>
     <string name="practice">无需 Mac 试用</string>
     <string name="privacy">隐私</string>
     <string name="type">输入地址…</string>
-    <string name="type_hint">地址在 Mac 上，位于 HouseLights 的“遥控”中。例如 192.168.1.20:7701</string>
+    <string name="type_hint">地址在 Mac 上，位于 LightUsher 的“遥控”中。例如 192.168.1.20:7701</string>
     <string name="bad_address">这不是此网络中的地址。</string>
     <string name="open">打开</string>
     <string name="cancel">取消</string>

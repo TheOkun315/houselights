@@ -1,6 +1,6 @@
-//! Opening HouseLights when the Mac starts (HouseLights > Open at Login), so that a Mac that restarted after a power cut
+//! Opening LightUsher when the Mac starts (LightUsher > Open at Login), so that a Mac that restarted after a power cut
 //! has its lights again without anybody at it. Through Apple's SMAppService, as System Settings › General › Login Items
-//! shows it, where it can be turned off too. macOS keeps the choice; HouseLights only asks and tells.
+//! shows it, where it can be turned off too. macOS keeps the choice; LightUsher only asks and tells.
 
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject};
@@ -25,7 +25,7 @@ fn item() -> Option<Retained<AnyObject>> {
     unsafe { msg_send![class, mainAppService] }
 }
 
-/// Whether HouseLights opens at login. `None` where macOS cannot do that.
+/// Whether LightUsher opens at login. `None` where macOS cannot do that.
 pub fn state() -> Option<Login> {
     let item = item()?;
     // SAFETY: `-[SMAppService status]` is an NSInteger enum: 0 not registered, 1 enabled, 2 requires approval, 3 not found.

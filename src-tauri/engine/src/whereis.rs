@@ -23,7 +23,7 @@ pub fn start(engine: &Arc<Engine>) {
         while engine.strong_count() > 0 {
             match UdpSocket::bind(("0.0.0.0", PORT)) {
                 Ok(socket) => serve(&socket, &engine, crate::panel::panel_key),
-                // Another copy of HouseLights is still closing.
+                // Another copy of LightUsher is still closing.
                 Err(_) => std::thread::sleep(Duration::from_secs(10)),
             }
         }

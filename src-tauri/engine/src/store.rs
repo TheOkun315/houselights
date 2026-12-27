@@ -11,7 +11,7 @@ use crate::Engine;
 use crate::rig::Saved;
 use crate::show::Show;
 
-/// While HouseLights stays open, the show as it was is put aside before the first change after this long.
+/// While LightUsher stays open, the show as it was is put aside before the first change after this long.
 const ASIDE_EVERY: Duration = Duration::from_secs(30 * 60);
 
 pub struct Store {

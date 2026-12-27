@@ -26,7 +26,7 @@ flash drive, not by email.
 
 ## 2. At church
 
-1. Plug in the DMXking, open HouseLights, and choose **File › Open Show…** › `Light finder.json`.
+1. Plug in the DMXking, open LightUsher, and choose **File › Open Show…** › `Light finder.json`.
 2. On the phone, open the remote. Press **House Lights on** if the room is dark.
 3. Press a light's button, find the light that breathes, then on the Mac: **Stage › Arrange stage**, drag that light
    to where it hangs, and give it a name and description people will understand ("Wash over the piano"). Or write it
@@ -40,7 +40,7 @@ flash drive, not by email.
 
 ## 3. Copy the names and places into your shows (at home)
 
-Close HouseLights. First see what would change, without writing anything:
+Close LightUsher. First see what would change, without writing anything:
 
 ```bash
 python3 scripts/light-finder.py apply --dry-run "shows/Light finder.json" "shows/Our service.json" "shows/Easter.json"
@@ -56,5 +56,5 @@ show changes: its scenes, presets, cues and settings, and every light you did no
 - A light you removed in the finder is only listed: remove it in that show's Patch if it is really gone.
 - Each show is kept first as the hidden file `.<show>.before-finder.json` beside it (hidden, so **File › Open Show…** never offers it).
 
-Open HouseLights and open the show with **File › Open Recent** to see the result. The tests for this tool are in
+Open LightUsher and open the show with **File › Open Recent** to see the result. The tests for this tool are in
 `scripts/test_light_finder.py` (`python3 scripts/test_light_finder.py`).

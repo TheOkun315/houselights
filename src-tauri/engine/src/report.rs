@@ -1,5 +1,5 @@
-//! A report for whoever helps from somewhere else (HouseLights > Save a Report…): one zip with the service logs, how
-//! everything is connected, the show, and what macOS wrote if HouseLights ever crashed. It is only saved, never sent.
+//! A report for whoever helps from somewhere else (LightUsher > Save a Report…): one zip with the service logs, how
+//! everything is connected, the show, and what macOS wrote if LightUsher ever crashed. It is only saved, never sent.
 //!
 //! Left out: the phone remote's PIN, Wi-Fi names, the words of messages, and the Mac user's name in paths.
 
@@ -18,12 +18,12 @@ const LOG_LIMIT: u64 = 2 * 1024 * 1024;
 const CRASHES: usize = 3;
 
 const ABOUT: &str = "\
-A report from HouseLights, for whoever helps to find out what went wrong.
+A report from LightUsher, for whoever helps to find out what went wrong.
 
-report.json    the HouseLights and macOS versions, and how the lights, panels, phones and ProPresenter are connected
+report.json    the LightUsher and macOS versions, and how the lights, panels, phones and ProPresenter are connected
 show.json      the show that is open
-logs/          what happened in the last days HouseLights was used, with the time
-crashes/       what macOS wrote if HouseLights ever crashed (not there if it did not)
+logs/          what happened in the last days LightUsher was used, with the time
+crashes/       what macOS wrote if LightUsher ever crashed (not there if it did not)
 
 Left out: the phone remote's PIN, Wi-Fi names and passwords, the words of messages and of the note for the
 next volunteer, where the building is, and the name of the person logged in to the Mac. Still in it: the names used in the show, and addresses on the building's own network.
@@ -74,7 +74,7 @@ fn fill(file: &Path, report: &Report) -> io::Result<()> {
     for path in newest(report.logs, LOGS, |name| name.ends_with(".log")) {
         add(&format!("logs/{}", name_of(&path)), &without_notes(&without_home(&end_of(&path)?, &home)))?;
     }
-    for path in newest(report.crashes, CRASHES, |name| name.starts_with("HouseLights") && name.ends_with(".ips")) {
+    for path in newest(report.crashes, CRASHES, |name| (name.starts_with("LightUsher") || name.to_lowercase().starts_with("houselights")) && name.ends_with(".ips")) {
         add(&format!("crashes/{}", name_of(&path)), &without_home(&end_of(&path)?, &home))?;
     }
     zip.finish().map_err(io::Error::other)?.sync_all()
@@ -152,7 +152,7 @@ mod tests {
             fs::write(logs.join(format!("2026-12-{day:02}.log")), format!("09:00:00  Show opened {}/show.json, day {day}\n", home.display())).unwrap();
         }
         fs::write(logs.join("2026-12-21.log"), [vec![b'x'; 3 * 1024 * 1024], format!("\n09:00:00  {NOTE_LEFT}Mind the mat\n09:00:01  {NOTE_DONE}Mind the mat\nthe end").into_bytes()].concat()).unwrap();
-        fs::write(crashes.join("HouseLights-2026-12-20-090000.ips"), "crashed").unwrap();
+        fs::write(crashes.join("LightUsher-2026-12-20-090000.ips"), "crashed").unwrap();
         fs::write(crashes.join("Mail-2026-12-20-090000.ips"), "somebody else's").unwrap();
         let mut show = Show::default();
         show.web.enabled = true;

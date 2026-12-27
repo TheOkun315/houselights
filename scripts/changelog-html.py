@@ -54,7 +54,7 @@ def dated(release, spanish):
 def history(home, page, other, spanish):
     """The release history page: the home page's head and looks, and every release, newest first."""
     head = home.read_text().split("<body>")[0]
-    head = re.sub(r"<title>.*?</title>", "<title>" + ("HouseLights · historial de versiones" if spanish else "HouseLights · release history") + "</title>", head)
+    head = re.sub(r"<title>.*?</title>", "<title>" + ("LightUsher · historial de versiones" if spanish else "LightUsher · release history") + "</title>", head)
     head = re.sub(r'<meta name="description"[^>]*>\n|<link rel="(?:canonical|alternate)"[^>]*>\n|<meta property=[^>]*>\n', "", head)
     # The home page has no list down the side; this page does.
     head = head.replace("</style>", """  .layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
@@ -81,7 +81,7 @@ def history(home, page, other, spanish):
     page.write_text(f"""{head}<body>
 <div class="layout">
 <nav>
-  <div class="brand"><img src="img/logo.png" alt="" width="34" height="34"> HouseLights</div>
+  <div class="brand"><img src="img/logo.png" alt="" width="34" height="34"> LightUsher</div>
   <a class="lang" href="{other}" lang="{words['lang']}" hreflang="{words['lang']}">{words['switch']}</a>
   <a href="{home.name}">{words['back']}</a>
   <h4>{words['versions']}</h4>

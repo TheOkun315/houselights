@@ -1,7 +1,7 @@
-# HouseLights Remote for Android
+# LightUsher Remote for Android
 
-HouseLights' phone remote as an Android app. It finds the Mac on the Wi-Fi and shows the page that HouseLights itself
-serves, so the app needs no update when HouseLights changes.
+LightUsher's phone remote as an Android app. It finds the Mac on the Wi-Fi and shows the page that LightUsher itself
+serves, so the app needs no update when LightUsher changes.
 
 - It keeps only the Mac's address. The PIN stays in the page's own storage.
 - It asks for the network, and for the camera only once **Scan the QR code** is pressed. Pictures are not kept.
@@ -13,8 +13,8 @@ serves, so the app needs no update when HouseLights changes.
     android/build.sh
 
 No Gradle and no Android Studio. The top of `build.sh` lists the tools it needs (a Java kit and three of Google's
-Android tools) and where they go. The results are `android/build/HouseLights-Remote.apk` and,
-for Google Play, `HouseLights-Remote.aab`. Raise `CODE` in the script with
+Android tools) and where they go. The results are `android/build/LightUsher-Remote.apk` and,
+for Google Play, `LightUsher-Remote.aab`. Raise `CODE` in the script with
 every version you give out.
 
 The first build makes a signing key in `~/.houselights-keys`, with a password file beside it. **Back up both files, and
@@ -24,21 +24,21 @@ never commit them.** Phones only take an update that is signed with the same key
 
     android/test.sh
 
-This tries the part that finds HouseLights, on a Mac. Give it an address of your Mac to also time a search of a whole
+This tries the part that finds LightUsher, on a Mac. Give it an address of your Mac to also time a search of a whole
 network.
 
 ## Try it on a phone
 
 With the phone connected and USB debugging on:
 
-    adb install android/build/HouseLights-Remote.apk
+    adb install android/build/LightUsher-Remote.apk
 
 Or send the file to the phone, open it, and allow installing from that source when Android asks. The phone needs to be on
 the same Wi-Fi as the Mac. Try it between services first.
 
 ## Try without a Mac
 
-`build.sh` makes `assets/practice.html` from HouseLights' own phone page and `practice/pretend-mac.js`
+`build.sh` makes `assets/practice.html` from LightUsher's own phone page and `practice/pretend-mac.js`
 (`scripts/practice-page.py --offline`). It needs no network and sends nothing. `node practice/test.mjs` checks it.
 
 ## Tried, and not

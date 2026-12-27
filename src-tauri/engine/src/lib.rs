@@ -1,4 +1,4 @@
-//! HouseLights DMX engine.
+//! LightUsher DMX engine.
 //!
 //! Two threads, so that a stuck USB cable can never hold up the lighting maths:
 //!

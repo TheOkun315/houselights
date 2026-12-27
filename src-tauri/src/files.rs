@@ -148,7 +148,7 @@ mod tests {
         let changed = Show { name: "Christmas Eve".into(), ..show.clone() };
         assert!(files.info(&changed).edited);
 
-        // Opening HouseLights again knows the file, and compares with what is in it.
+        // Opening LightUsher again knows the file, and compares with what is in it.
         let again = ShowFiles::load(&folder);
         let info = again.info(&show);
         assert_eq!((info.name.as_str(), info.edited, info.recent.len()), ("Christmas", false, 1));

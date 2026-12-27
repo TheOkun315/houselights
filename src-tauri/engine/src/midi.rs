@@ -11,7 +11,7 @@ use crate::Engine;
 use crate::osc::Recorder;
 use crate::show::{Action, MidiKind, Show};
 
-pub const DESTINATION: &str = "HouseLights";
+pub const DESTINATION: &str = "LightUsher";
 const DESTINATION_ID: &str = "destination";
 const DUPLICATE_WINDOW: Duration = Duration::from_millis(50);
 /// Without a message, the worker looks this often whether the settings or the devices changed.
@@ -156,12 +156,12 @@ fn lock<T>(value: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 fn listen(engine: &Weak<Engine>, recorder: &Recorder, state: &Mutex<MidiState>, inbox: &Mailbox, name: &str) -> Result<(), String> {
     let failed = |what: &str, status: i32| format!("MIDI could not start ({what}, error {status})");
-    let client = Client::new("HouseLights").map_err(|s| failed("client", s))?;
+    let client = Client::new("LightUsher").map_err(|s| failed("client", s))?;
     let destination = client.virtual_destination_with_protocol(name, Protocol::Midi10, {
         let inbox = inbox.clone();
         move |events: &EventList| receive(&inbox, events, DESTINATION_ID)
     }).map_err(|s| failed("destination", s))?;
-    let mut port = client.input_port_with_protocol("HouseLights in", Protocol::Midi10, {
+    let mut port = client.input_port_with_protocol("LightUsher in", Protocol::Midi10, {
         let inbox = inbox.clone();
         move |events: &EventList, source: &mut String| receive(&inbox, events, source)
     }).map_err(|s| failed("input", s))?;

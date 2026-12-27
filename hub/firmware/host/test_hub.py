@@ -137,7 +137,7 @@ class TheHub(unittest.TestCase):
         self.assertTrue(panel.until("OK:key:"))
         for line in ("MAIN:0", "PAIR:60", "FORGET:00158D0001A2B3C4", "TIMES:x:0", "CLOCK:1800000000:UTC0", "SKIP:0", "NAME:x", "NET:a\tb\tc", "UPDATE:1:x:y"):
             panel.say(line)
-            self.assertEqual(panel.until("ERR:"), "ERR:only for HouseLights", line)
+            self.assertEqual(panel.until("ERR:"), "ERR:only for LightUsher", line)
         panel.say("LIGHTS")
         self.assertTrue(panel.until("LIGHTS:"))
         # Nor is a proof any good that was made for somebody at another address, who passes on this hub's question.

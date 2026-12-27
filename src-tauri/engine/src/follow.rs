@@ -1,4 +1,4 @@
-//! Follow the band (Sam, 23 Dec 2026): during a rehearsal or a service, HouseLights listens through a microphone or
+//! Follow the band (Sam, 23 Dec 2026): during a rehearsal or a service, LightUsher listens through a microphone or
 //! sound input and keeps the tempo (Tap's) on what the band is playing, so effects that follow the tempo and song
 //! macros that count beats keep time with them.
 //!

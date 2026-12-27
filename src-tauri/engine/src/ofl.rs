@@ -133,7 +133,7 @@ fn matrix_channels(file: &Value, insert: &Map<String, Value>) -> Result<Vec<Opti
         _ => vec![],
     };
     if pixels.is_empty() {
-        return Err("This fixture has a pixel layout that HouseLights cannot read".into());
+        return Err("This fixture has a pixel layout that LightUsher cannot read".into());
     }
     let templates: Vec<Option<&str>> = insert
         .get("templateChannels")

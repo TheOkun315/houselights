@@ -1,8 +1,8 @@
 //! Set times: "every week on this day at 9:30, start WALK IN". A thread of its own looks at the Mac's clock once a second and
 //! hands what is due to the engine, the way ProPresenter's rules do.
 //!
-//! Only what falls due while HouseLights is running and awake is started. A time that went by while the Mac slept, or
-//! before HouseLights was opened, is never made up for later: by then somebody may be running the lights by hand.
+//! Only what falls due while LightUsher is running and awake is started. A time that went by while the Mac slept, or
+//! before LightUsher was opened, is never made up for later: by then somebody may be running the lights by hand.
 
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};

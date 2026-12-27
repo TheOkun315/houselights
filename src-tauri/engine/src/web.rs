@@ -27,7 +27,7 @@ const ICON_192: &[u8] = include_bytes!("phone-icon-192.png");
 const ICON_512: &[u8] = include_bytes!("phone-icon-512.png");
 const ICON_ROUND: &[u8] = include_bytes!("phone-icon-round.png");
 /// What makes the page an app of its own on a home screen, without the browser's bars.
-const MANIFEST: &str = r##"{"name":"HouseLights","short_name":"HouseLights","id":"/","start_url":"/","scope":"/","display":"standalone","background_color":"#111317","theme_color":"#111317","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-round.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}"##;
+const MANIFEST: &str = r##"{"name":"LightUsher","short_name":"LightUsher","id":"/","start_url":"/","scope":"/","display":"standalone","background_color":"#111317","theme_color":"#111317","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-round.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}"##;
 /// Where the page's words in other languages go, in a `<script type="application/json">` element.
 const TEXTS_MARKER: &str = "/*TEXTS*/{}";
 /// The phone remote's words by language code, as JSON with no `<` in it, from the app's language packs. Empty: the
@@ -95,7 +95,7 @@ pub struct WebRemote {
     panels: Arc<Mutex<Seen>>,
 }
 
-/// A touch panel that talks to HouseLights over Wi-Fi.
+/// A touch panel that talks to LightUsher over Wi-Fi.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WifiPanel {
@@ -112,7 +112,7 @@ pub struct WifiPanel {
     pub role: crate::show::PanelRole,
     /// It has room to take a program over Wi-Fi (says so from version 18).
     pub ota: bool,
-    /// It has HouseLights' panel key, so HouseLights can update and set it up over Wi-Fi (says so from version 25).
+    /// It has LightUsher's panel key, so LightUsher can update and set it up over Wi-Fi (says so from version 25).
     pub key: bool,
     /// Its Wi-Fi signal in dBm, as it last said (from version 41): about -50 strong, below -75 weak.
     pub signal: Option<i32>,
@@ -871,7 +871,7 @@ fn respond(mut request: Request, engine: &Engine, guard: &Mutex<Guard>, panels: 
             let done = engine.only_by_hand(wanted.on);
             recorder.record(&format!("Web {from}"), said.clone(), done.clone().map(|()| said));
             if done.is_err() {
-                return reply(request, 503, &Error { error: "HouseLights is busy; try again" });
+                return reply(request, 503, &Error { error: "LightUsher is busy; try again" });
             }
             reply(request, 200, &page(&show, engine))
         }
@@ -937,7 +937,7 @@ fn respond(mut request: Request, engine: &Engine, guard: &Mutex<Guard>, panels: 
             let said = format!("Check the lights: {name}, {answer}");
             if let Err(error) = engine.check(step.clone()) {
                 recorder.record(&format!("Web {from}"), said, Err(error));
-                return reply(request, 503, &Error { error: "HouseLights is busy; try again" });
+                return reply(request, 503, &Error { error: "LightUsher is busy; try again" });
             }
             recorder.record(&format!("Web {from}"), said.clone(), Ok(said));
             reply(request, 200, &page(&show, engine))
@@ -967,7 +967,7 @@ fn respond(mut request: Request, engine: &Engine, guard: &Mutex<Guard>, panels: 
             let said = format!("Check the lights: {name} is described as {words:?}");
             if let Err(error) = describe(&wanted.light, words.trim()) {
                 recorder.record(&format!("Web {from}"), said, Err(error));
-                return reply(request, 503, &Error { error: "HouseLights is busy; try again" });
+                return reply(request, 503, &Error { error: "LightUsher is busy; try again" });
             }
             recorder.record(&format!("Web {from}"), said.clone(), Ok(said));
             reply(request, 200, &page(&engine.show(), engine))
@@ -990,7 +990,7 @@ fn respond(mut request: Request, engine: &Engine, guard: &Mutex<Guard>, panels: 
             let said = if wanted.back { "Back".to_owned() } else { format!("GO: {}", crate::journal::words(&action, &now).trim_start_matches("Go to ")) };
             if let Err(error) = engine.perform_by(action, request.accepted() + http::PHONE_DONE_BY) {
                 recorder.record(&format!("Web {from}"), said, Err(error));
-                return reply(request, 503, &Error { error: "HouseLights is busy; try again" });
+                return reply(request, 503, &Error { error: "LightUsher is busy; try again" });
             }
             recorder.change(&format!("Web {from}"), said.clone(), Ok(said));
             reply(request, 200, &page(&now, engine))
@@ -1017,7 +1017,7 @@ fn respond(mut request: Request, engine: &Engine, guard: &Mutex<Guard>, panels: 
             }
             if let Err(error) = engine.perform_by(action, request.accepted() + http::PHONE_DONE_BY) {
                 recorder.record(&format!("Web {from}"), said, Err(error));
-                return reply(request, 503, &Error { error: "HouseLights is busy; try again" });
+                return reply(request, 503, &Error { error: "LightUsher is busy; try again" });
             }
             recorder.change(&format!("Web {from}"), said.clone(), Ok(said));
             // The engine takes the action on its next tick; the page asks again shortly.
@@ -1032,7 +1032,7 @@ fn respond(mut request: Request, engine: &Engine, guard: &Mutex<Guard>, panels: 
 /// read (503: the PIN is still right, so try again).
 fn refused(checked: &Arc<Show>, engine: &Engine, accepted: Instant, within: Duration) -> Option<(u16, &'static str)> {
     if accepted.elapsed() > within {
-        return Some((503, "HouseLights was busy and did not act on that; try again"));
+        return Some((503, "LightUsher was busy and did not act on that; try again"));
     }
     if still_allowed(checked, engine) {
         return None;
@@ -1335,7 +1335,8 @@ mod tests {
 
         let (status, html) = call(port, "GET", "/", None, "");
         assert_eq!(status, 200);
-        assert!(html.contains("<title>HouseLights remote</title>"));
+        assert!(html.contains("<title>LightUsher remote</title>"));
+        assert!(html[..4096].contains("<title>HouseLights"), "Android app 1.6 finds the Mac by these words");
         // The app's icon, for the PIN screen and a phone's home screen, needs no PIN.
         let mut icon = TcpStream::connect(("127.0.0.1", port)).unwrap();
         write!(icon, "GET /icon.png HTTP/1.1\r\nHost: test\r\n\r\n").unwrap();
@@ -1384,7 +1385,7 @@ mod tests {
         let (status, lines) = call(port, "GET", "/api/panel?hash=0", Some("2468"), "");
         assert_eq!(status, 200);
         assert!(lines.starts_with("LAYOUT\nS\t60\t0\tSunday\n") && lines.contains("HB:1\nSTATE:w:1"), "{lines}");
-        // The panel now shows in HouseLights as one on Wi-Fi.
+        // The panel now shows in LightUsher as one on Wi-Fi.
         assert_eq!(web.wifi_panels().iter().map(|p| p.address.as_str()).collect::<Vec<_>>(), ["127.0.0.1"]);
         assert_eq!(web.wifi_panels()[0].signal, None, "an older panel says nothing about its signal");
         call(port, "GET", "/api/panel?hash=0&v=41&rssi=-71", Some("2468"), "");

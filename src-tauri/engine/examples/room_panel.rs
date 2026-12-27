@@ -1,6 +1,6 @@
 //! Makes real touch panels control a room of a pretend building, with the real engine and web server and a stand-in hub:
 //! `cargo run --example room_panel -- <data folder> <seconds> <chip id>...`
-//! Quit HouseLights first, and give it a copy of the data folder: it writes its rooms there. No lights: Art-Net to this Mac.
+//! Quit LightUsher first, and give it a copy of the data folder: it writes its rooms there. No lights: Art-Net to this Mac.
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::sync::Arc;

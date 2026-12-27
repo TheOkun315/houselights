@@ -129,7 +129,7 @@ impl OnQuit {
     }
 }
 
-/// HouseLights > When Quitting, ticked to match the saved choice.
+/// LightUsher > When Quitting, ticked to match the saved choice.
 struct OnQuitMenu(Vec<(OnQuit, CheckMenuItem<Wry>)>);
 
 fn tick_on_quit(app: &AppHandle) {
@@ -139,7 +139,7 @@ fn tick_on_quit(app: &AppHandle) {
     }
 }
 
-/// HouseLights > Open at Login.
+/// LightUsher > Open at Login.
 struct AtLogin(CheckMenuItem<Wry>);
 
 /// Turns opening at login on or off. macOS decides, and may have been told otherwise in System Settings meanwhile, so the
@@ -185,7 +185,7 @@ impl Labelled {
 /// Every menu item with words, and the key of its words.
 struct MenuTexts(Vec<(&'static str, Labelled)>);
 
-/// HouseLights > Language: each pack's id and its item, ticked for the chosen one.
+/// LightUsher > Language: each pack's id and its item, ticked for the chosen one.
 struct LanguageMenu(Vec<(String, CheckMenuItem<Wry>)>);
 
 /// A pack's name in the Language menu: in its own language, and marked when it comes from the Languages folder.
@@ -232,13 +232,13 @@ pub fn build(app: &App) -> tauri::Result<()> {
     app.manage(LanguageMenu(language_items));
 
     let about = PredefinedMenuItem::about(app, Some(&label(handle, "menu.about")), Some(AboutMetadata {
-        name: Some("HouseLights".into()),
+        name: Some("LightUsher".into()),
         // "Beta" until version 1.0.
         version: Some({
             let version = &app.package_info().version;
             if version.major == 0 { languages.tf("menu.versionBeta", &[("version", &version.to_string())]) } else { version.to_string() }
         }),
-        // Set once: the About window keeps the words of the language HouseLights started in.
+        // Set once: the About window keeps the words of the language LightUsher started in.
         comments: Some(languages.t("menu.aboutComments")),
         credits: Some(languages.t("menu.aboutCredits")),
         copyright: Some("© 2026 Sam Okun".into()),
@@ -251,7 +251,7 @@ pub fn build(app: &App) -> tauri::Result<()> {
     texts.borrow_mut().push(("menu.openAtLogin", Labelled::Check(at_login.clone())));
     let main = Submenu::with_items(
         app,
-        "HouseLights",
+        "LightUsher",
         true,
         &[
             &about,
@@ -362,7 +362,7 @@ pub fn build(app: &App) -> tauri::Result<()> {
     refresh_recent(handle);
     TrayIconBuilder::with_id("status")
         .icon_templated(tauri::include_image!("icons/tray.png"))
-        .tooltip("HouseLights")
+        .tooltip("LightUsher")
         .menu(&status)
         .build(app)?;
     Ok(())
@@ -375,7 +375,7 @@ pub fn beside_icon(app: &AppHandle, words: &str) {
     }
 }
 
-/// HouseLights > Language: uses the pack at once, in the menus, the window, the phone remote and the Mac's dialogs.
+/// LightUsher > Language: uses the pack at once, in the menus, the window, the phone remote and the Mac's dialogs.
 fn choose_language(app: &AppHandle, id: &str) {
     let languages = app.state::<Languages>();
     if !languages.choose(id) {
@@ -450,7 +450,7 @@ pub fn handle(app: &AppHandle, id: &str) {
     }
 }
 
-/// HouseLights > Check for Updates…: the window's update dialog shows a newer version, or says this one is the newest
+/// LightUsher > Check for Updates…: the window's update dialog shows a newer version, or says this one is the newest
 /// (in the window: a native alert from an app in the background can stay out of sight).
 fn check_updates(app: &AppHandle) {
     use tauri_plugin_updater::UpdaterExt;
@@ -523,8 +523,8 @@ pub fn show_window(app: &AppHandle) {
 }
 
 /// Asks before quitting, on the Mac's own alert, which works even while the window is hidden. Unless this Mac has a
-/// saved choice (HouseLights > When Quitting), it asks whether to black out first, with an "Always do this" box.
-/// Return keeps HouseLights running, so a stray Cmd+Q and Return mid-service changes nothing.
+/// saved choice (LightUsher > When Quitting), it asks whether to black out first, with an "Always do this" box.
+/// Return keeps LightUsher running, so a stray Cmd+Q and Return mid-service changes nothing.
 fn ask_to_quit(app: &AppHandle) {
     let handle = app.clone();
     // Run after the menu event has been handled, not inside it.
@@ -587,8 +587,8 @@ fn ask_to_quit(app: &AppHandle) {
     });
 }
 
-/// Quits, blacking out first if asked: the blackout is done by the engine and sent out before HouseLights closes, and
-/// the interface then holds the dark look. If the blackout could not be done, HouseLights stays open and says so,
+/// Quits, blacking out first if asked: the blackout is done by the engine and sent out before LightUsher closes, and
+/// the interface then holds the dark look. If the blackout could not be done, LightUsher stays open and says so,
 /// rather than leaving the lights on when someone asked for them off. Saves on the way out, see `RunEvent::Exit`.
 fn quit(app: &AppHandle, blackout: bool) {
     if !blackout {
@@ -608,7 +608,7 @@ fn quit(app: &AppHandle, blackout: bool) {
         engine.go_dark();
         // Until the dark frame has gone out on every connected output (the interface and any second output): two
         // more frames from now, at 40 a second. An output that is not connected sends nothing and holds whatever it
-        // last had, so it is not waited for. If a connected output stops sending, HouseLights stays open and says
+        // last had, so it is not waited for. If a connected output stops sending, LightUsher stays open and says
         // so, rather than quitting with the lights on (review 7).
         let connected = |c: &houselights_engine::Connection| matches!(c, houselights_engine::Connection::Connected { .. });
         let start = engine.status();
@@ -633,7 +633,7 @@ fn quit(app: &AppHandle, blackout: bool) {
     });
 }
 
-/// Black Out and Quit could not black out: HouseLights keeps running, and says so on the Mac's own alert.
+/// Black Out and Quit could not black out: LightUsher keeps running, and says so on the Mac's own alert.
 fn could_not_black_out(app: &AppHandle) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {

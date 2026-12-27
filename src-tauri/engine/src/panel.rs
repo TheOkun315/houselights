@@ -1,4 +1,4 @@
-//! Touch panels (the "Cheap Yellow Display" boards) plugged into this Mac by USB. HouseLights
+//! Touch panels (the "Cheap Yellow Display" boards) plugged into this Mac by USB. LightUsher
 //! speaks the panel program's own line protocol, which the separate panel helper also speaks:
 //!
 //! ```text
@@ -129,7 +129,7 @@ pub struct BlankBoard {
     pub kind: String,
     /// Its chip id (from the USB serial number, hex without colons), when the USB chip gives one.
     pub id: String,
-    /// Set when this is a panel HouseLights has talked to before: its name, or "" if it had none. Then it is not new,
+    /// Set when this is a panel LightUsher has talked to before: its name, or "" if it had none. Then it is not new,
     /// its USB connection is stuck, and unplugging it fixes that.
     pub known: Option<String>,
 }
@@ -150,7 +150,7 @@ pub fn is_panel_chip(vid: u16, pid: u16) -> bool {
     PANEL_CHIPS.iter().any(|(ids, _)| *ids == (vid, pid))
 }
 
-/// Whether HouseLights is writing a program to this device right now: then nothing else may open it.
+/// Whether LightUsher is writing a program to this device right now: then nothing else may open it.
 fn installing(shared: &Mutex<Shared>, device: &str) -> bool {
     lock(shared).installs.get(device).is_some_and(|i| !i.done)
 }
@@ -239,7 +239,7 @@ impl Panels {
         Ok(())
     }
 
-    /// Gives a connected panel the Wi-Fi network and how to reach HouseLights; an empty network
+    /// Gives a connected panel the Wi-Fi network and how to reach LightUsher; an empty network
     /// turns its Wi-Fi off. Needs panel program version 4.
     pub fn set_wifi(&self, device: &str, network: &str, password: &str, host: &str, port: u16, pin: &str) -> Result<(), String> {
         let fields = [network, password, host, pin];
@@ -300,10 +300,10 @@ impl Panels {
     }
 }
 
-/// The first panel program that flashes its screen when HouseLights asks (`FIND:1`).
+/// The first panel program that flashes its screen when LightUsher asks (`FIND:1`).
 pub const FIND_PROGRAM: u32 = 43;
 const FIND_LINE: &str = "FIND:1\n";
-/// A panel on Wi-Fi asked to flash that does not ask HouseLights within this long is not told later, when nobody is
+/// A panel on Wi-Fi asked to flash that does not ask LightUsher within this long is not told later, when nobody is
 /// looking for it any more.
 const FIND_WAITS: Duration = Duration::from_secs(10);
 
@@ -468,7 +468,7 @@ enum Ended {
     /// A building hub (`hub/`), with its first line: an ESP32-C5 has the same USB id as the 4" panel.
     Hub(String),
     Lost,
-    /// Turned off in the settings, or HouseLights is closing.
+    /// Turned off in the settings, or LightUsher is closing.
     Off,
 }
 
@@ -705,10 +705,10 @@ fn next_line(show: &Show, engine: &Engine, role: PanelRole, program: u32) -> Str
     }
 }
 
-/// The panel program HouseLights carries, for updating 4" panels over Wi-Fi. Must match VERSION in the panel's
+/// The panel program LightUsher carries, for updating 4" panels over Wi-Fi. Must match VERSION in the panel's
 /// main.cpp (a test checks), and panel/prebuilt/es3c40p-update.bin must be that build.
-pub const PANEL_PROGRAM: u32 = 50;
-/// Whether a panel can be updated over Wi-Fi to the program HouseLights carries. The 4" board can from version 9;
+pub const PANEL_PROGRAM: u32 = 51;
+/// Whether a panel can be updated over Wi-Fi to the program LightUsher carries. The 4" board can from version 9;
 /// the 2.8" once an update over USB gave it two program slots, which it then says (`ota`, version 18).
 pub fn can_update(board: &str, version: &str, ota: bool) -> bool {
     let older = version.parse::<u32>().is_ok_and(|v| v < PANEL_PROGRAM);
@@ -787,7 +787,7 @@ pub fn change_wifi_over_wifi(address: &str, pin: &str, network: &str, password: 
 /// got with its Wi-Fi settings). The panel checks it, restarts into it, and keeps its buttons and settings. Takes
 /// about half a minute; the panel keeps the old program if anything goes wrong.
 pub fn update_over_wifi(address: &str, pin: &str, board: &str) -> Result<(), String> {
-    let program = crate::install::update_program(board).ok_or("HouseLights has no program for that board")?;
+    let program = crate::install::update_program(board).ok_or("LightUsher has no program for that board")?;
     send_program(address, 80, pin, program)
 }
 
@@ -838,11 +838,11 @@ fn request(method: &str, address: &str, port: u16, path: &str, pin: &str, proof:
     }
 }
 
-/// HouseLights' panel key (program version 25): 32 hex digits, made once and kept in HouseLights' own folder (never in
+/// LightUsher's panel key (program version 25): 32 hex digits, made once and kept in LightUsher's own folder (never in
 /// a show file). Panels get it over USB only. Over Wi-Fi, a panel wants proof of it for program updates and for its lock
 /// PIN, web PIN and place, so knowing the web remote's PIN (which phones know) is not enough. The proof is HMAC-SHA256
 /// of a one-use challenge from the panel; the key itself never goes over Wi-Fi, so someone pretending to be a panel
-/// cannot get it from HouseLights.
+/// cannot get it from LightUsher.
 static PANEL_KEY: OnceLock<String> = OnceLock::new();
 
 /// Loads the panel key from `folder`, making it the first time (from /dev/urandom; only this user can read the file).
@@ -891,14 +891,14 @@ pub(crate) fn hmac_hex(key: &[u8], text: &[u8]) -> String {
     outer.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// The language the panels draw their own words in (program version 37): HouseLights' chosen language when a panel
+/// The language the panels draw their own words in (program version 37): LightUsher's chosen language when a panel
 /// program knows it, otherwise English. Older panels ignore the line.
 static PANEL_LANGUAGE: std::sync::RwLock<&'static str> = std::sync::RwLock::new("en");
 
 /// The languages the panel programs know.
 pub const PANEL_LANGUAGES: [&str; 2] = ["en", "es"];
 
-/// Tells the panels HouseLights' language, by its code ("es", "es-MX" and "ES" all mean Spanish).
+/// Tells the panels LightUsher's language, by its code ("es", "es-MX" and "ES" all mean Spanish).
 pub fn set_language(code: &str) {
     *PANEL_LANGUAGE.write().unwrap_or_else(|e| e.into_inner()) = panel_language(code);
 }
@@ -1119,7 +1119,7 @@ fn room_states(room: &str) -> String {
     room_buttons(room).iter().map(|b| format!("STATE:{}:{}\n", b.button.id, u8::from(b.lit))).collect()
 }
 
-/// Where a room panel finds the hub by itself while HouseLights is closed (program 48).
+/// Where a room panel finds the hub by itself while LightUsher is closed (program 48).
 fn hub_line(program: u32) -> String {
     crate::hubs::main_address().filter(|_| program >= 48).map_or_else(String::new, |address| format!("HUBAT:{address}\n"))
 }
@@ -1644,7 +1644,7 @@ mod tests {
         assert!(text.lines().nth(1).unwrap().ends_with("\tff0000:100"), "{text}");
     }
 
-    /// A simulated panel on a pseudo-terminal: HouseLights opens one end like a USB device.
+    /// A simulated panel on a pseudo-terminal: LightUsher opens one end like a USB device.
     fn pseudo_terminal() -> (File, String) {
         let (mut main, mut other) = (0, 0);
         let mut name = [0 as libc::c_char; 128];
@@ -1663,7 +1663,7 @@ mod tests {
             libc::cfmakeraw(&mut settings);
             libc::tcsetattr(std::os::fd::AsRawFd::as_raw_fd(&other), libc::TCSANOW, &settings);
         }
-        std::mem::forget(other); // stays open, so the line does not hang up before HouseLights opens it
+        std::mem::forget(other); // stays open, so the line does not hang up before LightUsher opens it
         (File::from(main), path)
     }
 

@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <link rel="icon" href="img/logo.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Build a small church's lighting show from nothing in HouseLights, one step at a time, with the show file of every step.">
-<link rel="canonical" href="https://houselights.theokun.com/tutorial.html">
-<link rel="alternate" hreflang="en" href="https://houselights.theokun.com/tutorial.html">
-<link rel="alternate" hreflang="es" href="https://houselights.theokun.com/tutorial-es.html">
-<meta property="og:title" content="HouseLights · step-by-step tutorial">
-<meta property="og:description" content="Build a small church's lighting show from nothing in HouseLights, one step at a time, with the show file of every step.">
-<meta property="og:image" content="https://houselights.theokun.com/img/banner.jpg">
-<title>HouseLights · step-by-step tutorial</title>
+<meta name="description" content="Build a small church's lighting show from nothing in LightUsher, one step at a time, with the show file of every step.">
+<link rel="canonical" href="https://lightusher.com/tutorial.html">
+<link rel="alternate" hreflang="en" href="https://lightusher.com/tutorial.html">
+<link rel="alternate" hreflang="es" href="https://lightusher.com/tutorial-es.html">
+<meta property="og:title" content="LightUsher · step-by-step tutorial">
+<meta property="og:description" content="Build a small church's lighting show from nothing in LightUsher, one step at a time, with the show file of every step.">
+<meta property="og:image" content="https://lightusher.com/img/banner.jpg">
+<title>LightUsher · step-by-step tutorial</title>
 <style>
   /* The same look as index.html. */
   :root {
@@ -79,7 +79,7 @@
 <body>
 <div class="layout">
 <nav>
-  <div class="brand"><img src="img/logo.png" alt="" width="34" height="34"> HouseLights</div>
+  <div class="brand"><img src="img/logo.png" alt="" width="34" height="34"> LightUsher</div>
   <a class="lang" href="tutorial-es.html" lang="es" hreflang="es">Español</a>
   <a href="index.html">← Back to the main page</a>
   <h4>Step-by-step tutorial</h4>
@@ -113,15 +113,15 @@
     If you get lost halfway through a step, open its <b>Finished</b> show and compare.</p>
   <ol>
     <li>Download the show (a <code>.json</code> file).</li>
-    <li>In HouseLights choose <b class="ui">File › Open Show…</b> and pick it. The show you had open is kept as a
+    <li>In LightUsher choose <b class="ui">File › Open Show…</b> and pick it. The show you had open is kept as a
       backup, and you can open it again from <b class="ui">File › Open Recent</b>.</li>
     <li>Choose <b class="ui">File › Save As…</b> and give it a name of your own, so your changes don't go into the
       downloaded file.</li>
   </ol>
-  <div class="note safe"><b>Safe to try:</b> opening a show changes nothing on stage. HouseLights sends nothing to the
+  <div class="note safe"><b>Safe to try:</b> opening a show changes nothing on stage. LightUsher sends nothing to the
     lights until you press something. If your Mac is plugged into the church's lights, do the tutorial when nobody
     needs them, or unplug the DMX interface first.</div>
-  <div class="note untested"><b>UNTESTED on real lights:</b> these example shows use HouseLights' built-in device
+  <div class="note untested"><b>UNTESTED on real lights:</b> these example shows use LightUsher's built-in device
     types, and they have only been tried on the screen, never on real lights. Your own lights will have their own
     device types and addresses: in step 1, pick the ones that match your lights.</div>
   <h3>The tutorial church's lights</h3>
@@ -146,7 +146,7 @@
   </div>
   <p>Every light listens on a numbered channel, called its <b>address</b>. It's set on the light itself, often with
     small buttons and a display on the back. A light that has several channels (red, green, blue…) takes that many
-    numbers in a row, starting at its address. HouseLights needs to know each light's type and address.</p>
+    numbers in a row, starting at its address. LightUsher needs to know each light's type and address.</p>
   <ol>
     <li>Choose <b class="ui">File › New Show</b>, then open <b class="ui">Patch</b> at the top of the window.</li>
     <li>Click the <b class="ui">Device type</b> box. Type <code>dimmer rgbw</code> and pick
@@ -154,7 +154,7 @@
     <li>Type <code>Front left</code> under <b class="ui">Name</b> and <code>1</code> under
       <b class="ui">First address</b>, then press <b class="ui">Add</b>. The light appears in the list, and the
       channels it takes (1–5) light up in its colour on the <b class="ui">DMX channels</b> grid on the right.</li>
-    <li>Add <code>Front right</code> the same way. Leave <b class="ui">First address</b> empty: HouseLights picks the
+    <li>Add <code>Front right</code> the same way. Leave <b class="ui">First address</b> empty: LightUsher picks the
       first free one, 6.</li>
     <li>Pick <b class="ui">Generic: RGBW</b> and add <code>Back left</code> (11) and <code>Back right</code> (15). Then
       pick <b class="ui">Generic: Dimmer / bulb</b> and add <code>Pulpit</code> (19), <code>Piano</code> (20) and
@@ -167,10 +167,10 @@
   <figure><img src="img/tutorial/step-1.jpg" alt="The Patch screen with seven lights in the list and their channels coloured on the DMX grid" loading="lazy" width="1383" height="868">
     <figcaption>Patch with all seven lights. Each light's colour on the grid shows which channels it takes; red stripes
       would mean two lights share a channel.</figcaption></figure>
-  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-1-poster.jpg" aria-label="Clip of step 1 in HouseLights"><source src="img/tutorial/step-1.mp4" type="video/mp4">Your browser can't play this clip; the picture above shows the same step.</video>
+  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-1-poster.jpg" aria-label="Clip of step 1 in LightUsher"><source src="img/tutorial/step-1.mp4" type="video/mp4">Your browser can't play this clip; the picture above shows the same step.</video>
     <figcaption>Step 1 in the real app: the seven lights added and described, and <b class="ui">House light</b> ticked for House.</figcaption></figure>
   <p class="small">Got a light whose address is wrong? Change the number in its row, or drag its colour on the grid.
-    That only changes HouseLights, not the light: the address on the light itself must match.</p>
+    That only changes LightUsher, not the light: the address on the light itself must match.</p>
 </section>
 
 <section id="step-2">
@@ -199,7 +199,7 @@
   <figure><img src="img/tutorial/step-2.jpg" alt="The Stage screen while arranging: lights placed on the platform, with the symbol choices on the right and area buttons along the bottom" loading="lazy" width="1383" height="868">
     <figcaption>Arranging the stage, with Front right selected. Symbols only change the drawing; they never change
       what is sent to the light.</figcaption></figure>
-  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-2-poster.jpg" aria-label="Clip of step 2 in HouseLights"><source src="img/tutorial/step-2.mp4" type="video/mp4">Your browser can't play this clip; the picture above shows the same step.</video>
+  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-2-poster.jpg" aria-label="Clip of step 2 in LightUsher"><source src="img/tutorial/step-2.mp4" type="video/mp4">Your browser can't play this clip; the picture above shows the same step.</video>
     <figcaption>Step 2 in the real app: the areas added and sized, the lights dragged into place, and their symbols chosen.</figcaption></figure>
   <p class="small"><b class="ui">Descriptions</b> (top right) shows what each light does under its name.</p>
 </section>
@@ -225,7 +225,7 @@
   <figure><img src="img/tutorial/step-3.jpg" alt="The Stage screen with the Front, Back and Spots group buttons, and the two back lights selected and lit blue" loading="lazy" width="1383" height="868">
     <figcaption>The Back group selected and set to blue at full. What you set here is live: it isn't kept in the show
       until you save it as a preset or a scene.</figcaption></figure>
-  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-3-poster.jpg" aria-label="Clip of step 3 in HouseLights"><source src="img/tutorial/step-3.mp4" type="video/mp4">Your browser can't play this clip; the picture above shows the same step.</video>
+  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-3-poster.jpg" aria-label="Clip of step 3 in LightUsher"><source src="img/tutorial/step-3.mp4" type="video/mp4">Your browser can't play this clip; the picture above shows the same step.</video>
     <figcaption>Step 3 in the real app: Front, Back and Spots made by dragging a box around the lights, then Back set to blue at full.</figcaption></figure>
   <p class="small">To delete a group, press <b class="ui">Arrange stage</b> and click the ✕ beside it. The lights
     themselves stay.</p>
@@ -259,7 +259,7 @@
   </ol>
   <figure><img src="img/tutorial/step-4.jpg" alt="The Stage screen with seven presets listed on the right, and Front warm, Back purple and Pulpit spot lighting the plan" loading="lazy" width="1383" height="868">
     <figcaption>Three presets on at once: warm front light, purple from behind, and the pulpit spot.</figcaption></figure>
-  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-4-poster.jpg" aria-label="Clip of step 4 in HouseLights"><source src="img/tutorial/step-4.mp4" type="video/mp4">Your browser can't play this clip; the picture above shows the same step.</video>
+  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-4-poster.jpg" aria-label="Clip of step 4 in LightUsher"><source src="img/tutorial/step-4.mp4" type="video/mp4">Your browser can't play this clip; the picture above shows the same step.</video>
     <figcaption>Step 4 in the real app: the seven presets saved, then Front warm, Back purple and Pulpit spot tried together.</figcaption></figure>
   <p class="small">Right-click a preset (or press its <b class="ui">⋯</b>) for <b class="ui">Edit…</b>,
     <b class="ui">Rename</b>, <b class="ui">Duplicate</b>, <b class="ui">Update from the selected lights</b> and
@@ -294,7 +294,7 @@
   </ol>
   <figure><img src="img/tutorial/step-5.jpg" alt="The Live screen with five scene buttons; Worship is on and the stage picture shows its colours" loading="lazy" width="1383" height="868">
     <figcaption>Live with Worship on. The strip on each button shows the colours it puts on stage.</figcaption></figure>
-  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-5-poster.jpg" aria-label="Clip of step 5 in HouseLights"><source src="img/tutorial/step-5.mp4" type="video/mp4">Your browser can't play this clip; the picture above shows the same step.</video>
+  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-5-poster.jpg" aria-label="Clip of step 5 in LightUsher"><source src="img/tutorial/step-5.mp4" type="video/mp4">Your browser can't play this clip; the picture above shows the same step.</video>
     <figcaption>Step 5 in the real app: Worship made from three presets. The clip then jumps to the finished show (05-scenes.json) to press Worship and Prayer and watch them fade.</figcaption></figure>
   <p class="small">You can also set lights by hand on <b class="ui">Stage</b> and press <b class="ui">Record
     scene…</b>: quick, but a scene made of presets is easier to change later.</p>
@@ -324,7 +324,7 @@
   </ol>
   <figure><img src="img/tutorial/step-6.jpg" alt="The Live screen with seven cues; Songs is on and Prayer is next, with GO Prayer at the bottom" loading="lazy" width="1383" height="868">
     <figcaption>Two GOs in: Songs is on, and the GO button says what comes next.</figcaption></figure>
-  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-6-poster.jpg" aria-label="Clip of step 6 in HouseLights"><source src="img/tutorial/step-6.mp4" type="video/mp4">Your browser can't play this clip; the picture above shows the same step.</video>
+  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-6-poster.jpg" aria-label="Clip of step 6 in LightUsher"><source src="img/tutorial/step-6.mp4" type="video/mp4">Your browser can't play this clip; the picture above shows the same step.</video>
     <figcaption>Step 6 in the real app: the scenes added to the cue list and the first two cues renamed. Then, in the finished show (06-cues.json), GO three times.</figcaption></figure>
   <p class="small">To jump to any cue, click it and press <b class="ui">Run this cue now</b> (or double-click it).</p>
 </section>
@@ -362,7 +362,7 @@
   <figure><img src="img/tutorial/step-7-macro.jpg" alt="The macro editor with three steps: Blackout off, Set master 100%, Cue list go to cue 2 Songs" loading="lazy" width="1383" height="868">
     <figcaption>The finished macro. Each step can wait a few seconds before it starts, and
       <b class="ui">Run step on lights</b> tries one step on its own.</figcaption></figure>
-  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-7-poster.jpg" aria-label="Clip of step 7 in HouseLights"><source src="img/tutorial/step-7.mp4" type="video/mp4">Your browser can't play this clip; the picture above shows the same step.</video>
+  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="804" poster="img/tutorial/step-7-poster.jpg" aria-label="Clip of step 7 in LightUsher"><source src="img/tutorial/step-7.mp4" type="video/mp4">Your browser can't play this clip; the picture above shows the same step.</video>
     <figcaption>Step 7 in the real app: Gentle pulse made and dragged onto Worship, then the Start worship macro built and saved.</figcaption></figure>
   <div class="note untested"><b>UNTESTED on real lights:</b> the Gentle pulse in this tutorial has only been tried
     on the screen. Effects in general work on real lights, but try any new effect before a service.</div>
@@ -389,7 +389,7 @@
   <figure><img src="img/tutorial/step-8.jpg" alt="The sound booth panels' button list: Blackout, Panic and all five scenes ticked, and page 1 of the panel's buttons" loading="lazy" width="1017" height="411">
     <figcaption>The sound booth panels' buttons. Underneath, <b class="ui">Panel button order and pages</b> shows
       what each page of the panel will hold.</figcaption></figure>
-  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="528" poster="img/tutorial/step-8-poster.jpg" aria-label="Clip of step 8 in HouseLights"><source src="img/tutorial/step-8.mp4" type="video/mp4">Your browser can't play this clip; the picture above shows the same step.</video>
+  <figure class="clip"><video controls muted loop playsinline preload="none" width="1280" height="528" poster="img/tutorial/step-8-poster.jpg" aria-label="Clip of step 8 in LightUsher"><source src="img/tutorial/step-8.mp4" type="video/mp4">Your browser can't play this clip; the picture above shows the same step.</video>
     <figcaption>Step 8 in the real app: the house panels get Blackout, Panic, House up and Welcome; the sound booth panels get everything.</figcaption></figure>
   <p class="small">No panel yet? That's fine: the choice is kept in the show and used when one is plugged in. See
     <a href="index.html#panels">Touch panels</a> for setting one up.</p>
@@ -413,7 +413,7 @@
     <figure><img src="img/phone.jpg" alt="The phone remote with scene buttons, Master and Blackout" loading="lazy"><figcaption>The phone remote (this picture is from the main page's sample show).</figcaption></figure>
   </div>
   <h3 id="android">The Android app</h3>
-  <p>The same phone remote as an app: it finds HouseLights on the Wi-Fi by itself, and opens without the browser's bars. For Android 7 or later.</p>
+  <p>The same phone remote as an app: it finds LightUsher on the Wi-Fi by itself, and opens without the browser's bars. For Android 7 or later.</p>
   <p>It is on Google Play as a test for now, in the United States. Use the same Google account for all three steps, the one on the phone:</p>
   <a class="get" href="https://groups.google.com/g/houselights-remote-test-group" target="_blank" rel="noopener">1. Join the testers' group</a>
   <a class="get" href="https://play.google.com/apps/testing/com.theokun.houselights" target="_blank" rel="noopener">2. Become a tester</a>
@@ -421,28 +421,28 @@
     <li><b>Join the testers' group</b> with the first button (<b class="ui">Join group</b>). If the page says you have no permission, sign in to Google first. The group is only the list of who may install the app: members do not see each other, and nobody can post to it.</li>
     <li><b>Become a tester</b> with the second button, and accept there. If Google says the app is not available, wait a few minutes after joining the group and try again.</li>
     <li><b>Install it</b> <a href="https://play.google.com/store/apps/details?id=com.theokun.houselights" target="_blank" rel="noopener">from Google Play</a>. Updates then come by themselves. Please stay in the test for at least 14 days: Google asks for 12 testers for that long before the app can open to everybody.</li>
-    <li>With the phone on the same Wi-Fi as the Mac, and phones turned on in HouseLights (above), open <b>HouseLights</b> on the phone. It looks for the Mac and opens the remote.</li>
+    <li>With the phone on the same Wi-Fi as the Mac, and phones turned on in LightUsher (above), open <b>LightUsher</b> on the phone. It looks for the Mac and opens the remote.</li>
     <li>If it does not find the Mac, tap <b class="ui">Scan the QR code</b> and point the camera at the code on the Mac, under <b class="ui">Remote</b>.</li>
     <li>Enter the PIN once. The phone remembers it.</li>
   </ol>
-  <p class="small">Outside the United States, or without Google Play: <a href="HouseLights-Remote.apk" download>download the Android app here</a>, open the file on the phone, and allow installing from that source when Android asks. A phone that has this one must remove it before installing from Google Play.</p>
+  <p class="small">Outside the United States, or without Google Play: <a href="LightUsher-Remote.apk" download>download the Android app here</a>, open the file on the phone, and allow installing from that source when Android asks. A phone that has this one must remove it before installing from Google Play.</p>
   <p class="small">On an iPhone or iPad, open the address in Safari, tap <b class="ui">Share</b>, then <b class="ui">Add to Home Screen</b>. Same remote, no app needed.</p>
   <div class="note untested"><b>UNTESTED on a real phone:</b> so far it has only run on a virtual one.</div>
 </section>
 
 <section id="song">
   <h2><span class="n">+</span>Bonus: a light show from a song</h2>
-  <p class="learn">You'll learn: letting HouseLights listen to a song and build a show that follows it.</p>
+  <p class="learn">You'll learn: letting LightUsher listen to a song and build a show that follows it.</p>
   <div class="files">
     <a href="tutorial/08-service.json" download><small>Start from</small> 08-service.json</a>
   </div>
-  <p>For a song the band plays, HouseLights can make the scenes and one macro that follows the song's quiet and loud
+  <p>For a song the band plays, LightUsher can make the scenes and one macro that follows the song's quiet and loud
     parts. You choose the lights, colours and effects; it does the timing.</p>
   <ol>
     <li>On <b class="ui">Live</b>, press <b class="ui">From a song…</b> (beside <b class="ui">New macro</b>).</li>
     <li>Give it the music, one of three ways: <b class="ui">Choose a song…</b> for a file on the Mac,
       <b class="ui">From a link…</b> for a link straight to an audio file, or <b class="ui">Listen…</b> to play it
-      from anywhere (a browser, a phone, the band) while HouseLights listens through the Mac's microphone. It shows how
+      from anywhere (a browser, a phone, the band) while LightUsher listens through the Mac's microphone. It shows how
       long the song is, its tempo and its parts: dark blue for quiet, purple for medium, amber for loud.</li>
     <li>Name it <code>Closing song</code>. Under <b class="ui">Lights</b>, the stage lights are ticked; leave
       <b>House</b> unticked.</li>
@@ -450,10 +450,10 @@
       <b class="ui">Effects</b>, such as <b>Pulse</b> and <b>Chase</b>. Press <b class="ui">Make the show</b>.</li>
   </ol>
   <figure><img src="img/tutorial/step-9.jpg" alt="The Light show from a song window: a 6:59 song at about 125 beats a minute in 13 parts, the name Closing song, the tutorial church's lights ticked except House, and colours blue and amber" loading="lazy" width="1383" height="868">
-    <figcaption>HouseLights has listened to the song: 13 parts, the loud ones in amber.</figcaption></figure>
+    <figcaption>LightUsher has listened to the song: 13 parts, the loud ones in amber.</figcaption></figure>
   <p>New scenes appear on <b class="ui">Live</b> (Closing song: quiet 1, loud 1 and so on) and one macro,
     <b>Closing song (song)</b>. Press the macro as the song starts; press it again to stop. The top bar now has
-    <b class="ui">Tap</b> and <b class="ui">Follow</b>: tap along with the band, or turn on Follow and HouseLights keeps
+    <b class="ui">Tap</b> and <b class="ui">Follow</b>: tap along with the band, or turn on Follow and LightUsher keeps
     time with them through the microphone, so the changes from verse to chorus come when the band gets there.</p>
   <figure><img src="img/tutorial/step-9-live.jpg" alt="The Live screen with the new Closing song scenes and the Closing song (song) macro, and Tap 120 and Follow in the top bar" loading="lazy" width="1383" height="868">
     <figcaption>The song's scenes and macro, with <b class="ui">Tap</b> and <b class="ui">Follow</b> in the top bar.</figcaption></figure>
@@ -472,12 +472,12 @@
       lights over. See <a href="index.html#from-lightkey">Moving over from another app</a>.</li>
     <li>Before the first service, do the <a href="index.html#first-test">five-minute test</a> with the real lights.</li>
   </ul>
-  <p class="small">The tutorial's shows are in the HouseLights download too, in the <code>Tutorial</code> folder. They
+  <p class="small">The tutorial's shows are in the LightUsher download too, in the <code>Tutorial</code> folder. They
     are made up, and none of them has a phone PIN.</p>
 </section>
 <!-- The same footer as index.html. -->
-<footer><p class="small">HouseLights is free software under the GNU GPL v3. If it helps your church, you can <a href="https://www.somosnuevavida.com/en/donar" target="_blank" rel="noopener">donate to the church it was made for</a>.</p>
-<p class="small">Lightkey is a trademark of Monospace GmbH; QLC+, grandMA3 and Vectorworks are trademarks of their owners. HouseLights is independent and not affiliated with any of them.</p></footer>
+<footer><p class="small">LightUsher is free software under the GNU GPL v3. If it helps your church, you can <a href="https://www.somosnuevavida.com/en/donar" target="_blank" rel="noopener">donate to the church it was made for</a>.</p>
+<p class="small">Lightkey is a trademark of Monospace GmbH; QLC+, grandMA3 and Vectorworks are trademarks of their owners. LightUsher is independent and not affiliated with any of them.</p></footer>
 </main>
 </div>
 </body>

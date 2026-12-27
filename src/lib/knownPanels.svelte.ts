@@ -31,7 +31,7 @@ class KnownPanels {
     try {
       localStorage.setItem(KEY, JSON.stringify(this.all));
     } catch {
-      // Storage full or blocked: the list still works until HouseLights closes.
+      // Storage full or blocked: the list still works until LightUsher closes.
     }
   }
 

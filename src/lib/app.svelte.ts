@@ -72,7 +72,7 @@ class App {
     else localStorage.removeItem(LOCKED_KEY);
     void api.editingLocked(locked);
   }
-  /** A newer HouseLights, found by a quiet check after start and every 6 hours. Installs only when asked. */
+  /** A newer LightUsher, found by a quiet check after start and every 6 hours. Installs only when asked. */
   update = $state<api.UpdateInfo | null>(null);
   /** The update dialog is open. */
   showUpdate = $state(false);
@@ -123,11 +123,11 @@ class App {
       knownPanels.record(e.payload);
     });
     await listen<string>("menu", (e) => this.menu(e.payload));
-    // Something HouseLights had to change to open a show (an easy phone PIN): said in the bar at the top.
+    // Something LightUsher had to change to open a show (an easy phone PIN): said in the bar at the top.
     await listen<string>("notice", (e) => (this.problem = message(e.payload)));
     void api.editingLocked(this.locked);
     await listen("library", () => this.library && this.loadLibrary(true));
-    // HouseLights > Check for Updates… found one.
+    // LightUsher > Check for Updates… found one.
     await listen<api.UpdateInfo & { newest?: string; error?: string }>("update", (e) => {
       const p = e.payload;
       if (p.version) this.update = { version: p.version, notes: p.notes };

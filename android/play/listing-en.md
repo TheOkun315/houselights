@@ -1,15 +1,15 @@
 # Store listing, English (draft)
 
 ## App name (at most 30)
-HouseLights Remote
+LightUsher Remote
 
 ## Short description (at most 80)
-Run your HouseLights scenes and cues from your phone, on your own Wi-Fi.
+Run your LightUsher scenes and cues from your phone, on your own Wi-Fi.
 
 ## Full description (at most 4000)
-HouseLights Remote turns your phone into a remote for stage lights during a service or a show.
+LightUsher Remote turns your phone into a remote for stage lights during a service or a show.
 
-IMPORTANT: on its own, this app does not control any lights. It needs the free HouseLights app running on a Mac, connected to your lights, with phones turned on in HouseLights under Remote. The phone and the Mac must be on the same network. HouseLights is in beta.
+IMPORTANT: on its own, this app does not control any lights. It needs the free LightUsher app running on a Mac, connected to your lights, with phones turned on in LightUsher under Remote. The phone and the Mac must be on the same network. LightUsher is in beta.
 
 What you can do:
 • Start scenes, and go through the cues
@@ -21,7 +21,7 @@ What you can do:
 Easy to start:
 • No Mac at hand? Press Try without a Mac for a practice remote with a made-up show
 • The app looks for the Mac on your Wi-Fi by itself
-• Or scan the QR code that HouseLights shows, or type the address
+• Or scan the QR code that LightUsher shows, or type the address
 • Enter the PIN from the Mac once
 
 Good to know:
@@ -31,9 +31,9 @@ Good to know:
 • The connection to the Mac is not encrypted, so use a Wi-Fi network that you trust
 • Try it before a service, not during one
 
-Get HouseLights for Mac: write to houselights@theokun.com
+Get LightUsher for Mac: write to houselights@theokun.com
 
-Mac is a trademark of Apple Inc. HouseLights is not made or endorsed by Apple.
+Mac is a trademark of Apple Inc. LightUsher is not made or endorsed by Apple.
 
 ## Category
 Tools

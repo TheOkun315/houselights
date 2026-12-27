@@ -143,7 +143,7 @@ class Ready {
     try {
       localStorage.setItem(KEY, JSON.stringify(this.plan));
     } catch {
-      // Storage full or blocked: it holds until HouseLights closes.
+      // Storage full or blocked: it holds until LightUsher closes.
     }
   }
 

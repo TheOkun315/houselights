@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""What HouseLights costs this Mac: processor work, energy and memory of the app and its window (the web view).
+"""What LightUsher costs this Mac: processor work, energy and memory of the app and its window (the web view).
 
     python3 -I scripts/usage.py [seconds] [app pid [web view pids, comma-separated]]
 
-The first is the installed HouseLights unless a pid is given. A copy started from a shell does not own its web view as
+The first is the installed LightUsher unless a pid is given. A copy started from a shell does not own its web view as
 far as macOS is concerned, so its web view's pids go in the last argument.
 
 Cycles say more than time: a Mac with little to do slows its cores down, and the same work then takes more time.
@@ -37,9 +37,9 @@ def main():
     if len(sys.argv) > 2:
         app = int(sys.argv[2])
     else:
-        found = subprocess.run(["pgrep", "-f", "/Applications/HouseLights.app/Contents/MacOS"], capture_output=True, text=True)
+        found = subprocess.run(["pgrep", "-f", "/Applications/LightUsher.app/Contents/MacOS"], capture_output=True, text=True)
         if not found.stdout.strip():
-            sys.exit("HouseLights is not open.")
+            sys.exit("LightUsher is not open.")
         app = int(found.stdout.split()[0])
     everyone = map(int, subprocess.run(["ps", "-axo", "pid="], capture_output=True, text=True).stdout.split())
     mine = [p for p in everyone if p == app or owner(p) == app]

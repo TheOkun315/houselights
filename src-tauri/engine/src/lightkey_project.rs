@@ -64,7 +64,7 @@ pub fn read(file: &[u8]) -> Result<Project, String> {
     let top = archive.top().ok_or_else(not_a_project)?;
     let mut project = Project { version: archive.text(top.get("appVersion")).unwrap_or_default(), ..Default::default() };
 
-    // Device types, by Lightkey's id. Only the modes in use become HouseLights device types.
+    // Device types, by Lightkey's id. Only the modes in use become LightUsher device types.
     let profiles: HashMap<String, &Dictionary> = archive
         .list(top.get("fixtureProfiles"))
         .into_iter()
@@ -75,7 +75,7 @@ pub fn read(file: &[u8]) -> Result<Project, String> {
     let universes = archive.list(top.get("universes"));
     if universes.len() > crate::MAX_UNIVERSES {
         project.notes.push(format!(
-            "The project has {} universes. HouseLights controls four, so only lights in the first four came over.",
+            "The project has {} universes. LightUsher controls four, so only lights in the first four came over.",
             universes.len()
         ));
     }
@@ -83,7 +83,7 @@ pub fn read(file: &[u8]) -> Result<Project, String> {
         return Err("This Lightkey project has no lights in it".into());
     };
 
-    // Lights, by Lightkey's id, to HouseLights fixture id.
+    // Lights, by Lightkey's id, to LightUsher fixture id.
     let mut ids: HashMap<String, String> = HashMap::new();
     let mut shared = vec![];
     for (index, universe) in universes.iter().take(crate::MAX_UNIVERSES).enumerate() {
@@ -130,7 +130,7 @@ pub fn read(file: &[u8]) -> Result<Project, String> {
     }
     if !shared.is_empty() {
         project.notes.push(format!(
-            "{} each stand for more than one light on the same address in Lightkey. HouseLights shows each as one.",
+            "{} each stand for more than one light on the same address in Lightkey. LightUsher shows each as one.",
             join(&shared)
         ));
     }
@@ -213,7 +213,7 @@ pub fn read(file: &[u8]) -> Result<Project, String> {
         let name = archive.text(cue.get("name")).unwrap_or_else(|| "Cue".into());
         // UNTESTED: assumes that a later preset wins over an earlier one where two set the same
         // light, and that what was set in the cue itself wins over all its presets. That is how
-        // HouseLights stacks a scene's presets and its own values.
+        // LightUsher stacks a scene's presets and its own values.
         let mut used = vec![];
         let mut own = Look::new();
         for uuid in archive.list(cue.get("presets")).iter().filter_map(|p| archive.uuid(p.get("UUID"))) {
@@ -274,7 +274,7 @@ pub fn read(file: &[u8]) -> Result<Project, String> {
 }
 
 fn not_a_project() -> String {
-    "This is not a Lightkey project that HouseLights can read".into()
+    "This is not a Lightkey project that LightUsher can read".into()
 }
 
 /// One colour per preset folder, in order.
@@ -296,7 +296,7 @@ fn join(names: &[String]) -> String {
     }
 }
 
-/// Builds the HouseLights device type for one mode of a Lightkey device type.
+/// Builds the LightUsher device type for one mode of a Lightkey device type.
 fn kind(archive: &Archive, profile: &Dictionary, uuid: &str, mode: i64) -> Option<Kind> {
     let personality = *archive.list(profile.get("personalities")).get(usize::try_from(mode).ok()?)?;
     let footprint = usize::try_from(archive.int(personality.get("footprint"))?).ok().filter(|f| (1..=512).contains(f))?;
@@ -451,7 +451,7 @@ fn component_key(component: &str) -> String {
     chars.next().map(|c| c.to_ascii_lowercase().to_string() + chars.as_str()).unwrap_or_default()
 }
 
-/// What one preset sets, by HouseLights fixture id.
+/// What one preset sets, by LightUsher fixture id.
 fn look(store: &[u8], ids: &HashMap<String, String>, kinds: &HashMap<String, &Kind>) -> Look {
     let Ok(Value::Dictionary(store)) = Value::from_reader(Cursor::new(store)) else { return Look::new() };
     let Some(containers) = store.get("umbrellaContainers").and_then(Value::as_dictionary) else { return Look::new() };
@@ -492,7 +492,7 @@ fn values(kind: &Kind, container: &Dictionary) -> Values {
     let real = |d: &Dictionary, key: &str| d.get(key).and_then(|v| v.as_real().or_else(|| v.as_signed_integer().map(|i| i as f64)));
     let intensity = |d: &Dictionary| real(d, "intensity").unwrap_or(0.0).clamp(0.0, 1.0);
 
-    // Without a dimmer channel, HouseLights dims with its virtual dimmer. Each section's own
+    // Without a dimmer channel, LightUsher dims with its virtual dimmer. Each section's own
     // brightness is then mixed into its colour.
     let virtual_dimmer = !kind.has_dimmer() && kind.profile.needs_virtual_dimmer();
     let brightest = segments.iter().map(intensity).fold(0.0, f64::max);
@@ -540,7 +540,7 @@ fn values(kind: &Kind, container: &Dictionary) -> Values {
     values
 }
 
-/// Places the lights where they are on Lightkey's stage plan, spread over the HouseLights plan.
+/// Places the lights where they are on Lightkey's stage plan, spread over the LightUsher plan.
 fn place(archive: &Archive, top: &Dictionary, ids: &HashMap<String, String>, fixtures: &mut [Fixture]) {
     let mut points: HashMap<String, (f64, f64)> = HashMap::new();
     let stages = archive.list(top.get("stages"));
@@ -570,7 +570,7 @@ fn place(archive: &Archive, top: &Dictionary, ids: &HashMap<String, String>, fix
     let size = (x1 - x0).max(y1 - y0).max(1.0);
     for f in fixtures {
         let (x, y) = points[&f.id];
-        // Lightkey's plan has up as positive. HouseLights counts from the top.
+        // Lightkey's plan has up as positive. LightUsher counts from the top.
         f.x = (0.5 + (x - (x0 + x1) / 2.0) / size * 0.85) as f32;
         f.y = (0.5 - (y - (y0 + y1) / 2.0) / size * 0.85) as f32;
     }

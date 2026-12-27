@@ -43,7 +43,7 @@ struct State {
   bool linked;           // in the building's Zigbee network
   int hubs;              // other hubs heard
   int lights;            // switches and bulbs it knows
-  bool houselights;      // HouseLights has spoken in the last few seconds
+  bool houselights;      // LightUsher has spoken in the last few seconds
   int pairing;           // seconds left to let a new switch in, 0 when closed
   const char *problem;   // shown instead of the lines below the name, or nullptr
 };
@@ -71,6 +71,6 @@ static void draw(const State &s) {
   line(20, s.linked && s.hubs > 0, text);
   snprintf(text, sizeof text, s.lights == 1 ? "%d light" : "%d lights", s.lights);
   line(34, s.lights > 0, text);
-  line(48, s.houselights, s.houselights ? "HouseLights" : "HouseLights closed");
+  line(48, s.houselights, s.houselights ? "LightUsher" : "LightUsher closed");
 }
 }  // namespace screen

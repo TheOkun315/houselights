@@ -1,5 +1,5 @@
 //! A light show made from a song (Sam, 23 Dec 2026). The volunteer picks a song (MP3, FLAC, WAV, AIFF, Ogg or M4A),
-//! the lights to use, one or more colours and the effects they like; HouseLights listens to the song once and writes
+//! the lights to use, one or more colours and the effects they like; LightUsher listens to the song once and writes
 //! scenes and one macro that steps through them in time with it. Press the macro's button when the song starts.
 //!
 //! Listening: the song is decoded to mono, cut into 10 ms frames, and the loudness of each frame's sharp changes
@@ -107,7 +107,7 @@ pub fn read(path: &std::path::Path) -> Result<(Vec<f32>, u32), String> {
     }
     let probed = symphonia::default::get_probe()
         .format(&hint, stream, &FormatOptions::default(), &MetadataOptions::default())
-        .map_err(|_| "HouseLights can't read that kind of file. Use an MP3, FLAC, WAV, AIFF, Ogg or M4A song.".to_owned())?;
+        .map_err(|_| "LightUsher can't read that kind of file. Use an MP3, FLAC, WAV, AIFF, Ogg or M4A song.".to_owned())?;
     let mut format = probed.format;
     let track = format
         .tracks()
@@ -118,7 +118,7 @@ pub fn read(path: &std::path::Path) -> Result<(Vec<f32>, u32), String> {
     let rate = track.codec_params.sample_rate.ok_or("The file does not say its sample rate.")?;
     let mut decoder = symphonia::default::get_codecs()
         .make(&track.codec_params, &DecoderOptions::default())
-        .map_err(|_| "HouseLights can't decode that file's sound (it may be protected or an unusual format).".to_owned())?;
+        .map_err(|_| "LightUsher can't decode that file's sound (it may be protected or an unusual format).".to_owned())?;
     let mut thinner = crate::input::Thinner::new(rate);
     let limit = (MAX_SECONDS * thinner.rate(rate) as f32) as usize;
     let mut mono = Vec::new();
@@ -168,7 +168,7 @@ pub fn inputs() -> Vec<String> {
 }
 
 /// A song being heard through a sound input, for "Listen" (Sam, 23 Dec): the volunteer plays it from anywhere (a
-/// browser, a phone, the band, or Dante from the sound desk) and HouseLights keeps the samples in memory only until it
+/// browser, a phone, the band, or Dante from the sound desk) and LightUsher keeps the samples in memory only until it
 /// has listened to them. Never written to disk.
 pub struct Listening {
     heard: std::sync::Arc<std::sync::Mutex<Heard>>,
@@ -236,7 +236,7 @@ impl Listening {
         }
         let samples = trim_silence(std::mem::take(&mut heard.samples), rate);
         if samples.len() < rate as usize * 10 {
-            return Err("HouseLights heard less than ten seconds of music. Play the song from the start, then press Stop when it ends.".into());
+            return Err("LightUsher heard less than ten seconds of music. Play the song from the start, then press Stop when it ends.".into());
         }
         Ok((samples, rate))
     }

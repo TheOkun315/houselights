@@ -12,7 +12,7 @@
       An untouched copy is kept beside it as the hidden file ".<finder>.original.json" (hidden so that it is never
       opened and edited by mistake); leave it there.
 
-  Then open the finder in HouseLights (File › Open Show…) and fix whatever is wrong, as in any show:
+  Then open the finder in LightUsher (File › Open Show…) and fix whatever is wrong, as in any show:
       Stage: where each light hangs, its symbol, copies and dots, and the plan's labelled areas (pulpit, seating…).
       Patch: names, descriptions, House light and Master ticks, a wrong address or universe, a wrong device type,
              lights that were missing.
@@ -26,7 +26,7 @@
       A changed address, universe or device type is only copied when the new channels are free in that show; lights
       added in the finder are added when their channels are free; lights removed in the finder are only listed.
       --dry-run shows what would change and writes nothing. Otherwise each show is kept first as
-      the hidden file ".<show>.before-finder.json" beside it (hidden, so File › Open never offers it). Close HouseLights (or do not have that show open) while applying, then open the
+      the hidden file ".<show>.before-finder.json" beside it (hidden, so File › Open never offers it). Close LightUsher (or do not have that show open) while applying, then open the
       show again with File › Open Recent.
 """
 import copy, json, os, shutil, sys

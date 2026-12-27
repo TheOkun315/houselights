@@ -1,5 +1,5 @@
 //! Language packs: the menus, the quit alert, the Mac's own dialogs and the window's title in the language chosen in
-//! HouseLights › Language, from the same files as the window (`src/lib/i18n/*.json`). This module loads and checks
+//! LightUsher › Language, from the same files as the window (`src/lib/i18n/*.json`). This module loads and checks
 //! every pack, the built-in ones and those in the Languages folder, and hands them to the window and the phone remote.
 //!
 //! The rules a pack's text must keep are the same as in `src/lib/i18n/pack.ts`. Errors and notices stay English here
@@ -12,7 +12,7 @@ use std::sync::RwLock;
 use serde::Serialize;
 use serde_json::Value;
 
-/// The packs that come with HouseLights. English first: it is the source of every key.
+/// The packs that come with LightUsher. English first: it is the source of every key.
 const BUILT_IN: [&str; 10] = [
     include_str!("../../src/lib/i18n/en.json"),
     include_str!("../../src/lib/i18n/es.json"),
@@ -26,7 +26,7 @@ const BUILT_IN: [&str; 10] = [
     include_str!("../../src/lib/i18n/vi.json"),
 ];
 
-/// Where a church can put a pack to try it before it is in a release, inside HouseLights' data folder.
+/// Where a church can put a pack to try it before it is in a release, inside LightUsher's data folder.
 pub const FOLDER: &str = "Languages";
 /// A larger file, or more files, are not read: a pack is about 60 KB.
 const MAX_FILE: u64 = 512 * 1024;
@@ -110,7 +110,7 @@ impl Languages {
         houselights_engine::panel::set_language(code);
     }
 
-    /// The first of the Mac's preferred languages that HouseLights has built in, else English.
+    /// The first of the Mac's preferred languages that LightUsher has built in, else English.
     fn mac_default(&self) -> String {
         let built_in: Vec<&Pack> = self.packs.iter().filter(|p| !p.folder).collect();
         let codes: Vec<&str> = built_in.iter().map(|p| p.code.as_str()).collect();

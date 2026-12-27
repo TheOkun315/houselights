@@ -39,7 +39,7 @@
     stream("master", () => api.perform({ do: "setMaster", level, fade: 0 }));
   }
 
-  // Follow the band (23 Dec): HouseLights listens through the microphone and keeps the tempo on what the band plays.
+  // Follow the band (23 Dec): LightUsher listens through the microphone and keeps the tempo on what the band plays.
   // Off with the window too: it never keeps listening unseen.
   let following = $state<api.Following | null>(null);
   let followTimer: ReturnType<typeof setInterval> | undefined;

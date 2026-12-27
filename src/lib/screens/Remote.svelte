@@ -56,7 +56,7 @@
   const wifiPanels = $derived((app.status.wifiPanels ?? []).filter((w) => !panels.some((p) => p.wifi?.address === w.address)));
   const wifiWorking = $derived(wifiPanels.filter((p) => p.seconds < 5));
   const ago = (s: number) => (s < 90 ? t("remote.agoSeconds", { amount: s }) : s < 90 * 60 ? t("remote.agoMinutes", { amount: Math.round(s / 60) }) : s < 36 * 3600 ? t("remote.agoHours", { amount: Math.round(s / 3600) }) : t("remote.agoDays", { amount: Math.round(s / 86400) }));
-  /** Every panel HouseLights knows, on USB or on Wi-Fi, as one list. */
+  /** Every panel LightUsher knows, on USB or on Wi-Fi, as one list. */
   type AnyPanel = {
     key: string; device?: string; address?: string; kind: string; board: string; version: string;
     name: string; about: string; id: string; role: PanelRole; ota: boolean; working: boolean; seconds: number; usb?: (typeof panels)[number];
@@ -64,7 +64,7 @@
     missing?: boolean;
     /** A missing panel last seen on USB with its Wi-Fi off: it cannot answer unplugged until it has Wi-Fi. */
     noWifi?: boolean;
-    /** It has HouseLights' panel key (program 25 gets it over USB), or is too old to need it. */
+    /** It has LightUsher's panel key (program 25 gets it over USB), or is too old to need it. */
     secured: boolean;
     /** Its Wi-Fi signal in dBm (program 41, on Wi-Fi). */
     signal?: number | null;
@@ -222,8 +222,8 @@
     }
   }
   /** The programs for the boards with the usual ESP32 and its USB chip (CH340): a board that got the wrong one shows a
-   *  dark or garbled screen, so after a USB install HouseLights asks, and offers the others (settings kept). A 4" CYD
-   *  joins this list once HouseLights carries a program for it. */
+   *  dark or garbled screen, so after a USB install LightUsher asks, and offers the others (settings kept). A 4" CYD
+   *  joins this list once LightUsher carries a program for it. */
   const SCREEN_PROGRAMS = ["cyd28", "cyd28-ili9341", "cyd24"];
   const PROGRAM_KEYS: Record<string, string> = { cyd28: "remote.programCyd28", "cyd28-ili9341": "remote.programCyd28Ili9341", cyd24: "remote.programCyd24" };
   let screenAsk = $state<Record<string, "ask" | "no">>({});
@@ -318,7 +318,7 @@
     off: "remote.wifiStateOff", joining: "remote.wifiStateJoining", ok: "remote.wifiStateOk",
     "no-network": "remote.wifiStateNoNetwork",
     "wrong-password": "remote.wifiStateWrongPassword",
-    // A panel on USB does not use Wi-Fi, so it has not tried to reach HouseLights that way.
+    // A panel on USB does not use Wi-Fi, so it has not tried to reach LightUsher that way.
     "no-house": "remote.wifiStateNoHouse",
     "wrong-pin": "remote.wifiStateWrongPin", locked: "remote.wifiStateLocked",
   };
@@ -831,7 +831,7 @@
       </p>
 
       {#each blankBoards as b (b.device)}
-        <!-- A board that is quiet on USB: a new one, or a panel HouseLights knows whose USB connection is stuck. -->
+        <!-- A board that is quiet on USB: a new one, or a panel LightUsher knows whose USB connection is stuck. -->
         {const known = $derived(b.known ?? (b.id ? allPanels.find((p) => p.id === b.id)?.name ?? (allPanels.some((p) => p.id === b.id) ? "" : null) : null))}
         <div class="panel-row new-board">
           <div class="row">
@@ -1161,11 +1161,11 @@
         <dt>/live/selected/cue/House_Full/activate</dt><dd>{t("remote.addrSceneOn")}</dd>
         <dt>/live/selected/cue/House_Full/deactivate</dt><dd>{#each pieces("remote.addrSceneOff") as piece}{#if piece.slot === "toggle"}<code>toggle</code>{:else}{piece.text}{/if}{/each}</dd>
         <dt>/output/master 0.5</dt><dd>{t("remote.addrMaster")}</dd>
-        <dt>/houselights/house 0.5</dt><dd>{t("remote.addrHouse")}</dd>
+        <dt>/lightusher/house 0.5</dt><dd>{t("remote.addrHouse")}</dd>
         <dt>/live/nextCue, /live/previousCue</dt><dd>{t("remote.addrCue")}</dd>
-        <dt>/houselights/blackout 1</dt><dd>{t("remote.addrBlackout")}</dd>
-        <dt>/houselights/panic</dt><dd>{t("remote.addrPanic")}</dd>
-        <dt>/houselights/macro/Name</dt><dd>{t("remote.addrMacro")}</dd>
+        <dt>/lightusher/blackout 1</dt><dd>{t("remote.addrBlackout")}</dd>
+        <dt>/lightusher/panic</dt><dd>{t("remote.addrPanic")}</dd>
+        <dt>/lightusher/macro/Name</dt><dd>{t("remote.addrMacro")}</dd>
       </dl>
     </details>
     </details>

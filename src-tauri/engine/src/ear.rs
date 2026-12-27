@@ -2,7 +2,7 @@
 //!
 //! The panel never sends sound, only what following a beat needs: 100 times a second, how sharply the sound changes
 //! and how loud it is, in half-decibel steps, as one line every half second (see the panel's ear.h):
-//! `EAR:<count>:<gain>:<50 pairs of hex bytes>`. It sends them only while HouseLights asks, with an `EAR:1` line at
+//! `EAR:<count>:<gain>:<50 pairs of hex bytes>`. It sends them only while LightUsher asks, with an `EAR:1` line at
 //! least every five seconds; a sound input named `panel:<id>` asks the panel with that chip id.
 
 use std::collections::HashMap;

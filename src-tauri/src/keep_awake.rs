@@ -1,5 +1,5 @@
 //! Stops macOS from slowing the app down (App Nap, timer coalescing) or putting the Mac to
-//! sleep while HouseLights is open. The display may still sleep.
+//! sleep while LightUsher is open. The display may still sleep.
 
 use objc2_foundation::{NSActivityOptions, NSProcessInfo, NSString};
 

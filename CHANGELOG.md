@@ -1,8 +1,19 @@
-# What's new in HouseLights
+# What's new in LightUsher
+
+LightUsher was called HouseLights until version 0.73.1, and the notes of those versions say so.
 
 Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1, 1.2** add features. **2.0** only if show
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
+
+## 0.74.0 Beta (26 December 2026)
+
+- **HouseLights is now called LightUsher.** Others already use the old name. It is the same app: your shows, settings, panels, phones and
+  saved passwords carry over, and shows still open in the older versions.
+- Touch panels show the new name after **Review updates** (panel program 51). Panels with an older program keep working.
+- **If ProPresenter or another app sends MIDI to this Mac**, choose **LightUsher** as its destination once: the old name is gone from the list.
+- Messages over OSC start with `/lightusher/`; `/houselights/` still works.
+- An update from inside the app leaves the file in Applications called HouseLights. Rename it there if you like, with the app closed.
 
 ## 0.73.1 Beta (26 December 2026)
 
