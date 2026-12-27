@@ -46,6 +46,8 @@ export function readyLines(mac: api.ServiceCheck | null): Line[] {
     if (mac.atLogin != null) out.push(mac.atLogin ? { tone: "good", key: "ready.loginGood", text: t("ready.loginGood") } : { tone: "note", key: "ready.loginOff", text: t("ready.loginOff") });
     if (mac.freeGb != null && mac.freeGb < 2) out.push({ tone: "bad", key: "ready.diskLow", text: t("ready.diskLow", { free: mac.freeGb }) });
   }
+  // How it is on a first day beside another light program: everything changes at the first press, not only that scene's lights.
+  if (live && !live.live && !app.apart && app.show.fixtures.length) out.push({ tone: "note", key: "ready.firstPress", text: t("ready.firstPress") });
   const file = status.file;
   out.push(file.edited || !file.path ? { tone: "bad", key: "ready.showUnsaved", text: t("ready.showUnsaved", { name: file.name }) } : { tone: "good", key: "ready.showGood", text: t("ready.showGood", { name: file.name }) });
   const houseLights = app.show.fixtures.filter((f) => f.house);

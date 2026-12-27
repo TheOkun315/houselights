@@ -6,6 +6,13 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.75.0 Beta (26 December 2026)
+
+- **Live warns before the first press.** Until something is pressed, the lights keep the look they had, and the first scene, cue or level takes
+  over all of them: any light that is not part of it goes dark. The stage picture on Live now says so, with **Ready for service?** beside it.
+  Rest the pointer on a scene to see its look first. The words go away with the first press, and no button moves.
+- **Ready for service?** says it too.
+
 ## 0.74.0 Beta (26 December 2026)
 
 - **HouseLights is now called LightUsher.** Others already use the old name. It is the same app: your shows, settings, panels, phones and

@@ -23,8 +23,11 @@
   import WalkDialog from "../WalkDialog.svelte";
   import SongDialog from "../SongDialog.svelte";
   import { brokenIn, colorsOf } from "../looks";
+  import { ready } from "../ready.svelte";
 
   const show = $derived(app.show);
+  /** Nothing has been pressed since this show was opened here: the lights still have the look they had. */
+  const untouched = $derived(!app.apart && app.live?.live === false && app.show.fixtures.length > 0);
   const live = $derived(app.live);
   /** Off during services, so that nobody changes a button by accident. */
   let editing = $state(false);
@@ -365,8 +368,14 @@
     <!-- The stage as it looks now, at the top so it stays in view while scene buttons, GO and macros change it.
          Open or not is remembered. -->
     <details class="stage-view" bind:open={stageOpen}>
-      <summary><h2>{t("live.stage")}</h2><span class="muted small">{#if !app.apart}{t("live.stagePreview")}{/if}{#if show.scenes.length && !editing}{app.apart ? "" : " · "}{t("live.peekHint")}{/if}</span></summary>
-      <StageView height={210} preview={peeked} />
+      <summary><h2>{t("live.stage")}</h2><span class="muted small">{#if !app.apart}{t(untouched ? "live.notYet" : "live.stagePreview")}{/if}{#if show.scenes.length && !editing}{app.apart ? "" : " · "}{t("live.peekHint")}{/if}</span></summary>
+      <div class="stage-box">
+        <StageView height={210} preview={peeked} />
+        <!-- Over the picture, so that no button moves when the first press takes it away. -->
+        {#if untouched && !peeked}
+          <div class="first-press" role="note"><span>{t("live.firstPress")}</span><button onclick={() => (ready.open = true)}>{t("monitor.readyButton")}</button></div>
+        {/if}
+      </div>
     </details>
     <!-- Only by hand, a set time left out and the building's switches are real, and nothing in practice may be. -->
     {#if !app.apart}<HandBar />{/if}
@@ -665,6 +674,10 @@
   .stage-view { margin-bottom: var(--sp-4); }
   .stage-view summary { display: flex; align-items: baseline; gap: 10px; cursor: pointer; margin-bottom: 8px; }
   .stage-view summary h2 { margin: 0; }
+  .stage-box { position: relative; }
+  .first-press { position: absolute; inset: auto 8px 8px; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--raised) 94%, transparent); font-size: var(--fs-small); }
+  .first-press span { flex: 1; min-width: 0; }
+  .first-press button { flex: none; }
   .cues-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; }
   .cues-top h2 { margin: 0; }
   .cues-top button { padding-inline: 6px; white-space: nowrap; }
