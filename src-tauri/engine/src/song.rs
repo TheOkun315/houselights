@@ -464,7 +464,7 @@ pub fn make(show: &Show, analysis: Analysis, choice: &Choice) -> Result<Made, St
         return Err("Choose at least one light besides the haze machine.".into());
     }
     let mut ids = Ids::new(show, &name);
-    let group = Group { id: ids.next("lights"), name: format!("{name}: lights"), fixtures: lights.iter().map(|f| f.id.clone()).collect() };
+    let group = Group { id: ids.next("lights"), name: format!("{name}: lights"), fixtures: lights.iter().map(|f| f.id.clone()).collect(), ..Default::default() };
 
     // Effects at the song's tempo, on the song's lights.
     let beat = 60.0 / analysis.bpm.max(1.0);

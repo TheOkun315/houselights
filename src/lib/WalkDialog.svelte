@@ -3,6 +3,7 @@
   // Everything here is worked out from the show; the lights are not touched.
   import * as api from "./api";
   import { app } from "./app.svelte";
+  import { darkCues } from "./darkCues";
   import { locale, t } from "./i18n.svelte";
   import { lookOf } from "./looks";
   import Modal from "./Modal.svelte";
@@ -51,6 +52,18 @@
     return [...names, ...show.fixtures.filter((f) => left.has(f.id)).map((f) => (f.description && f.description.length <= 25 ? f.description : f.name))];
   });
   const MOST = 6;
+  /** For each cue the groups that should always be lit, as ticked below, and are not. */
+  const dark = $derived(darkCues(show, looks));
+  const keep = (id: string, on: boolean) =>
+    app.edit((s) => {
+      const group = s.groups.find((g) => g.id === id);
+      if (group) group.keepLit = on || undefined;
+    });
+  const meant = (on: boolean) =>
+    app.edit((s) => {
+      const c = s.cues.find((c) => c.id === cue.id);
+      if (c) c.darkOnPurpose = on || undefined;
+    });
   const effects = $derived((scene?.effects ?? []).map((id) => show.effects?.find((e) => e.id === id)?.name).filter((name) => name != null));
   const same = $derived.by(() => {
     const before = looks[at - 1];
@@ -87,11 +100,19 @@
   {#snippet choices()}<button type="button" disabled={at === 0} onclick={() => (at -= 1)}>{t("walk.back")}</button>{/snippet}
   <div class="top"><p class="muted">{t("walk.hint")}</p>
     {#if !app.apart}<button type="button" title={t("practice.hint")} onclick={() => { onclose(); void app.practise(true); }}>{t("practice.start")}</button>{/if}</div>
+  {#if !app.locked}
+    <div class="keep" title={t("walk.keepHint")}>
+      {#if show.groups.length}
+        <b>{t("walk.keep")}</b>
+        {#each show.groups as g (g.id)}<label class="row small"><input type="checkbox" checked={!!g.keepLit} onchange={(e) => keep(g.id, e.currentTarget.checked)} /> {g.name}</label>{/each}
+      {:else}<span class="muted small">{t("walk.keepNone")}</span>{/if}
+    </div>
+  {/if}
   {#if cue}
     <div class="walk">
       <ol class="list" bind:this={row}>
         {#each show.cues as c, i (c.id)}
-          <li><button type="button" class={["quiet", { here: i === at }]} aria-current={i === at ? "step" : undefined} onclick={() => (at = i)}><span>{i + 1}</span> {c.name || show.scenes.find((s) => s.id === c.scene)?.name}</button></li>
+          <li><button type="button" class={["quiet", { here: i === at }]} aria-current={i === at ? "step" : undefined} onclick={() => (at = i)}><span>{i + 1}</span> {c.name || show.scenes.find((s) => s.id === c.scene)?.name}{#if dark[i]?.length && !c.darkOnPurpose}<b class="unlit" title={t("walk.unlit", { names: dark[i].join(", ") })}> ⚠<span class="hidden">{t("walk.unlit", { names: dark[i].join(", ") })}</span></b>{/if}</button></li>
         {/each}
       </ol>
       <div class="one">
@@ -105,6 +126,10 @@
           {#if cue.note}<p class="when">{cue.note}</p>{/if}
         {:else}
           {#key cue.id}<input maxlength="160" aria-label={t("live.cueNote")} placeholder={t("live.cueNotePlaceholder")} value={cue.note ?? ""} onchange={(e) => note(e.currentTarget.value)} />{/key}
+        {/if}
+        {#if dark[at]?.length}
+          <div class={["row", "dark", { meant: cue.darkOnPurpose }]}><b class="grow">{cue.darkOnPurpose ? "" : "⚠ "}{t("walk.unlit", { names: dark[at].join(", ") })}</b>
+            {#if !app.locked}<label class="row small"><input type="checkbox" checked={!!cue.darkOnPurpose} onchange={(e) => meant(e.currentTarget.checked)} /> {t("walk.onPurpose")}</label>{/if}</div>
         {/if}
         <ul class="facts">
           {#if cue.follow != null && !last}<li>{t("cueSheet.follows", { seconds: seconds(cue.follow) })}</li>{/if}
@@ -125,6 +150,13 @@
   .list button { width: 100%; text-align: start; padding: 6px 8px; overflow-wrap: anywhere; }
   .list span { display: inline-block; min-width: 1.6em; color: var(--muted); font-variant-numeric: tabular-nums; }
   .list .here { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+  .keep { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 10px 0; }
+  .keep label, .dark label { gap: 6px; }
+  .list .unlit { color: #ffb84d; }
+  .list .hidden { position: absolute; width: 1px; min-width: 0; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .dark { padding: 6px 10px; border: 1px solid #ffb84d; border-radius: 8px; color: #ffb84d; }
+  .dark label { color: var(--text); }
+  .dark.meant { border-color: var(--line); color: var(--muted); }
   .one { display: grid; gap: 10px; align-content: start; min-width: 0; }
   h3, p { margin: 0; overflow-wrap: anywhere; }
   .when { font-weight: 600; }

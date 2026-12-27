@@ -11,17 +11,42 @@
   type Point = { x: number; y: number };
   type Drag =
     | { kind: "box"; from: Point; to: Point; keep: string[] }
-    | { kind: "lights"; ids: string[]; from: Point; by: Point; copy?: { id: string; index: number }; group?: boolean }
+    /** `only`: the place that was pressed, among several: let go without moving, it is the only one picked. */
+    | { kind: "lights"; spots: Set<string>; from: Point; by: Point; only?: string }
     | { kind: "object" | "resize"; id: string; from: Point; by: Point };
 
   const show = $derived(app.show);
   const looks = $derived(new Map(show.fixtures.map((f) => [f.id, looksOf(f)])));
   const sizes = $derived(new Map([...looks].map(([id, look]) => [id, spaceOf(look)])));
+  /** One place where a light is drawn: 0 is the light itself, then its copies from 1. */
+  const spotOf = (id: string, at: number) => `${at} ${id}`;
+  const spotsOf = (f: Fixture) => [f, ...(f.copies ?? [])].map((_, at) => spotOf(f.id, at));
+  /** Which places of the selected lights were picked. A selected light without one here is picked with all its places. */
+  let spots = $state<string[]>([]);
+  /** The places that are marked: while arranging just those picked, which move together. Otherwise lights are picked, not places. */
+  const chosen = $derived.by(() => {
+    const picked = new Set(arranging ? spots : []);
+    return new Set(show.fixtures.filter((f) => app.selected.includes(f.id)).flatMap((f) => {
+      const all = spotsOf(f), some = all.filter((spot) => picked.has(spot));
+      return some.length ? some : all;
+    }));
+  });
+  /** Picks these places, and with them their lights. */
+  function pick(some: Iterable<string>) {
+    spots = [...new Set(some)];
+    app.selected = [...new Set(spots.map((spot) => spot.slice(spot.indexOf(" ") + 1)))];
+  }
+  /** Picks whole lights, each with all its places. */
+  function pickLights(ids: string[]) {
+    spots = [];
+    app.selected = ids;
+  }
+
   /** The lights as they are drawn, following a drag. Those selected on top. */
   const places = $derived.by(() => {
     const all = show.fixtures.flatMap((f): Place[] => {
-      const look = { id: f.id, selected: app.selected.includes(f.id), ...looks.get(f.id)! };
-      return [lightAt(f), ...(f.copies ?? []).map((_, i) => copyAt(f, i))].map(({ x, y }) => ({ x, y, ...look }));
+      const look = { id: f.id, ...looks.get(f.id)! };
+      return spotsOf(f).map((spot, i) => ({ ...placeAt(f, i), selected: chosen.has(spot), ...look }));
     });
     return [...all.filter((p) => !p.selected), ...all.filter((p) => p.selected)];
   });
@@ -82,11 +107,11 @@
     if (!arrow || !arranging || app.locked || e.metaKey || e.altKey || e.ctrlKey || typing() || document.querySelector("dialog[open]")) return;
     if (drag && !nudging) return;
     if (!drag && object) drag = { kind: "object", id: object.id, from: { x: 0, y: 0 }, by: { x: 0, y: 0 } };
-    else if (!drag && app.selected.length) drag = { kind: "lights", ids: [...app.selected], from: { x: 0, y: 0 }, by: { x: 0, y: 0 }, group: together || app.selected.length > 1 };
+    else if (!drag && app.selected.length) drag = { kind: "lights", spots: chosen, from: { x: 0, y: 0 }, by: { x: 0, y: 0 } };
     if (!drag || drag.kind === "box") return;
     e.preventDefault();
     const by = e.shiftKey ? 0.05 : 0.01;
-    drag.by = { x: drag.by.x + arrow[0] * by, y: drag.by.y + arrow[1] * by };
+    drag.by = inside(drag, { x: drag.by.x + arrow[0] * by, y: drag.by.y + arrow[1] * by });
     clearTimeout(nudging);
     nudging = setTimeout(settle, 500);
   }
@@ -105,35 +130,41 @@
     if (id) void tick().then(() => plan?.querySelector(`[data-light="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" }));
   });
 
-  /** Lights picked several at a time (a box, Shift, All or a group): dragging any of them moves them all, with every
-   *  copy of each. A light picked with a plain click: dragging moves just the light or copy under the pointer. */
-  let together = $state(false);
-
-  /** `copy`: one of the light's extra places on the plan. */
-  function pressLight(e: PointerEvent, id: string, copy?: number) {
+  let pressed = { spot: "", at: 0 };
+  /** `at`: which of the light's places on the plan. While arranging, each place is picked and moved by itself: 3 of a light's
+   *  25, with 2 of another's. Pressed twice quickly, all places of that light, to move it as a whole. */
+  function pressLight(e: PointerEvent, f: Fixture, at: number) {
+    if (e.button !== 0) return e.stopPropagation();
     const add = e.shiftKey || e.metaKey;
-    const already = app.selected.includes(id);
-    if (add) (app.selected = already ? app.selected.filter((s) => s !== id) : [...app.selected, id]), (together = true);
-    else if (!arranging || !already) (app.selected = [id]), (together = false);
+    const spot = spotOf(f.id, at);
+    // The plan takes the pointer for a drag, so the browser's own double-click never gets here.
+    const twice = arranging && !add && pressed.spot === spot && e.timeStamp - pressed.at < 400;
+    pressed = { spot, at: e.timeStamp };
+    if (twice) pick(spotsOf(f));
+    else if (add) more(f.id, spot);
+    else if (!arranging || !chosen.has(spot)) pick([spot]);
     picked = undefined;
-    const group = together && app.selected.includes(id);
-    if (arranging) begin(e, { kind: "lights", ids: [...app.selected], from: point(e), by: { x: 0, y: 0 }, group, copy: group || copy === undefined ? undefined : { id, index: copy } });
+    if (arranging && chosen.size) begin(e, { kind: "lights", spots: chosen, from: point(e), by: { x: 0, y: 0 }, only: add || twice ? undefined : spot });
     else e.stopPropagation();
   }
 
+  /** One more, or one less: a place while arranging, else a light. */
+  function more(id: string, spot: string) {
+    if (arranging) pick(chosen.has(spot) ? [...chosen].filter((s) => s !== spot) : [...chosen, spot]);
+    else pickLights(app.selected.includes(id) ? app.selected.filter((s) => s !== id) : [...app.selected, id]);
+  }
+
   /** Chosen with Return or Space; with Shift or ⌘, one more. */
-  function keySelect(e: MouseEvent, id: string) {
+  function keySelect(e: MouseEvent, id: string, at: number) {
     settle();
     picked = undefined;
-    const more = e.shiftKey || e.metaKey;
-    app.selected = !more ? [id] : app.selected.includes(id) ? app.selected.filter((x) => x !== id) : [...app.selected, id];
-    together = more;
+    if (e.shiftKey || e.metaKey) more(id, spotOf(id, at));
+    else pick([spotOf(id, at)]);
   }
 
   function pressPlan(e: PointerEvent) {
-    const keep = e.shiftKey || e.metaKey ? [...app.selected] : [];
-    app.selected = keep;
-    together = true;
+    const keep = e.shiftKey || e.metaKey ? [...(arranging ? chosen : app.selected)] : [];
+    if (!keep.length) pickLights([]);
     picked = undefined;
     begin(e, { kind: "box", from: point(e), to: point(e), keep });
   }
@@ -153,25 +184,31 @@
       const [left, right] = [drag.from.x, to.x].sort((a, b) => a - b);
       const [top, bottom] = [drag.from.y, to.y].sort((a, b) => a - b);
       const within = (p: Point) => p.x >= left && p.x <= right && p.y >= top && p.y <= bottom;
-      const inside = show.fixtures.filter((f) => within(f) || (f.copies ?? []).some(within)).map((f) => f.id);
-      app.selected = [...new Set([...drag.keep, ...inside])];
-    } else drag.by = { x: to.x - drag.from.x, y: to.y - drag.from.y };
+      const places = (f: Fixture) => [f, ...(f.copies ?? [])];
+      if (arranging) pick([...drag.keep, ...show.fixtures.flatMap((f) => places(f).flatMap((p, at) => (within(p) ? [spotOf(f.id, at)] : [])))]);
+      else pickLights([...new Set([...drag.keep, ...show.fixtures.filter((f) => places(f).some(within)).map((f) => f.id)])]);
+    } else drag.by = inside(drag, { x: to.x - drag.from.x, y: to.y - drag.from.y });
+  }
+
+  /** As far as this move can go before the first of the lights is at the plan's edge: they keep their distances. */
+  function inside(d: Drag, by: Point): Point {
+    if (d.kind !== "lights") return by;
+    const all = show.fixtures.flatMap((f) => [f, ...(f.copies ?? [])].filter((_, at) => d.spots.has(spotOf(f.id, at))));
+    const most = (v: number, of: number[]) => Math.min(1 - Math.max(...of), Math.max(-Math.min(...of), v));
+    return all.length ? { x: most(by.x, all.map((p) => p.x)), y: most(by.y, all.map((p) => p.y)) } : by;
   }
 
   async function drop() {
     const done = drag;
-    if (done && done.kind !== "box" && (done.by.x || done.by.y)) {
+    const still = done?.kind === "lights" && Math.abs(done.by.x) < 0.005 && Math.abs(done.by.y) < 0.005;
+    if (still) {
+      if (done.only) pick([done.only]);
+    } else if (done && done.kind !== "box" && (done.by.x || done.by.y)) {
       await app.edit((s) => {
-        if (done.kind === "lights" && done.copy) {
-          const copy = done.copy;
-          const f = s.fixtures.find((x) => x.id === copy.id);
-          if (f?.copies?.[copy.index]) f.copies[copy.index] = copyAt(f, copy.index, done);
-        } else
-          for (const f of s.fixtures) {
-            if (done.kind !== "lights" || !done.ids.includes(f.id)) continue;
-            const copies = done.group ? (f.copies ?? []).map((_, i) => copyAt(f, i, done)) : f.copies;
-            Object.assign(f, lightAt(f, done), copies ? { copies } : {});
-          }
+        for (const f of done.kind === "lights" ? s.fixtures : []) {
+          const [own, ...copies] = [f, ...(f.copies ?? [])].map((_, at) => placeAt(f, at, done));
+          Object.assign(f, own, f.copies ? { copies } : {});
+        }
         for (const o of s.stage) if (done.kind !== "lights" && o.id === done.id) Object.assign(o, objectAt(o, done));
       });
     }
@@ -179,17 +216,11 @@
     if (drag === done) drag = undefined;
   }
 
-  function lightAt(f: Point & { id: string }, d = drag): Point {
-    if (d?.kind !== "lights" || d.copy || !d.ids.includes(f.id)) return { x: f.x, y: f.y };
-    return { x: snap(within(f.x + d.by.x)), y: snap(within(f.y + d.by.y)) };
-  }
-
-  /** Where a light's extra place is drawn, following the drag when that copy is the one being moved. */
-  function copyAt(f: Fixture, index: number, d = drag): Point {
-    const at = f.copies?.[index] ?? { x: f.x, y: f.y };
-    const moving = d?.kind === "lights" && (d.group ? d.ids.includes(f.id) : d.copy?.id === f.id && d.copy.index === index);
-    if (!moving || d?.kind !== "lights") return { x: at.x, y: at.y };
-    return { x: snap(within(at.x + d.by.x)), y: snap(within(at.y + d.by.y)) };
+  /** Where a light is drawn (`at`: which of its places), following the drag when that place is being moved. */
+  function placeAt(f: Fixture, at: number, d = drag): Point {
+    const { x, y } = at ? (f.copies?.[at - 1] ?? f) : f;
+    if (d?.kind !== "lights" || !d.spots.has(spotOf(f.id, at))) return { x, y };
+    return { x: snap(within(x + d.by.x)), y: snap(within(y + d.by.y)) };
   }
 
   function objectAt(o: StageObject, d = drag) {
@@ -247,10 +278,10 @@
 <div class="layout">
   <div class="left">
     <div class="row">
-      <button aria-pressed={sameLights(show.fixtures.map((f) => f.id))} class={{ on: sameLights(show.fixtures.map((f) => f.id)) }} onclick={() => ((app.selected = show.fixtures.map((f) => f.id)), (together = true))}>{t("stage.all")}</button>
+      <button aria-pressed={sameLights(show.fixtures.map((f) => f.id))} class={{ on: sameLights(show.fixtures.map((f) => f.id)) }} onclick={() => pickLights(show.fixtures.map((f) => f.id))}>{t("stage.all")}</button>
       {#each show.groups as g (g.id)}
         <span class="chip">
-          <button aria-pressed={sameLights(g.fixtures)} class={{ on: sameLights(g.fixtures) }} onclick={() => ((app.selected = [...g.fixtures]), (together = true))}>{g.name}</button>
+          <button aria-pressed={sameLights(g.fixtures)} class={{ on: sameLights(g.fixtures) }} onclick={() => pickLights([...g.fixtures])}>{g.name}</button>
           {#if arranging}<button class="quiet delete" aria-label={t("stage.deleteGroup", { name: g.name })} onclick={() => app.edit((s) => (s.groups = s.groups.filter((x) => x.id !== g.id)))}>✕</button>{/if}
         </span>
       {/each}
@@ -295,23 +326,23 @@
       {/each}
       <LightsPicture {places} outline="#5b626c" glow={{ reach: 12, strength: 0.85 }} lights={app.offStage ?? undefined} />
       {#each show.fixtures as f (f.id)}
-        {const at = $derived(lightAt(f))}
+        {const at = $derived(placeAt(f, 0))}
         {const box = $derived(sizes.get(f.id)!)}
-        <button data-light={f.id} class={["light", { selected: app.selected.includes(f.id) }]} aria-pressed={app.selected.includes(f.id)} style:left="{at.x * 100}%" style:top="{at.y * 100}%"
+        <button data-light={f.id} class={["light", { selected: chosen.has(spotOf(f.id, 0)) }]} aria-pressed={chosen.has(spotOf(f.id, 0))} style:left="{at.x * 100}%" style:top="{at.y * 100}%"
           style:--w="{box.w}px" style:--h="{box.h}px" title={f.description ? t("stage.lightTitleWithDescription", { name: f.name, description: f.description, level: level(f.id) }) : t("stage.lightTitle", { name: f.name, level: level(f.id) })}
           onpointerenter={() => (hovered = f.id)}
-          onpointerdown={(e) => pressLight(e, f.id)}
-          onclick={(e) => e.detail === 0 && keySelect(e, f.id)}>
+          onpointerdown={(e) => pressLight(e, f, 0)}
+          onclick={(e) => e.detail === 0 && keySelect(e, f.id, 0)}>
           <span class="symbol"></span><span class="caption"><span class="name">{f.name}</span>{#if described && f.description}<small>{f.description}</small>{/if}</span>
         </button>
-        <!-- The same light drawn again elsewhere: one light, so selecting any copy selects all of them. -->
+        <!-- The same light drawn again elsewhere: one light, so selecting any copy selects all of them, except while arranging. -->
         {#each f.copies ?? [] as _, i (i)}
-          {const place = $derived(copyAt(f, i))}
-          <button class={["light", "copy", { selected: app.selected.includes(f.id) }]} aria-pressed={app.selected.includes(f.id)} style:left="{place.x * 100}%" style:top="{place.y * 100}%"
+          {const place = $derived(placeAt(f, i + 1))}
+          <button class={["light", "copy", { selected: chosen.has(spotOf(f.id, i + 1)) }]} aria-pressed={chosen.has(spotOf(f.id, i + 1))} style:left="{place.x * 100}%" style:top="{place.y * 100}%"
             style:--w="{box.w}px" style:--h="{box.h}px" title={t("stage.copyTitle", { name: f.name, level: level(f.id) })}
             onpointerenter={() => (hovered = f.id)}
-            onpointerdown={(e) => pressLight(e, f.id, i)}
-            onclick={(e) => e.detail === 0 && keySelect(e, f.id)}>
+            onpointerdown={(e) => pressLight(e, f, i + 1)}
+            onclick={(e) => e.detail === 0 && keySelect(e, f.id, i + 1)}>
             <span class="symbol"></span><span class="caption"><span class="name">{f.name}</span></span>
           </button>
         {/each}
@@ -335,12 +366,13 @@
             save={(id, text) => editObject(id, (o) => ({ height: within((Number(text) || 10) / 100, 1 - o.y) }))} />%</label>
           <button class="delete" onclick={() => app.edit((s) => (s.stage = s.stage.filter((o) => o.id !== picked)))}>{t("stage.delete")}</button>
         {:else}
-          {@render grouping()}
-          <span class="muted">{t("stage.dragHint")}</span>
+          <span class="muted hint">{t("stage.dragHint")}</span>
           <button onclick={() => addObject(t("stage.platform"), 0.6, 0.35)}>{t("stage.platform")}</button>
           <button onclick={() => addObject(t("stage.screen"), 0.25, 0.05)}>{t("stage.screen")}</button>
           <button onclick={() => addObject(t("stage.pulpit"), 0.06, 0.08)}>{t("stage.pulpit")}</button>
           <button onclick={() => addObject(t("stage.seating"), 0.35, 0.25)}>{t("stage.seating")}</button>
+          <!-- Last, where it fits beside the others: a row more or less would move the plan under the pointer. -->
+          {@render grouping()}
         {/if}
       </div>
     {/if}
@@ -351,6 +383,7 @@
 <style>
   .layout { display: grid; grid-template-columns: 1fr 290px; gap: var(--sp-5); min-height: 0; }
   .left { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
+  .hint { flex-basis: 100%; }
   .chip { display: inline-flex; }
   .tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: inherit; margin-left: auto; }
   .left :global(input[type="number"]) { width: 60px; }

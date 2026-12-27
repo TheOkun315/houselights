@@ -644,7 +644,7 @@ fn talk<P: Read + Write>(
                 for button in &shown {
                     out += &format!("STATE:{}:{}\n", button.id, u8::from(button_lit(button, live.blackout, live.panic, &live.scenes)));
                 }
-                out += &level_lines(&live, &shown);
+                out += &level_lines(&show, &live, &shown);
                 out += &next_line(&show, &engine, role, heard_version);
             }
             out += &dim_line(&show, heard_version);
@@ -680,7 +680,7 @@ pub(crate) fn wifi_lines(show: &Show, engine: &Engine, hash: &str, strips: bool,
     for button in &shown {
         out += &format!("STATE:{}:{}\n", button.id, u8::from(button_lit(button, live.blackout, live.panic, &live.scenes)));
     }
-    out + &level_lines(&live, &shown) + &next_line(show, engine, role, program) + &dim_line(show, program) + &time_line()
+    out + &level_lines(show, &live, &shown) + &next_line(show, engine, role, program) + &dim_line(show, program) + &time_line()
 }
 
 /// Whether a panel with a light sensor dims in a dark room (program 42; the panel's own default is on).
@@ -708,7 +708,7 @@ fn next_line(show: &Show, engine: &Engine, role: PanelRole, program: u32) -> Str
 
 /// The panel program LightUsher carries, for updating 4" panels over Wi-Fi. Must match VERSION in the panel's
 /// main.cpp (a test checks), and panel/prebuilt/es3c40p-update.bin must be that build.
-pub const PANEL_PROGRAM: u32 = 52;
+pub const PANEL_PROGRAM: u32 = 53;
 /// Whether a panel can be updated over Wi-Fi to the program LightUsher carries. The 4" board can from version 9;
 /// the 2.8" once an update over USB gave it two program slots, which it then says (`ota`, version 18).
 pub fn can_update(board: &str, version: &str, ota: bool) -> bool {
@@ -951,6 +951,21 @@ fn fader_tile(fader: &str) -> String {
     if fader == STAGE { STAGE.into() } else { format!("{PANEL_FADER}{:08x}", fnv1a(fader)) }
 }
 
+/// Every fader on Live with its tile. Two groups' ids can come to the same number: the later one gets another, so that a tile never
+/// moves the lights of a group that is not on it (review 80).
+fn fader_tiles(show: &Show) -> Vec<(&str, String)> {
+    let mut tiles: Vec<(&str, String)> = vec![];
+    for fader in show.live_faders() {
+        let mut tile = fader_tile(fader);
+        for again in 1.. {
+            if tiles.iter().all(|(_, taken)| *taken != tile) { break; }
+            tile = fader_tile(&format!("{fader} {again}"));
+        }
+        tiles.push((fader, tile));
+    }
+    tiles
+}
+
 /// The button a tap is for, and the level asked for with it.
 fn tile_level(id: &str) -> (&str, Option<f32>) {
     match id.split_once('=') {
@@ -961,9 +976,10 @@ fn tile_level(id: &str) -> (&str, Option<f32>) {
 }
 
 /// Where the house lights and the faders of Live are set (where a fade is going), for a panel that shows their tiles.
-fn level_lines(live: &Live, shown: &[Button]) -> String {
+fn level_lines(show: &Show, live: &Live, shown: &[Button]) -> String {
     let house = live.house.map(|level| (HOUSE.to_owned(), level));
-    let faders = live.faders.iter().map(|(fader, level)| (fader_tile(fader), *level));
+    let faders = fader_tiles(show).into_iter()
+        .filter_map(|(fader, tile)| Some((tile, live.faders.iter().find(|(f, _)| f == fader)?.1)));
     house.into_iter().chain(faders).filter(|(tile, _)| shown.iter().any(|b| b.id == *tile))
         .map(|(tile, level)| format!("LEVEL:{tile}:{}\n", (level * 100.0).round() as u8)).collect()
 }
@@ -1025,7 +1041,7 @@ pub(crate) fn press(show: &Show, engine: &Engine, id: &str, identity: &str, role
     if id == "@go" && gone().is_some_and(|at| at.elapsed() < GO_TWICE_WITHIN) {
         return (format!("ACK:{id}\n"), Ok(GO_TWICE.into()));
     }
-    let fader = show.live_faders().into_iter().find(|f| fader_tile(f) == id);
+    let fader = fader_tiles(show).into_iter().find(|(_, tile)| tile == id).map(|(fader, _)| fader);
     let (action, message) = match id {
         "@blackout" => (Action::Blackout { on: Some(!blackout) }, if blackout { "Blackout off".into() } else { "Blackout on".into() }),
         "@panic" => (Action::Panic, if engine.live().panic { "Undo Panic".into() } else { "Panic".into() }),
@@ -1169,14 +1185,14 @@ fn panel_buttons(show: &Show, role: PanelRole, program: u32) -> Vec<Button> {
         }
     }
     // The faders of Live have the same sheet, on a panel that can have more than one (program 52).
-    for fader in show.live_faders().into_iter().filter(|f| program >= 52 && selected.contains(&crate::show::panel_fader(f).as_str())) {
+    for (fader, tile) in fader_tiles(show).into_iter().filter(|(f, _)| program >= 52 && selected.contains(&crate::show::panel_fader(f).as_str())) {
         let group = show.groups.iter().find(|g| g.id == fader).map(|g| clean(&g.name, LABEL_LENGTH));
         let stage = if language() == "es" { "Luces del escenario" } else { "Stage lights" };
         let (label, icon, color) = match group {
             Some(name) => { let icon = icon_for(&name); (name, if icon.is_empty() { "flare" } else { icon }, "C8B6FF") }
             None => (stage.into(), "spotlight", "8FE0C8"),
         };
-        result.push(Button { id: fader_tile(fader), scene: String::new(), label, icon, color: color.into(), group: String::new(), send: String::new() });
+        result.push(Button { id: tile, scene: String::new(), label, icon, color: color.into(), group: String::new(), send: String::new() });
     }
     result.extend(buttons(show, role).into_iter().filter(|b| selected.contains(&b.scene.as_str())));
     result.truncate(panel_capacity(program));
@@ -1505,6 +1521,22 @@ mod tests {
         assert_eq!(tap("@stage").0, "ERR:@stage:No level\n");
         assert_eq!(tap(&format!("{}=50", fader_tile("pars"))).1, Err("Not in this show".into()), "not on Live");
         assert_eq!(button_label(&show, PanelRole::House, 52, &format!("{speaker}=50")), "Speaker", "for the service log");
+    }
+
+    #[test]
+    fn two_groups_with_the_same_number_keep_their_own_lights() {
+        // Found by the review: both come to d8779f9d.
+        let (one, two) = ("g_1l5yzwt", "g_c0cqyt");
+        assert_eq!(fader_tile(one), fader_tile(two));
+        let group = |id: &str| crate::show::Group { id: id.into(), name: id.into(), ..Default::default() };
+        let mut show = Show { groups: vec![group(one), group(two)], faders: Some(vec![one.into(), two.into()]), ..Default::default() };
+        show.panel.scenes = vec![crate::show::panel_fader(two)];
+        let shown = panel_buttons(&show, PanelRole::House, 53);
+        let tiles = fader_tiles(&show);
+        assert_eq!((shown.len(), shown[0].label.as_str(), &shown[0].id), (1, two, &tiles[1].1));
+        assert_ne!(tiles[0].1, tiles[1].1);
+        let live = Live { faders: vec![(one.into(), 0.2), (two.into(), 0.7)], ..Default::default() };
+        assert_eq!(level_lines(&show, &live, &shown), format!("LEVEL:{}:70\n", tiles[1].1));
     }
 
     #[test]

@@ -2,16 +2,15 @@
   // Ready for service? A quick look before a service, as scripts/ready-for-service.sh does from Terminal. It only
   // looks: nothing here changes the lights, the show or the Mac.
   import Modal from "./Modal.svelte";
-  import type * as api from "./api";
   import { app } from "./app.svelte";
   import { weekdays } from "./clock";
-  import { askMac, ready, readyLines } from "./ready.svelte";
+  import { askMac, ready, readyLines, type Found } from "./ready.svelte";
   import { t, tn } from "./i18n.svelte";
   import PlanDialog from "./PlanDialog.svelte";
 
   let { onclose }: { onclose: () => void } = $props();
 
-  let mac = $state<api.ServiceCheck | null>(null);
+  let mac = $state<Found | null>(null);
   $effect(() => {
     askMac().then((found) => (mac = found));
   });

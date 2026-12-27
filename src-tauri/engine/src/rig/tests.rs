@@ -28,7 +28,7 @@ fn show() -> Show {
     let cue = |id: &str, scene: &str, follow| Cue { id: id.into(), scene: scene.into(), follow, ..Default::default() };
     let mut show = Show {
         fixtures: vec![fixture("front", "rgb", 1), fixture("spot", "dimmer", 10), fixture("head", "moving-head", 20)],
-        groups: vec![Group { id: "g".into(), name: "g".into(), fixtures: vec!["front".into(), "spot".into()] }],
+        groups: vec![Group { id: "g".into(), name: "g".into(), fixtures: vec!["front".into(), "spot".into()], ..Default::default() }],
         scenes: vec![
             scene("red", &[("front", red), ("spot", &[("Dimmer", 200)])]),
             scene("blue", &[("front", blue)]),
@@ -541,7 +541,7 @@ fn a_relay_beside_dimmers_stays_on_until_the_fader_is_down() {
     });
     show.fixtures.push(Fixture { id: "relay".into(), name: "relay".into(), profile: "relay".into(), address: 40, ..Default::default() });
     show.groups[0].fixtures = vec!["spot".into(), "relay".into()];
-    show.groups.push(Group { id: "relays".into(), name: "relays".into(), fixtures: vec!["relay".into()] });
+    show.groups.push(Group { id: "relays".into(), name: "relays".into(), fixtures: vec!["relay".into()], ..Default::default() });
     show.faders = Some(vec!["g".into(), "relays".into()]);
     let mut bench = Bench::new(show);
     bench.act(fader("g", 0.8));

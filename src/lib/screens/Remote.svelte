@@ -375,10 +375,13 @@
   function tick(role: PanelRole, id: string, on: boolean) {
     const key = panelKey(role);
     const list = panelSettings[key] ?? [];
-    const chosen = availableButtons.map((s) => s.id).filter((sceneId) => list.includes(sceneId));
+    const there = availableButtons.map((s) => s.id);
+    const chosen = there.filter((sceneId) => list.includes(sceneId));
     if (on && chosen.length >= PANEL_BUTTONS) return;
     if (!on && chosen.length <= 1) return;
-    panelSetting({ [key]: on ? [...chosen, id] : chosen.filter((sceneId) => sceneId !== id) });
+    // A fader that is off Live for now keeps its tick, as long as there is room for it.
+    const away = list.filter((sceneId) => !there.includes(sceneId));
+    panelSetting({ [key]: [...(on ? [...chosen, id] : chosen.filter((sceneId) => sceneId !== id)), ...away].slice(0, PANEL_BUTTONS) });
   }
 
   const setupSteps = $derived([t("remote.stepProgram"), t("remote.stepName"), t("remote.stepPhone"), t("remote.stepWifi"), t("remote.stepButtons"), t("remote.stepUnplug")]);

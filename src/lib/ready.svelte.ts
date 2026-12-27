@@ -2,6 +2,7 @@
 import * as api from "./api";
 import { app } from "./app.svelte";
 import { moment, named } from "./clock";
+import { darkCues } from "./darkCues";
 import { message, t, tn } from "./i18n.svelte";
 import { knownPanels } from "./knownPanels.svelte";
 
@@ -9,12 +10,17 @@ import { knownPanels } from "./knownPanels.svelte";
  *  or lights it names. */
 export type Line = { tone: "good" | "bad" | "note"; key: string; who?: string[]; text: string };
 
+/** `looks`: each cue's look, when some group should be lit in every one. */
+export type Found = api.ServiceCheck & { looks: api.Live["fixtures"][] | null };
+
 /** Asks the Mac. A check that fails says so: never "all good" for what could not be looked at (review 10). */
-export const askMac = () =>
-  api.serviceCheck().catch((): api.ServiceCheck => ({ lightkey: null, olad: null, panelHelper: null, onPower: null, freeGb: null, atLogin: null, autoRestart: null }));
+export const askMac = (): Promise<Found> =>
+  Promise.all([api.serviceCheck(), app.show.groups.some((g) => g.keepLit) && app.show.cues.length ? api.walkCues() : null])
+    .then(([mac, looks]) => ({ ...mac, looks }))
+    .catch(() => ({ lightkey: null, olad: null, panelHelper: null, onPower: null, freeGb: null, atLogin: null, autoRestart: null, looks: null }));
 
 /** `mac`: the Mac's answer, or null while it is still looking. */
-export function readyLines(mac: api.ServiceCheck | null): Line[] {
+export function readyLines(mac: Found | null): Line[] {
   const status = app.status;
   const out: Line[] = [];
   const connection = status.output.connection;
@@ -56,6 +62,15 @@ export function readyLines(mac: api.ServiceCheck | null): Line[] {
   out.push(house ? { tone: "good", key: "ready.houseGood", text: tn("ready.houseGood", house) } : { tone: "bad", key: "ready.houseBad", text: t("ready.houseBad") });
   const broken = app.show.fixtures.filter((f) => f.outOfOrder).map((f) => f.name);
   if (broken.length) out.push({ tone: "note", key: "stageView.outOfOrder", text: t("stageView.outOfOrder", { names: broken.join(", ") }) });
+  const { show } = app;
+  // A change to the cue list since then: not until it is looked at again, or the wrong cue would be named.
+  if (mac?.looks && mac.looks.length === show.cues.length) {
+    const cue = (i: number) => show.cues[i].name || show.scenes.find((s) => s.id === show.cues[i].scene)?.name || t("walk.place", { n: i + 1, total: show.cues.length });
+    const dark = darkCues(show, mac.looks).map((groups, i) => (groups.length && !show.cues[i].darkOnPurpose ? `${cue(i)} (${groups.join(", ")})` : "")).filter(Boolean);
+    const kept = show.groups.filter((g) => g.keepLit).map((g) => g.name).join(", ");
+    if (dark.length) out.push({ tone: "bad", key: "ready.darkCues", text: t("ready.darkCues", { names: dark.slice(0, 5).join(", ") + (dark.length > 5 ? ` +${dark.length - 5}` : "") }) });
+    else if (kept) out.push({ tone: "good", key: "ready.litCues", text: t("ready.litCues", { names: kept }) });
+  }
   // Panels: on USB, and on Wi-Fi when they asked in the last few seconds; any other panel this Mac has seen
   // (as Remote lists them) is not answering.
   const wifi = (status.wifiPanels ?? []).filter((p) => !status.panels.some((u) => u.id && u.id === p.id));
@@ -132,7 +147,7 @@ class Ready {
   plan = $state<Plan>(load());
   /** While a check that ran by itself has something to say: when it ran, and what was wrong and still is. What goes
    *  wrong only later is left out: a Master turned down during the service is no trouble. */
-  found = $state.raw<{ at: number; lines: Line[]; mac: api.ServiceCheck } | null>(null);
+  found = $state.raw<{ at: number; lines: Line[]; mac: Found } | null>(null);
   open = $state(false);
   #asked = 0;
   #awake = 0;

@@ -61,7 +61,8 @@ export type Fixture = {
 };
 export type Shape = "round" | "small" | "bar" | "strip" | "movingHead" | "spot" | "dots";
 export const DESCRIPTION_LENGTH = 80;
-export type Group = { id: string; name: string; fixtures: string[] };
+/** `keepLit`: should be lit in every cue, such as Speaker (see darkCues.ts). */
+export type Group = { id: string; name: string; fixtures: string[]; keepLit?: boolean };
 export type Look = Record<string, Values>;
 /** Part of a look that scenes are built from. */
 export type Preset = { id: string; name: string; color: string; look: Look };
@@ -73,7 +74,7 @@ export type Effect = { id: string; name: string; color: string; kind: EffectKind
 export type Part = "intensity" | "color" | "position" | "other";
 /** `presets` are preset ids. The scene's own `look` goes on top of them. */
 export type Scene = { id: string; name: string; color: string; fade: number; fadeOut: number | null; solo: boolean; presets: string[]; effects?: string[]; look: Look };
-export type Cue = { id: string; name: string; scene: string; fade: number | null; follow: number | null; note?: string };
+export type Cue = { id: string; name: string; scene: string; fade: number | null; follow: number | null; note?: string; darkOnPurpose?: boolean };
 /** `beats`: waits that many beats at the tempo of the moment instead of `wait` seconds (a song's macro). */
 export type Step = { wait: number; beats?: number | null; action: Action };
 export type Macro = { id: string; name: string; color: string; repeat: boolean; steps: Step[]; song?: boolean };

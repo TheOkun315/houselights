@@ -6,6 +6,20 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.81.0 Beta (27 December 2026)
+
+- **Move any drawings of a light together:** in **Arrange stage**, a light drawn in many places is no longer all or nothing. Click one drawing,
+  Shift-click more or draw a box, also across several lights, and drag just those; the rest stay put. The arrow keys move them too. A
+  double-click picks a light with all its drawings.
+- What moves together keeps its distances: it stops when the first one reaches the edge of the plan.
+- **The speaker in the dark:** in **Walk through…**, tick the groups that should always be lit. A ⚠ marks each cue that leaves them dark, and
+  **Ready for service?** names those cues. **Dark on purpose** is for a cue where it is meant, such as a video. It only tells you; no light changes.
+- **Fixed, found by a review of the panel faders:** a fader taken off Live lost its tick under **Choose buttons** when another button was
+  ticked; a level could get lost when a second button's levels were opened while the first was still on its way (panel program 53); and two
+  groups can no longer be mistaken for each other. `panel/flash.sh --port` asks which board it is when the board does not say so.
+
+Panel program 53.
+
 ## 0.80.0 Beta (27 December 2026)
 
 Panel program 52, tried on a 2.4", a 2.8" and a 4" panel.

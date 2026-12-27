@@ -202,6 +202,9 @@ pub struct Group {
     pub id: String,
     pub name: String,
     pub fixtures: Vec<String>,
+    /// Should be lit in every cue, such as Speaker: the window points out the cues that leave it in the dark (0.81.0). Changes no light.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub keep_lit: bool,
 }
 
 /// Part of a look, like "Blue wash" or "Front at 80%", that any number of scenes can use. Changing
@@ -313,6 +316,9 @@ pub struct Cue {
     /// When to press GO for it, for whoever runs the lights ("after the welcome"), shown on Live under GO (0.19.6).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub note: String,
+    /// Whoever should always be lit is meant to be in the dark here, for a video or a prayer (see `Group::keep_lit`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub dark_on_purpose: bool,
 }
 
 /// The longest cue note kept: one line under GO.
@@ -988,6 +994,24 @@ fn unique<'a>(what: &str, ids: impl Iterator<Item = &'a String>) -> Result<(), S
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn who_should_always_be_lit_is_saved_and_only_when_ticked() {
+        let mut show = Show {
+            groups: vec![Group { id: "g".into(), name: "Speaker".into(), ..Default::default() }],
+            cues: vec![Cue { id: "1".into(), ..Default::default() }],
+            ..Default::default()
+        };
+        // An older version finds the file as it knows it.
+        let plain = serde_json::to_string(&show).unwrap();
+        assert!(!plain.contains("keepLit") && !plain.contains("darkOnPurpose"));
+        assert_eq!(serde_json::from_str::<Show>(&plain).unwrap(), show);
+        show.groups[0].keep_lit = true;
+        show.cues[0].dark_on_purpose = true;
+        let text = serde_json::to_string(&show).unwrap();
+        assert!(text.contains(r#""keepLit":true"#) && text.contains(r#""darkOnPurpose":true"#));
+        assert_eq!(serde_json::from_str::<Show>(&text).unwrap(), show);
+    }
 
     fn fixture(id: &str, address: u16) -> Fixture {
         Fixture { id: id.into(), name: id.into(), profile: "generic-rgb".into(), address, ..Default::default() }

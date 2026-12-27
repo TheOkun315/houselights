@@ -1244,7 +1244,7 @@ mod tests {
         }
         // The faders that are on Live, and no other group.
         let fader = |fader: &str, level| Action::MoveFader { fader: fader.into(), level: Some(level) };
-        let group = |id: &str, name: &str| crate::show::Group { id: id.into(), name: name.into(), fixtures: vec!["h".into()] };
+        let group = |id: &str, name: &str| crate::show::Group { id: id.into(), name: name.into(), fixtures: vec!["h".into()], ..Default::default() };
         let faders = Show { groups: vec![group("s", "Speaker"), group("p", "PARs")], faders: Some(vec!["s".into()]), ..lit.clone() };
         assert_eq!(allowed(&fader("s", 0.4), &faders).as_deref(), Some("Speaker fader 40%"));
         for other in [fader("p", 0.4), fader("@stage", 0.4), fader("gone", 0.4), fader("s", f32::NAN)] {

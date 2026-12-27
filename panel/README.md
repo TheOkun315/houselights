@@ -38,6 +38,8 @@ LightUsher offers them when ticked, while the fader is on Live, to program 52 an
 Also: the 4" screen loads its smallest lettering now. Without it, a word too wide for its button crashed the panel (Spanish menu, sideways).
 Tried on 27 Dec over USB on a 2.4", a 2.8" and a 4" panel: every tile, its sheet, the levels it sends and a refused press, with test presses
 sent over USB (not a finger), Stage lights also in the layout LightUsher sent; and the Spanish menu on the 4" lying sideways.
+Program 53: no second sheet opens while a press is on its way (tried on the same three boards), and LightUsher gives two groups with the same
+number different tiles.
 
 ## LightUsher program 46: the house lights (24 Dec)
 
