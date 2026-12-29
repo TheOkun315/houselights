@@ -1,9 +1,10 @@
 <script lang="ts">
-  import * as api from "./api";
   import type { Show } from "./api";
   import { app, spot } from "./app.svelte";
   import Modal from "./Modal.svelte";
   import { pieces, t, tn } from "./i18n.svelte";
+  import MergeChoice from "./MergeChoice.svelte";
+  import { hasContent, merge, repeatable, type MergeWay } from "./merge";
 
   // Parts of another LightUsher show, brought into this one. Its phone PIN, OSC and panel settings never come along
   // (LightUsher leaves them out when it reads the file).
@@ -30,7 +31,6 @@
 
   const have = $derived(new Set(app.show.fixtures.map((f) => f.id)));
   const matched = $derived(other.fixtures.filter((f) => have.has(f.id)).length);
-  const missing = $derived(lights ? [] : other.fixtures.filter((f) => !have.has(f.id)));
   const usesLights = $derived(groups || presets || effects || scenes);
   const anything = $derived(lights || (places && matched > 0) || stage || groups || presets || effects || scenes || cues || macros || midi || followed);
 
@@ -47,39 +47,48 @@
     { key: "proPresenter", label: t("showImport.proPresenterLabel"), detail: tn("showImport.proPresenter", other.proPresenter.rules.length), count: other.proPresenter.rules.length, get: () => followed, set: (v) => (followed = v) },
   ]);
 
-  async function make() {
-    const current = $state.snapshot(app.show);
-    const from = $state.snapshot(other);
+  let way = $state<MergeWay>("replace");
+  /** With nothing here yet there is nothing to ask. */
+  const here = $derived(hasContent(app.show));
+
+  /** The show with the ticked parts of the other one in it. */
+  const signs = repeatable();
+  const merged = (show: Show) => {
+    const current = structuredClone(show);
+    const from = $state.snapshot(other) as Show;
     const kept = new Map(current.fixtures.map((f) => [f.id, f]));
-    const show = { ...current, name: current.fixtures.length ? current.name : name };
-    if (lights) {
-      const used = new Set(from.fixtures.map((f) => f.profile));
-      const brought = from.profiles.filter((p) => used.has(p.id));
-      const ids = new Set(brought.map((p) => p.id));
-      show.profiles = [...current.profiles.filter((p) => !ids.has(p.id)), ...brought];
-      show.fixtures = from.fixtures.map((f, n) => {
-        if (places) return f;
-        const before = kept.get(f.id);
-        return { ...f, ...(before ? { x: before.x, y: before.y } : spot(n)) };
-      });
-    } else if (places) {
+    const used = new Set(from.fixtures.map((f) => f.profile));
+    const fixtures = from.fixtures.map((f, n) => {
+      if (places) return f;
+      const before = kept.get(f.id);
+      return { ...f, ...(before ? { x: before.x, y: before.y } : spot(n)) };
+    });
+    if (!lights && places) {
       const place = new Map(from.fixtures.map((f) => [f.id, f]));
-      show.fixtures = current.fixtures.map((f) => {
+      current.fixtures = current.fixtures.map((f) => {
         const p = place.get(f.id);
         return p ? { ...f, x: p.x, y: p.y } : f;
       });
     }
-    if (stage) show.stage = from.stage;
-    if (groups) show.groups = from.groups;
-    if (presets) show.presets = from.presets;
-    if (effects) show.effects = from.effects ?? [];
-    if (scenes) show.scenes = from.scenes;
-    if (cues) show.cues = from.cues;
-    if (macros) show.macros = from.macros;
-    if (midi) show.midi = { ...current.midi, mappings: from.midi.mappings };
-    if (followed) show.proPresenter = { ...current.proPresenter, rules: from.proPresenter.rules };
-    if (!(await app.mayReplace())) return;
-    if (await app.load(() => api.replaceShow(show))) onclose();
+    return merge(current, {
+      ...(lights ? { profiles: from.profiles.filter((p) => used.has(p.id)), fixtures } : { knownLights: from.fixtures }),
+      ...(stage ? { stage: from.stage } : {}),
+      ...(groups ? { groups: from.groups } : {}),
+      ...(presets ? { presets: from.presets } : {}),
+      ...(effects ? { effects: from.effects ?? [] } : {}),
+      ...(scenes ? { scenes: from.scenes } : {}),
+      ...(cues ? { cues: from.cues } : {}),
+      ...(macros ? { macros: from.macros } : {}),
+      ...(midi ? { midi: from.midi.mappings } : {}),
+      ...(followed ? { rules: from.proPresenter.rules } : {}),
+    }, here ? way : "replace", signs());
+  };
+  const result = $derived(merged($state.snapshot(app.show) as Show));
+  // Lights the chosen parts use that would not be in the show.
+  const missing = $derived(result.missing);
+
+  async function make() {
+    if (await app.bringIn((show) => merged(show).show, name)) onclose();
   }
 </script>
 
@@ -97,6 +106,7 @@
       {/if}
     {/each}
   </div>
+  {#if here}<MergeChoice bind:way {result} />{/if}
   {#if missing.length && usesLights}
     <p class="warn small">{#each pieces(missing.length === 1 ? "showImport.missingOne" : "showImport.missingMany", { count: missing.length }) as p}{#if p.slot === "lights"}<b>{t("showImport.lightsName")}</b>{:else}{p.text}{/if}{/each}</p>
   {/if}
@@ -107,6 +117,6 @@
 <style>
   .choices { display: grid; gap: 8px; margin: 8px 0 12px; }
   .choices label { display: flex; gap: 10px; align-items: flex-start; line-height: 1.35; }
-  .choices input { margin-top: 3px; }
+  .choices input { flex: none; margin-top: 3px; }
   .warn { color: var(--accent); }
 </style>

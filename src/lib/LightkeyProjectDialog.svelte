@@ -1,9 +1,10 @@
 <script lang="ts">
-  import * as api from "./api";
-  import type { LightkeyProject } from "./api";
+  import type { LightkeyProject, Show } from "./api";
   import { app, spot } from "./app.svelte";
   import Modal from "./Modal.svelte";
   import { message, pieces, t, tn } from "./i18n.svelte";
+  import MergeChoice from "./MergeChoice.svelte";
+  import { hasContent, merge, repeatable, type MergeWay } from "./merge";
 
   let { name, project, onclose }: { name: string; project: LightkeyProject; onclose: () => void } = $props();
 
@@ -20,41 +21,48 @@
   $effect(() => { if (midi && project.midi.length) scenes = true; });
 
   const have = $derived(new Set(app.show.fixtures.map((f) => f.id)));
-  // Lights the chosen presets and scenes use that would not be in the show.
-  const missing = $derived(lights ? [] : project.fixtures.filter((f) => !have.has(f.id)));
   const matched = $derived(project.fixtures.filter((f) => have.has(f.id)).length);
   const anything = $derived(lights || (places && matched > 0) || presets || scenes || midi);
 
-  async function make() {
-    const current = $state.snapshot(app.show);
+  let way = $state<MergeWay>("replace");
+  /** With nothing here yet there is nothing to ask. */
+  const here = $derived(hasContent(app.show));
+
+  /** The show with the ticked parts of the project in it. */
+  const signs = repeatable();
+  const merged = (show: Show) => {
+    const current = structuredClone(show);
     const kept = new Map(current.fixtures.map((f) => [f.id, f]));
-    const show = { ...current, name: app.show.fixtures.length ? current.name : name };
-    if (lights) {
-      const used = new Set(project.fixtures.map((f) => f.profile));
-      show.profiles = [...current.profiles.filter((p) => !used.has(p.id)), ...project.profiles];
-      show.fixtures = project.fixtures.map((f, n) => {
-        const before = kept.get(f.id);
-        // What was added here, and Lightkey knows nothing about, stays when the same project comes in again.
-        const ours = before ? { description: before.description, house: before.house, outOfOrder: before.outOfOrder, limit: before.limit,
-          shape: before.shape, upright: before.upright, dots: before.dots } : {};
-        if (places) return { ...f, ...ours };
-        return { ...f, ...ours, ...(before ? { x: before.x, y: before.y, copies: before.copies } : { ...spot(n), copies: [] }) };
-      });
-    } else if (places) {
+    const fixtures = project.fixtures.map((f, n) => {
+      const before = kept.get(f.id);
+      // What was added here, and Lightkey knows nothing about, stays when the same project comes in again.
+      const ours = before ? { description: before.description, house: before.house, outOfOrder: before.outOfOrder, limit: before.limit,
+        shape: before.shape, upright: before.upright, dots: before.dots } : {};
+      if (places) return { ...f, ...ours };
+      return { ...f, ...ours, ...(before ? { x: before.x, y: before.y, copies: before.copies } : { ...spot(n), copies: [] }) };
+    });
+    if (!lights && places) {
       const place = new Map(project.fixtures.map((f) => [f.id, f]));
-      show.fixtures = current.fixtures.map((f) => {
+      current.fixtures = current.fixtures.map((f) => {
         const p = place.get(f.id);
         return p ? { ...f, x: p.x, y: p.y, copies: p.copies } : f;
       });
     }
-    // What is drawn on the plan comes along with the places, unless something is drawn here already.
-    if (places && !current.stage.length)
-      show.stage = project.stage.map((o) => ({ ...o, label: o.label ? t(`lightkey.drawn.${o.label}`) : "" }));
-    if (presets) show.presets = project.presets;
-    if (scenes) show.scenes = project.cues;
-    if (midi && project.midi.length) show.midi = { ...current.midi, mappings: project.midi };
-    if (!(await app.mayReplace())) return;
-    if (await app.load(() => api.replaceShow(show))) onclose();
+    return merge(current, {
+      ...(lights ? { profiles: project.profiles, fixtures } : { knownLights: project.fixtures }),
+      // What is drawn on the plan comes along with the places, unless something is drawn here already.
+      ...(places && !current.stage.length ? { stage: project.stage.map((o) => ({ ...o, label: o.label ? t(`lightkey.drawn.${o.label}`) : "" })) } : {}),
+      ...(presets ? { presets: project.presets } : {}),
+      ...(scenes ? { scenes: project.cues } : {}),
+      ...(midi ? { midi: project.midi } : {}),
+    }, here ? way : "replace", signs());
+  };
+  const result = $derived(merged($state.snapshot(app.show) as Show));
+  // Lights the chosen parts use that would not be in the show.
+  const missing = $derived(result.missing);
+
+  async function make() {
+    if (await app.bringIn((show) => merged(show).show, name)) onclose();
   }
 </script>
 
@@ -74,10 +82,11 @@
         <span>{#each pieces("lightkey.midiOption", { notes: tn("lightkey.midiNotes", project.midi.length) }) as p}{#if p.slot === "label"}<b>{t("lightkey.midiLabel")}</b>{:else}{p.text}{/if}{/each}</span></label>
     {/if}
   </div>
+  {#if here}<MergeChoice bind:way {result} />{/if}
   {#if missing.length && (presets || scenes)}
     <p class="warn small">{#each pieces(missing.length === 1 ? "lightkey.missingOne" : "lightkey.missingMany", { count: missing.length }) as p}{#if p.slot === "lights"}<b>{t("lightkey.lightsName")}</b>{:else}{p.text}{/if}{/each}</p>
   {/if}
-  <p class="muted small">{t(scenes ? "lightkey.noteScenes" : "lightkey.note")}</p>
+  <p class="muted small">{t("lightkey.note")}</p>
   {#if project.notes.length}
     <h3>{t("lightkey.goodToKnow")}</h3>
     {#each project.notes as note, i (i)}<p class="small">{message(note)}</p>{/each}
@@ -88,7 +97,7 @@
 <style>
   .choices { display: grid; gap: 8px; margin: 8px 0 12px; }
   .choices label { display: flex; gap: 10px; align-items: flex-start; line-height: 1.35; }
-  .choices input { margin-top: 3px; }
+  .choices input { flex: none; margin-top: 3px; }
   .warn { color: var(--accent); }
   h3 { margin: 12px 0 4px; font-size: 13px; }
   p.small { margin: 4px 0; }

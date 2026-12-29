@@ -9,7 +9,7 @@ Stage and house lights for churches, run from a Mac, touch panels on the wall, o
 
 ![LightUsher during a made-up service: the stage, the scenes and the cue list](site/img/live.jpg)
 
-Version 0.85.2 Beta; touch panel program 53. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version. Before 1.0 the app is in beta; after that, 1.0.x is for fixes, 1.x adds features, and 2.0 is for a show file conversion. The panels have their own program number.
+Version 0.86.0 Beta; touch panel program 53. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version. Before 1.0 the app is in beta; after that, 1.0.x is for fixes, 1.x adds features, and 2.0 is for a show file conversion. The panels have their own program number.
 
 A Mac app that controls DMX stage lights through a DMXking ultraDMX MAX, or through other DMX interfaces (see [below](#other-dmx-interfaces)). It keeps running in the background while ProPresenter is in front, and takes button presses from the touch panel.
 
@@ -62,7 +62,7 @@ LightUsher keeps every change as you make it, so nothing is lost; **File > Save*
 ## Move over from another app
 
 In **Patch**, press **Import lights…** and choose one of these formats. LightUsher only reads the source file.
-Each import has tick boxes for what to bring in, and anything not ticked stays as it is. **Another LightUsher show**
+Each import has tick boxes for what to bring in, and anything not ticked stays as it is. If the show already has something in it, LightUsher asks whether to replace what is in both or keep everything from both, where same names get a short ID. **Another LightUsher show**
 (`.json`) offers every part (lights, stage places, stage plan, groups, presets, effects, scenes, cue list, macros,
 MIDI) but never its phone PIN, OSC or panel settings: useful for setting up at another church for an event. Shows
 saved from 0.15.1 on start with `"app": "LightUsher"` and the version that saved them.
@@ -99,7 +99,7 @@ limited to 16 MB.
 
 1. Copy the Lightkey project file (`.lightkeyproj`) to this Mac. LightUsher only reads it and never changes it.
 2. In **Patch**, press **Import lights…** and choose the file. LightUsher shows what it found: the lights with their addresses and stage places, the device types, the presets, and every cue, which becomes a scene with the same name and fade times, built from the same presets. Change a preset and every scene that uses it follows, as in Lightkey.
-3. Press **Make the show**. It replaces the current show, which **File > Earlier Versions…** brings back.
+3. Press **Make the show**. If the show already has something in it, LightUsher asks whether to replace what is in both or keep everything from both, where same names get a short ID.
 4. Choose **File > Save As** to give it its own file, for example `Default.json`.
 
 Do this once for each Lightkey project, for example the weekly one and a special one for Christmas. To switch between them, use **File > Open Show**. The touch panel finds scenes by name, so its buttons work as long as the names match the Lightkey cues.

@@ -1,8 +1,10 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import type { PatchImport, Profile } from "./api";
-  import { app, guessShape, keepProfile, newId, spot } from "./app.svelte";
+  import type { Fixture, PatchImport, Profile, Show } from "./api";
+  import { app, guessShape, newId, spot } from "./app.svelte";
   import DevicePicker from "./DevicePicker.svelte";
+  import MergeChoice from "./MergeChoice.svelte";
+  import { merge, repeatable, type MergeWay } from "./merge";
   import Modal from "./Modal.svelte";
   import { message, pieces, t, tn } from "./i18n.svelte";
 
@@ -41,19 +43,35 @@
     if (done) onclose();
   }
 
+  let way = $state<MergeWay>("both");
+  const here = $derived(app.show.fixtures.length > 0);
+  // Ids are made once, not at every look at the result.
+  // svelte-ignore state_referenced_locally
+  const ids = found.lights.map((l) => newId(l.name));
+
+  /** The show with these lights in it. */
+  const signs = repeatable();
+  const merged = (show: Show) => {
+    const current = structuredClone(show);
+    const taken = current.fixtures.length;
+    const profiles: Profile[] = [];
+    const fixtures = ready.map((light, n): Fixture => {
+      const profile = chosen[light.kind]!;
+      if (![...app.generic, ...current.profiles, ...profiles].some((p) => p.id === profile.id)) profiles.push(profile);
+      const before = way === "replace" ? current.fixtures.find((f) => (f.universe ?? 1) === light.universe && f.address === light.address) : undefined;
+      const place = positions && light.position ? { x: light.position[0], y: light.position[1] } : before ? { x: before.x, y: before.y } : spot(taken + n);
+      const followsMaster = profile.channels[0].role !== "switch";
+      const fresh = { id: ids[found.lights.indexOf(light)], name: light.name, description: "", profile: profile.id, address: light.address, ...(light.universe > 1 ? { universe: light.universe } : {}), ...place, followsMaster, house: false, shape: guessShape(profile.name), upright: false };
+      // The file knows its name, kind and address; the rest was done here.
+      return before ? { ...before, ...fresh, id: before.id, description: before.description, house: before.house, shape: before.profile === profile.id ? before.shape : fresh.shape, upright: before.upright } : fresh;
+    });
+    return merge(current, { profiles, fixtures }, here ? way : "replace", signs(), app.generic);
+  };
+  const result = $derived(merged($state.snapshot(app.show) as Show));
+
   async function add() {
     if (!lights) return move();
-    const taken = app.show.fixtures.length;
-    const done = await app.edit((s) => {
-      ready.forEach((light, n) => {
-        const profile = chosen[light.kind]!;
-        keepProfile(s, profile);
-        const place = positions && light.position ? { x: light.position[0], y: light.position[1] } : spot(taken + n);
-        const followsMaster = profile.channels[0].role !== "switch";
-        s.fixtures.push({ id: newId(light.name), name: light.name, description: "", profile: profile.id, address: light.address, ...(light.universe > 1 ? { universe: light.universe } : {}), ...place, followsMaster, house: false, shape: guessShape(profile.name), upright: false });
-      });
-    });
-    if (done) onclose();
+    if (await app.bringIn((show) => merged(show).show, "")) onclose();
   }
 </script>
 
@@ -69,6 +87,7 @@
   </div>
   {#if !lights && !placed.length}<p class="warn small">{t("import.noPlaces")}</p>{/if}
   {#if lights}
+  {#if here}<MergeChoice bind:way {result} />{/if}
   <p class="muted">{t("import.checkKinds")}</p>
   <ul>
     {#each kinds as k (k.i)}

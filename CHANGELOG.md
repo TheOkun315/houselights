@@ -6,6 +6,18 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.86.0 Beta (28 December 2026)
+
+- **Importing into a show that has something in it now asks what to do,** for every kind of file (Lightkey projects, LightUsher shows,
+  spreadsheets, QLC+ and MVR):
+  - **Merge and replace:** what is in both becomes the file's version, and everything that is only in your show stays. Before, a ticked part of
+    a project or show took the place of the whole part.
+  - **Merge and keep everything from both:** nothing in your show changes. Where a name is in both, the one coming in gets a short ID behind its
+    name, such as **Blue/White 4563**.
+- The window says beforehand which names that will be. Exact copies come in once, the same light at the same address stays one light, and a light
+  whose channels are taken comes in without an address.
+- What is in your show keeps working either way: cues, macros, MIDI notes, panels and phones still find it. **Undo takes an import back.**
+
 ## 0.85.2 Beta (28 December 2026)
 
 - **Lightkey project import, the right colours:** where two presets of a cue set the same lights, the one lower in Lightkey's preset palette is now

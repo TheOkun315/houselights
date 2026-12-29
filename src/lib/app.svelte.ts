@@ -1,4 +1,5 @@
 // State shared by all screens. The engine owns the truth; this is the UI's copy of it.
+import { hasContent } from "./merge";
 import { difference } from "./changes";
 import { knownPanels } from "./knownPanels.svelte";
 import { listen } from "@tauri-apps/api/event";
@@ -274,6 +275,15 @@ class App {
   async mayReplace(): Promise<boolean> {
     await this.commitTyping();
     return (await this.attempt(api.keepChanges)) ?? false;
+  }
+
+  /** An import, already merged (merge.ts). Into a show with something in it that is a change like any other: Undo takes it back and
+   * the show stays in its file. Into an empty one it is a new show, named after what came in (a list of lights has no name to give). */
+  async bringIn(merge: (current: Show) => Show, name: string): Promise<boolean> {
+    // Merged with the show as it is when its turn comes: an edit on its way is not lost.
+    if (!name || hasContent(this.show)) return !!(await this.edit((s) => { Object.assign(s, { ...merge(structuredClone(s)), name: s.name }); }));
+    if (!(await this.mayReplace())) return false;
+    return !!(await this.load(() => { const merged = merge(this.show); return api.replaceShow({ ...merged, name }); }));
   }
 
   /** What this window shows and does is not on the stage. */
