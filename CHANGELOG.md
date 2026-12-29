@@ -6,6 +6,14 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.88.0 Beta (29 December 2026)
+
+- **The stage from above and from the front:** **Stage** and **Live** have a switch, **From above** and **From the front**. Left and right are the same in
+  both. From above you set how far back a light hangs, from the front how high, down to lights that stand on the floor.
+- **Arrange stage** works in both views, and each has its own drawings. **Where lights land** is in the view from above.
+- **Lightkey's stage comes in as the view from the front,** which is how Lightkey draws it, with its platform, people and truss. From above the lights
+  start out in the same places, for you to put right.
+
 ## 0.87.0 Beta (28 December 2026)
 
 - **Where lights land:** on **Stage**, press **Where lights land**, pull a spot out of a light and let it go where its light really falls. **Stage** and

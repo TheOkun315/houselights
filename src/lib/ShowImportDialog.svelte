@@ -36,7 +36,7 @@
 
   type Part = { key: string; label: string; detail: string; count: number; get: () => boolean; set: (v: boolean) => void; locked?: boolean };
   const parts = $derived<Part[]>([
-    { key: "stage", label: t("showImport.stagePlan"), detail: tn("showImport.stageObjects", other.stage.length), count: other.stage.length, get: () => stage, set: (v) => (stage = v) },
+    { key: "stage", label: t("showImport.stagePlan"), detail: tn("showImport.stageObjects", other.stage.length + (other.front?.length ?? 0)), count: other.stage.length + (other.front?.length ?? 0), get: () => stage, set: (v) => (stage = v) },
     { key: "groups", label: t("showImport.groupsLabel"), detail: tn("showImport.groups", other.groups.length), count: other.groups.length, get: () => groups, set: (v) => (groups = v) },
     { key: "presets", label: t("showImport.presetsLabel"), detail: tn(scenes ? "showImport.presetsNeeded" : "showImport.presets", other.presets.length), count: other.presets.length, get: () => presets, set: (v) => (presets = v), locked: scenes },
     { key: "effects", label: t("showImport.effectsLabel"), detail: tn(scenes ? "showImport.effectsNeeded" : "showImport.effects", other.effects?.length ?? 0), count: other.effects?.length ?? 0, get: () => effects, set: (v) => (effects = v), locked: scenes },
@@ -61,18 +61,18 @@
     const fixtures = from.fixtures.map((f, n) => {
       if (places) return f;
       const before = kept.get(f.id);
-      return { ...f, ...(before ? { x: before.x, y: before.y } : spot(n)) };
+      return { ...f, ...(before ? { x: before.x, y: before.y, high: before.high, copies: before.copies } : { ...spot(n), high: undefined, copies: [] }) };
     });
     if (!lights && places) {
       const place = new Map(from.fixtures.map((f) => [f.id, f]));
       current.fixtures = current.fixtures.map((f) => {
         const p = place.get(f.id);
-        return p ? { ...f, x: p.x, y: p.y } : f;
+        return p ? { ...f, x: p.x, y: p.y, high: p.high, copies: p.copies } : f;
       });
     }
     return merge(current, {
       ...(lights ? { profiles: from.profiles.filter((p) => used.has(p.id)), fixtures } : { knownLights: from.fixtures }),
-      ...(stage ? { stage: from.stage } : {}),
+      ...(stage ? { stage: from.stage, front: from.front } : {}),
       ...(groups ? { groups: from.groups } : {}),
       ...(presets ? { presets: from.presets } : {}),
       ...(effects ? { effects: from.effects ?? [] } : {}),

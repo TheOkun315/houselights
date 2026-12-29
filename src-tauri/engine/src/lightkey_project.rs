@@ -30,7 +30,7 @@ pub struct Project {
     pub cues: Vec<Scene>,
     /// Lightkey presets, the building blocks of cues. The scenes use them.
     pub presets: Vec<Preset>,
-    /// What is drawn on Lightkey's stage plan besides the lights, as boxes. The label is a word for the window to translate:
+    /// What is drawn on Lightkey's stage besides the lights, as boxes, seen from the front. The label is a word for the window to translate:
     /// guitar, keys, drums, singer, speaker, person, platform, or empty (a line).
     pub stage: Vec<StageObject>,
     /// MIDI notes that start cues in Lightkey, now pointing at the scenes.
@@ -128,6 +128,7 @@ pub fn read(file: &[u8]) -> Result<Project, String> {
             upright: false,
             dots: Default::default(),
             copies: Vec::new(),
+            high: None,
             lands: None,
         });
     }
@@ -633,7 +634,10 @@ fn place(archive: &Archive, top: &Dictionary, ids: &HashMap<String, String>, fix
     let put = |(x, y): (f64, f64)| ((0.5 + (x - (x0 + x1) / 2.0) / size * 0.85) as f32, (0.5 - (y - (y0 + y1) / 2.0) / size * 0.85) as f32);
     for f in fixtures {
         (f.x, f.y) = put(points[&f.id]);
-        f.copies = more.remove(&f.id).into_iter().flatten().take(MAX_COPIES).map(put).map(|(x, y)| Place { x, y }).collect();
+        // Lightkey draws the stage from the front: up there is height. How far back a light hangs it does not know, so that view from
+        // above starts out the same and is for the person to put right.
+        f.high = Some(1.0 - f.y);
+        f.copies = more.remove(&f.id).into_iter().flatten().take(MAX_COPIES).map(put).map(|(x, y)| Place { x, y, high: Some(1.0 - y) }).collect();
     }
     let mut drawn = vec![];
     for item in stages.iter().flat_map(|s| archive.list(s.get("items"))) {
@@ -1025,6 +1029,8 @@ mod tests {
         assert!(project.stage.iter().all(|o| o.x >= 0.0 && o.y >= 0.0 && o.x + o.width <= 1.001 && o.y + o.height <= 1.001), "on the plan");
         let twice: Vec<&str> = project.fixtures.iter().filter(|f| f.copies.len() == 1).map(|f| f.name.as_str()).collect();
         assert_eq!(twice, ["B3", "B4", "B5", "B6"]);
+        let high = |n: &str| project.fixtures.iter().find(|f| f.name == n).unwrap().high.unwrap();
+        assert!(high("P2") > high("P5") && high("P5") > high("B1") && high("B1") > high("B7"), "the front row hangs highest, the house lights are drawn lowest");
     }
 
     #[test]

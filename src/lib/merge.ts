@@ -10,7 +10,7 @@ export type MergeWay = "replace" | "both";
 /** What a file brings. A part that is not wanted is left out. */
 export type Incoming = {
   profiles?: Profile[]; fixtures?: Fixture[]; groups?: Group[]; presets?: Preset[]; effects?: Effect[]; scenes?: Scene[];
-  cues?: Cue[]; macros?: Macro[]; stage?: StageObject[]; midi?: MidiMapping[]; rules?: ProPresenterRule[];
+  cues?: Cue[]; macros?: Macro[]; stage?: StageObject[]; front?: StageObject[]; midi?: MidiMapping[]; rules?: ProPresenterRule[];
   /** The file's lights when they are not wanted themselves: what comes in still finds the lights here by id or address. */
   knownLights?: Fixture[];
 };
@@ -49,7 +49,7 @@ function mark(id: string, name: string, taken: Set<string>, random: () => string
 }
 
 /** Whether there is anything in a show that an import could touch. */
-export const hasContent = (s: Show) => [s.fixtures, s.groups, s.presets, s.effects ?? [], s.scenes, s.cues, s.macros, s.stage, s.midi.mappings, s.proPresenter.rules].some((list) => list.length);
+export const hasContent = (s: Show) => [s.fixtures, s.groups, s.presets, s.effects ?? [], s.scenes, s.cues, s.macros, s.stage, s.front ?? [], s.midi.mappings, s.proPresenter.rules].some((list) => list.length);
 
 /** Random signs that come out the same each time round: the names a window shows are the names that come in. */
 export function repeatable(random: () => string = () => crypto.randomUUID()) {
@@ -196,20 +196,24 @@ export function merge(current: Show, from: Incoming, way: MergeWay, random: () =
   }, false);
   bring(show.macros, from.macros ?? [], maps.macro, (m) => ({ ...m, steps: m.steps.map((s) => ({ ...s, action: action(s.action) })) }));
 
-  // What is drawn on the stage plan: the same one by id, or by its label. Labels may repeat (three guitars).
-  const drawnHere = [...show.stage], drawn = new Set<string>(), drawnIds = new Set(show.stage.map((o) => o.id));
-  for (const o of from.stage ?? []) {
-    const twin = drawnHere.find((x) => !drawn.has(x.id) && same({ ...x, id: "" }, { ...o, id: "" })) ?? drawnHere.find((x) => !drawn.has(x.id) && x.id === o.id)
-      ?? drawnHere.find((x) => !drawn.has(x.id) && !!o.label.trim() && plain(x.label) === plain(o.label));
-    if (twin && (way === "replace" || same({ ...twin, id: "" }, { ...o, id: "" }))) {
-      drawn.add(twin.id);
-      show.stage[show.stage.findIndex((x) => x.id === twin.id)] = { ...o, id: twin.id };
-      continue;
+  // What is drawn, from above and from the front: the same one by id, or by its label. Labels may repeat (three guitars).
+  const draw = (list: StageObject[], coming: StageObject[]) => {
+    const here = [...list], drawn = new Set<string>(), taken = new Set(list.map((o) => o.id));
+    for (const o of coming) {
+      const twin = here.find((x) => !drawn.has(x.id) && same({ ...x, id: "" }, { ...o, id: "" })) ?? here.find((x) => !drawn.has(x.id) && x.id === o.id)
+        ?? here.find((x) => !drawn.has(x.id) && !!o.label.trim() && plain(x.label) === plain(o.label));
+      if (twin && (way === "replace" || same({ ...twin, id: "" }, { ...o, id: "" }))) {
+        drawn.add(twin.id);
+        list[list.findIndex((x) => x.id === twin.id)] = { ...o, id: twin.id };
+        continue;
+      }
+      const id = freshId(o.id, taken);
+      taken.add(id);
+      list.push({ ...o, id });
     }
-    const id = freshId(o.id, drawnIds);
-    drawnIds.add(id);
-    show.stage.push({ ...o, id });
-  }
+  };
+  draw(show.stage, from.stage ?? []);
+  if (from.front?.length) draw((show.front ??= []), from.front);
 
   // One note starts one thing: with two, whichever came last would win on stage.
   const notesHere = [...show.midi.mappings];

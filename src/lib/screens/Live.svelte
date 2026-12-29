@@ -16,6 +16,7 @@
   import HandBar from "../HandBar.svelte";
   import HandoverNote from "../HandoverNote.svelte";
   import ProPresenterBar from "../ProPresenterBar.svelte";
+  import ViewSwitch from "../ViewSwitch.svelte";
   import StageView from "../StageView.svelte";
   import FindDialog from "../FindDialog.svelte";
   import SceneDialog from "../SceneDialog.svelte";
@@ -374,7 +375,7 @@
          Open or not is remembered. -->
     <details class="stage-view" bind:open={stageOpen}>
       <summary><h2>{t("live.stage")}</h2><span class="muted small">{#if !app.apart}{t(untouched ? "live.notYet" : "live.stagePreview")}{/if}{#if show.scenes.length && !editing}{app.apart ? "" : " · "}{t("live.peekHint")}{/if}</span></summary>
-      <div class="stage-box">
+      <div class="stage-box"><div class="which"><ViewSwitch /></div>
         <StageView height={210} preview={peeked} />
         <!-- Over the picture, so that no button moves when the first press takes it away. -->
         {#if untouched && !peeked}
@@ -711,6 +712,9 @@
   .stage-view summary { display: flex; align-items: baseline; gap: 10px; cursor: pointer; margin-bottom: 8px; }
   .stage-view summary h2 { margin: 0; }
   .stage-box { position: relative; }
+  .which { position: absolute; right: 8px; bottom: 8px; z-index: 2; opacity: .75; }
+  .which:hover, .which:focus-within { opacity: 1; }
+  .which :global(button) { min-height: 26px; padding: 2px 9px; font-size: 12px; }
   .first-press { position: absolute; inset: auto 8px 8px; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--raised) 94%, transparent); font-size: var(--fs-small); }
   .first-press span { flex: 1; min-width: 0; }
   .first-press button { flex: none; }

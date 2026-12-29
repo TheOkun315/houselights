@@ -167,14 +167,16 @@
   const copyCount = $derived(fixtures.length === 1 ? (fixtures[0].copies?.length ?? 0) : 0);
   function addCopy() {
     const targets = new Set(ids);
-    app.edit((s) => s.fixtures.filter((f) => targets.has(f.id)).forEach((f) => {
+    app.editSeen((s) => s.fixtures.filter((f) => targets.has(f.id)).forEach((f) => {
       const copies = f.copies ?? [];
       if (copies.length + 1 >= MOST_PLACES) return;
       // Beside the last one drawn, staying on the plan, which is about 900 by 600.
       const space = spaceOf(looksOf(f));
       const room = { x: space.w / 900 + 0.01, y: space.h / 600 + 0.05 };
-      const from = copies.at(-1) ?? { x: f.x, y: f.y };
-      f.copies = [...copies, moved(from, beside([from], s.fixtures.flatMap((f) => [f, ...(f.copies ?? [])]), room))];
+      // With what the other view knows of it (views.ts): as far back, or as high.
+      const { x, y, high, depth } = f as typeof f & { depth?: number };
+      const from = copies.at(-1) ?? { x, y, high, ...(depth === undefined ? {} : { depth }) };
+      f.copies = [...copies, { ...from, ...moved(from, beside([from], s.fixtures.flatMap((f) => [f, ...(f.copies ?? [])]), room)) }];
     }));
   }
   function removeCopy() {

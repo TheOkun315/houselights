@@ -12,8 +12,9 @@
   // (lights first, scenes later): Lightkey's ids stay the same each time the same project is imported.
   let lights = $state(true);
   let places = $state(true);
-  /** Lightkey draws the stage from the front, and plans here are seen from above (Sam, 28 Dec): only when asked for. */
-  let drawn = $state(false);
+  /** Lightkey draws the stage from the front: for the front view, never the one from above (Sam, 28 Dec). */
+  // svelte-ignore state_referenced_locally
+  let drawn = $state(!app.show.front?.length);
   let presets = $state(true);
   let scenes = $state(true);
   // svelte-ignore state_referenced_locally
@@ -41,18 +42,18 @@
       const ours = before ? { description: before.description, house: before.house, outOfOrder: before.outOfOrder, limit: before.limit,
         shape: before.shape, upright: before.upright, dots: before.dots, lands: before.lands } : {};
       if (places) return { ...f, ...ours };
-      return { ...f, ...ours, ...(before ? { x: before.x, y: before.y, copies: before.copies } : { ...spot(n), copies: [] }) };
+      return { ...f, ...ours, ...(before ? { x: before.x, y: before.y, high: before.high, copies: before.copies } : { ...spot(n), copies: [] }) };
     });
     if (!lights && places) {
       const place = new Map(project.fixtures.map((f) => [f.id, f]));
       current.fixtures = current.fixtures.map((f) => {
         const p = place.get(f.id);
-        return p ? { ...f, x: p.x, y: p.y, copies: p.copies } : f;
+        return p ? { ...f, x: p.x, y: p.y, high: p.high, copies: p.copies } : f;
       });
     }
     return merge(current, {
       ...(lights ? { profiles: project.profiles, fixtures } : { knownLights: project.fixtures }),
-      ...(drawn ? { stage: project.stage.map((o) => ({ ...o, label: o.label ? t(`lightkey.drawn.${o.label}`) : "" })) } : {}),
+      ...(drawn ? { front: project.stage.map((o) => ({ ...o, label: o.label ? t(`lightkey.drawn.${o.label}`) : "" })) } : {}),
       ...(presets ? { presets: project.presets } : {}),
       ...(scenes ? { scenes: project.cues } : {}),
       ...(midi ? { midi: project.midi } : {}),

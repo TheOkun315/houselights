@@ -57,7 +57,9 @@ export type Fixture = {
   /** For the "dots" shape: a grid of dots, to show the area a light covers. 1 to 16 each. */
   dots?: { across: number; down: number };
   /** More places on the stage plan where this same light is drawn. Still one light: every copy shows its colour. */
-  copies?: { x: number; y: number }[];
+  copies?: { x: number; y: number; high?: number | null }[];
+  /** How high it hangs, for the view from the front: 0 the floor, 1 the top. Absent: nobody has said. */
+  high?: number | null;
   /** Where its light falls on the plan, when somebody has said so. */
   lands?: Landing | null;
 };
@@ -125,6 +127,8 @@ export type Show = {
   cues: Cue[];
   macros: Macro[];
   stage: StageObject[];
+  /** What is drawn in the view from the front. */
+  front?: StageObject[];
   osc: { enabled: boolean; port: number; network: boolean; mappings: Mapping[] };
   midi: { enabled: boolean; mappings: MidiMapping[]; offSources: string[] };
   /** Following ProPresenter over its own network. An empty `host` is this Mac; `port` 0 finds it. */

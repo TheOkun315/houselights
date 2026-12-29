@@ -12,7 +12,7 @@
     /** Only the preview: nothing about the stage as it is now. */
     only?: boolean;
   } = $props();
-  const show = $derived(app.show);
+  const show = $derived(app.seen);
   /** Smaller than on Stage, so a whole rig fits in a strip under the buttons. */
   const SCALE = 0.72;
   const places = $derived<Place[]>(show.fixtures.flatMap((f) => {
@@ -43,7 +43,7 @@
   {#each show.stage as o (o.id)}
     <div class="object" style:left="{o.x * 100}%" style:top="{o.y * 100}%" style:width="{o.width * 100}%" style:height="{o.height * 100}%"><span>{o.label}</span></div>
   {/each}
-  <LandingPicture lights={preview?.lights} />
+  {#if app.view === "above"}<LandingPicture lights={preview?.lights} />{/if}
   <LightsPicture {places} scale={SCALE} outline="#7a8594" glow={{ reach: 14, strength: 0.9 }} lights={preview?.lights} />
   {#if preview && !only}<b class="before">{t("stageView.previewOf", { name: preview.name })}</b>{/if}
   <div class="notices" aria-live="polite">

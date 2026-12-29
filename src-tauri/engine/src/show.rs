@@ -47,6 +47,9 @@ pub struct Show {
     pub cues: Vec<Cue>,
     pub macros: Vec<Macro>,
     pub stage: Vec<StageObject>,
+    /// What is drawn in the view from the front. `y` counts from the top there too.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub front: Vec<StageObject>,
     pub osc: OscSettings,
     pub midi: MidiSettings,
     pub pro_presenter: ProPresenterSettings,
@@ -84,6 +87,7 @@ impl Default for Show {
             cues: vec![],
             macros: vec![],
             stage: vec![],
+            front: vec![],
             osc: OscSettings::default(),
             midi: MidiSettings::default(),
             pro_presenter: ProPresenterSettings::default(),
@@ -130,6 +134,9 @@ pub struct Fixture {
     /// More places on the stage plan where this same light is drawn (a house light that covers several areas). Only
     /// for the plan: it is still one light, and every copy shows its colour. At most `MAX_COPIES`.
     pub copies: Vec<Place>,
+    /// How high it hangs, for the view from the front: 0 is the floor, 1 the top of the picture. None: nobody has said (29 Dec 2026).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub high: Option<f32>,
     /// Where its light falls on the stage plan, when somebody has said so: no light can tell where it points (28 Dec 2026).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lands: Option<Landing>,
@@ -165,7 +172,7 @@ impl Default for Fixture {
     fn default() -> Self {
         Self { id: String::new(), name: String::new(), description: String::new(), profile: String::new(),
             address: 0, universe: 1, x: 0.0, y: 0.0, follows_master: false, house: false,
-            out_of_order: false, limit: 100, shape: Shape::default(), upright: false, dots: Dots::default(), copies: Vec::new(), lands: None }
+            out_of_order: false, limit: 100, shape: Shape::default(), upright: false, dots: Dots::default(), copies: Vec::new(), high: None, lands: None }
     }
 }
 
@@ -175,6 +182,9 @@ impl Default for Fixture {
 pub struct Place {
     pub x: f32,
     pub y: f32,
+    /// As `Fixture::high`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub high: Option<f32>,
 }
 
 /// With the light itself 100 places; `MOST_PLACES` in src/lib/again.ts.
@@ -834,6 +844,7 @@ impl Show {
         unique("cue", self.cues.iter().map(|c| &c.id))?;
         unique("macro", self.macros.iter().map(|m| &m.id))?;
         unique("stage object", self.stage.iter().map(|o| &o.id))?;
+        unique("stage object", self.front.iter().map(|o| &o.id))?;
         for profile in &self.profiles {
             profile.validate()?;
         }
@@ -842,9 +853,11 @@ impl Show {
             fixture.dots.down = fixture.dots.down.clamp(1, 16);
             fixture.copies.truncate(MAX_COPIES);
             fixture.lands = fixture.lands.map(Landing::tidied);
+            fixture.high = fixture.high.filter(|v| v.is_finite()).map(|v| v.clamp(0.0, 1.0));
             for place in &mut fixture.copies {
                 let inside = |v: f32| if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.5 };
                 (place.x, place.y) = (inside(place.x), inside(place.y));
+                place.high = place.high.filter(|v| v.is_finite()).map(|v| v.clamp(0.0, 1.0));
             }
         }
         for fixture in &self.fixtures {
@@ -1100,7 +1113,7 @@ mod tests {
             "copies":[{"x":0.2,"y":0.3},{"x":7,"y":-1}]}]}"##;
         let show = Show::parse(text).unwrap();
         assert_eq!(show.fixtures.len(), 1);
-        assert_eq!(show.fixtures[0].copies, [Place { x: 0.2, y: 0.3 }, Place { x: 1.0, y: 0.0 }]);
+        assert_eq!(show.fixtures[0].copies, [Place { x: 0.2, y: 0.3, high: None }, Place { x: 1.0, y: 0.0, high: None }]);
         assert_eq!(Show::parse(&show.to_json()).unwrap(), show);
     }
 

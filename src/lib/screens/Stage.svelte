@@ -6,6 +6,7 @@
   import PresetEditor from "../PresetEditor.svelte";
   import Landing from "../Landing.svelte";
   import LandingPicture from "../LandingPicture.svelte";
+  import ViewSwitch from "../ViewSwitch.svelte";
   import LightsPicture, { looksOf, spaceOf, type Place } from "../LightsPicture.svelte";
   import { app, newId, numberOf, percent, putFader, typing } from "../app.svelte";
   import Inspector from "../Inspector.svelte";
@@ -20,7 +21,7 @@
     | { kind: "lights"; spots: Set<string>; from: Point; by: Point; only?: string[] }
     | { kind: "object" | "resize"; id: string; from: Point; by: Point };
 
-  const show = $derived(app.show);
+  const show = $derived(app.seen);
   const looks = $derived(new Map(show.fixtures.map((f) => [f.id, looksOf(f)])));
   const sizes = $derived(new Map([...looks].map(([id, look]) => [id, spaceOf(look)])));
   /** One place where a light is drawn: 0 is the light itself, then its copies from 1. */
@@ -146,8 +147,11 @@
     if (id) void tick().then(() => plan?.querySelector(`[data-light="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" }));
   });
 
+  /** Where a light itself is drawn, with all that is known of that place in either view. */
+  const ownPlace = (f: Fixture) => { const { x, y, high, depth } = f as Fixture & { depth?: number }; return { x, y, high, ...(depth === undefined ? {} : { depth }) }; };
+
   /** The picked drawings while arranging, each with its light. */
-  const marked = $derived(arranging ? show.fixtures.flatMap((f) => [f, ...(f.copies ?? [])].flatMap(({ x, y }, at) => (chosen.has(spotOf(f.id, at)) ? [{ id: f.id, x, y }] : []))) : []);
+  const marked = $derived(arranging ? show.fixtures.flatMap((f) => [f, ...(f.copies ?? [])].flatMap((_, at) => (chosen.has(spotOf(f.id, at)) ? [{ id: f.id, ...(at ? f.copies![at - 1] : ownPlace(f)) }] : []))) : []);
   const placesOf = (f: Fixture) => 1 + (f.copies?.length ?? 0);
   const markedOf = $derived(show.fixtures.filter((f) => marked.some((p) => p.id === f.id)).map((f) => ({ places: placesOf(f), marked: marked.filter((p) => p.id === f.id).length })));
 
@@ -156,7 +160,7 @@
   async function redraw(change: (show: api.Show) => void, then: () => string[]) {
     redrawing = true;
     try {
-      if (await app.edit(change)) pick(then());
+      if (await app.editSeen(change)) pick(then());
     } finally {
       redrawing = false;
     }
@@ -176,7 +180,9 @@
       for (const p of set) {
         const f = s.fixtures.find((f) => f.id === p.id);
         if (!f) continue;
-        f.copies = [...(f.copies ?? []), moved(p, by)];
+        // What the other view knows of it goes along: the new one hangs as far back, or as high.
+        const { id: _, ...place } = p;
+        f.copies = [...(f.copies ?? []), { ...place, ...moved(p, by) }];
         made.push(spotOf(f.id, f.copies.length));
       }
     }, () => made);
@@ -191,11 +197,11 @@
     void redraw((s) => {
       left = [];
       for (const f of s.fixtures) {
-        const all = [f, ...(f.copies ?? [])].map(({ x, y }) => ({ x, y }));
+        const all = [ownPlace(f), ...(f.copies ?? [])];
         const stay = all.filter((_, at) => !gone.has(spotOf(f.id, at)));
         if (stay.length === all.length) continue;
         const [own, ...copies] = stay.length ? stay : all.slice(0, 1);
-        Object.assign(f, own, { copies });
+        Object.assign(f, { high: undefined }, own, { copies });
         left.push(spotOf(f.id, copies.length));
       }
     }, () => left);
@@ -286,10 +292,10 @@
     if (still) {
       if (done.only) pick(done.only);
     } else if (done && done.kind !== "box" && (done.by.x || done.by.y)) {
-      await app.edit((s) => {
+      await app.editSeen((s) => {
         for (const f of done.kind === "lights" ? s.fixtures : []) {
           const [own, ...copies] = [f, ...(f.copies ?? [])].map((_, at) => placeAt(f, at, done));
-          Object.assign(f, own, f.copies ? { copies } : {});
+          Object.assign(f, own, f.copies ? { copies: copies.map((c, i) => ({ ...f.copies![i], ...c })) } : {});
         }
         for (const o of s.stage) if (done.kind !== "lights" && o.id === done.id) Object.assign(o, objectAt(o, done));
       });
@@ -314,7 +320,7 @@
 
   async function addObject(label: string, width: number, height: number) {
     const id = newId(label);
-    await app.edit((s) => s.stage.push({ id, label, x: 0.5 - width / 2, y: 0.5 - height / 2, width, height }));
+    await app.editSeen((s) => s.stage.push({ id, label, x: 0.5 - width / 2, y: 0.5 - height / 2, width, height }));
     picked = id;
   }
 
@@ -322,7 +328,7 @@
     const name = groupName?.trim();
     if (!name) return;
     const id = newId(name);
-    const made = await app.edit((s) => {
+    const made = await app.editSeen((s) => {
       s.groups.push({ id, name, fixtures: [...app.selected] });
       if (groupFader) putFader(s, id, true);
     });
@@ -331,7 +337,7 @@
 
   const sameLights = (ids: string[]) => ids.length > 0 && ids.length === app.selected.length && ids.every((id) => app.selected.includes(id));
   function editObject(id: string, change: (o: StageObject) => Partial<StageObject>) {
-    app.edit((s) => {
+    app.editSeen((s) => {
       const o = s.stage.find((x) => x.id === id);
       if (o) Object.assign(o, change(o));
     });
@@ -364,7 +370,7 @@
       {#each show.groups as g (g.id)}
         <span class="chip">
           <button aria-pressed={sameLights(g.fixtures)} class={{ on: sameLights(g.fixtures) }} onclick={() => pickLights([...g.fixtures])}>{g.name}</button>
-          {#if arranging}<button class="quiet delete" aria-label={t("stage.deleteGroup", { name: g.name })} onclick={() => app.edit((s) => (s.groups = s.groups.filter((x) => x.id !== g.id)))}>✕</button>{/if}
+          {#if arranging}<button class="quiet delete" aria-label={t("stage.deleteGroup", { name: g.name })} onclick={() => app.editSeen((s) => (s.groups = s.groups.filter((x) => x.id !== g.id)))}>✕</button>{/if}
         </span>
       {/each}
       <span class="tools">
@@ -372,9 +378,10 @@
         <button class={{ on: described }} aria-pressed={described} title={t("stage.descriptionsTitle")} onclick={() => (described = !described)}>{t("stage.descriptions")}</button>
       {/if}
       {#if !app.offStage}<button title={t("offStage.openHint")} disabled={!show.fixtures.length} onclick={() => app.prepare({ do: "start", scene: null })}>{t("offStage.open")}</button>{/if}
+      <ViewSwitch disabled={landing} before={settle} />
       <button title={t("check.openHint")} disabled={!show.fixtures.length} onclick={() => (app.showCheck = true)}>{t("check.open")}</button>
       <button class={{ on: arranging }} aria-pressed={arranging} onclick={() => { settle(); arranging = !arranging; landing = false; if (arranging) app.editingPreset = null; }}>{arranging ? t("stage.doneArranging") : t("stage.arrange")}</button>
-      <button class={{ on: landing }} aria-pressed={landing} title={t("landing.openHint")} disabled={!landing && (!show.fixtures.length || app.locked)}
+      <button class={{ on: landing }} aria-pressed={landing} title={t("landing.openHint")} disabled={!landing && (!show.fixtures.length || app.locked || app.view === "front")}
         onclick={() => { settle(); landing = !landing; arranging = false; landed = []; if (landing) { app.editingPreset = null; pickLights([]); } }}>{t(landing ? "landing.done" : "landing.open")}</button>
       <!-- Opens with none picked: picking one puts it on its lights, which is for the person to decide. -->
       <button class={{ on: editingPreset }} aria-pressed={editingPreset} title={t("stage.editPresetsHint")} disabled={!editingPreset && !show.presets.length}
@@ -398,6 +405,7 @@
     <div class="planbox" bind:clientHeight={boxHeight}>
     <div class={["plan", { arranging, offstage: app.offStage }]} bind:this={plan} role="application" aria-label={t("stage.plan")} style:height={docked ? `${fullHeight}px` : null}
       onpointerdown={pressPlan} onpointermove={move} onpointerup={drop} onpointercancel={() => (drag = undefined)}>
+      {#if app.view === "front"}<span class="floor">{t("stage.floor")}</span>{/if}
       {#each show.stage as o (o.id)}
         {const at = $derived(objectAt(o))}
         <!-- svelte-ignore a11y_no_noninteractive_tabindex (a button while arranging) -->
@@ -408,7 +416,7 @@
           {#if arranging}<i role="presentation" onpointerdown={(e) => pressObject(e, o.id, "resize")}></i>{/if}
         </div>
       {/each}
-      <LandingPicture lights={app.offStage ?? undefined} />
+      {#if app.view === "above"}<LandingPicture lights={app.offStage ?? undefined} />{/if}
       <LightsPicture {places} outline="#5b626c" glow={{ reach: 12, strength: 0.85 }} lights={app.offStage ?? undefined} />
       {#each show.fixtures as f (f.id)}
         {const at = $derived(placeAt(f, 0))}
@@ -459,10 +467,10 @@
             save={(id, text) => editObject(id, (o) => ({ width: within((Number(text) || 10) / 100, 1 - o.x) }))} />%</label>
           <label class="row muted">{t("stage.depth")} <DraftInput type="number" min="2" max="100" owner={object.id} value={Math.round(object.height * 100)}
             save={(id, text) => editObject(id, (o) => ({ height: within((Number(text) || 10) / 100, 1 - o.y) }))} />%</label>
-          <button class="delete" onclick={() => app.edit((s) => (s.stage = s.stage.filter((o) => o.id !== picked)))}>{t("stage.delete")}</button>
+          <button class="delete" onclick={() => app.editSeen((s) => (s.stage = s.stage.filter((o) => o.id !== picked)))}>{t("stage.delete")}</button>
         {:else}
-          <span class="muted hint">{t("stage.dragHint")}</span>
-          <button onclick={() => addObject(t("stage.platform"), 0.6, 0.35)}>{t("stage.platform")}</button>
+          <span class="muted hint">{t(app.view === "front" ? "stage.dragHintFront" : "stage.dragHint")}</span>
+          <button onclick={() => addObject(t("stage.platform"), 0.6, app.view === "front" ? 0.05 : 0.35)}>{t("stage.platform")}</button>
           <button onclick={() => addObject(t("stage.screen"), 0.25, 0.05)}>{t("stage.screen")}</button>
           <button onclick={() => addObject(t("stage.pulpit"), 0.06, 0.08)}>{t("stage.pulpit")}</button>
           <button onclick={() => addObject(t("stage.seating"), 0.35, 0.25)}>{t("stage.seating")}</button>
@@ -480,6 +488,7 @@
   .layout { display: grid; grid-template-columns: 1fr 290px; gap: var(--sp-5); min-height: 0; }
   .left { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
   .hint { flex-basis: 100%; }
+  .floor { position: absolute; inset: auto 0 0; padding: 1px 8px; border-top: 2px solid #454b54; color: #8c939c; font-size: 11px; pointer-events: none; }
   .size { display: flex; align-items: center; gap: 8px; }
   .chip { display: inline-flex; }
   .tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: inherit; margin-left: auto; }

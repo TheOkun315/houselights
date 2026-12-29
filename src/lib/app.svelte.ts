@@ -1,5 +1,6 @@
 // State shared by all screens. The engine owns the truth; this is the UI's copy of it.
 import { hasContent } from "./merge";
+import { putBack, seenFrom, type View } from "./views";
 import { difference } from "./changes";
 import { knownPanels } from "./knownPanels.svelte";
 import { listen } from "@tauri-apps/api/event";
@@ -32,6 +33,26 @@ class App {
   }
   show = $state.raw<Show>(undefined!);
   live = $state.raw<Live>();
+  /** Stage and Live show it from above or from the front (views.ts). Remembered on this Mac. */
+  view = $state<View>(localStorage.getItem("stage.view") === "front" ? "front" : "above");
+  setView(view: View) {
+    this.view = view;
+    localStorage.setItem("stage.view", view);
+  }
+  readonly #seen = $derived(this.show && seenFrom(this.show, this.view));
+  /** The show as that view has it: what draws or arranges the stage uses this one. */
+  get seen(): Show {
+    return this.#seen;
+  }
+  /** A change made to the stage as it is seen. */
+  editSeen(change: (show: Show) => void): Promise<boolean> {
+    if (this.view === "above") return this.edit(change);
+    return this.edit((s) => {
+      const front = structuredClone(seenFrom(s, "front"));
+      change(front);
+      putBack(s, front);
+    });
+  }
   /** The look being prepared off stage, which Stage shows and changes instead of the lights. */
   offStage = $state.raw<Live["fixtures"] | null>(null);
   /** The lights as Stage shows them. */
