@@ -13,6 +13,7 @@ fn main() {
         fixtures: project.fixtures,
         presets: project.presets,
         scenes: project.cues,
+        stage: project.stage,
         ..Show::default()
     };
     show.midi.mappings = project.midi;

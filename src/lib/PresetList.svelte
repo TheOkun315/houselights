@@ -119,7 +119,7 @@
                 <span class="strip" aria-hidden="true">
                   {#each strip(p) as c (c.color)}<i style:background={c.color} style:flex-grow={c.weight}></i>{:else}<i class="dark"></i>{/each}
                 </span>
-                <span class="name">{p.name}</span>
+                <span class="name">{p.name}{#if usedBy(p.id).length}<small>{t("presetList.usedIn", { scenes: usedBy(p.id).map((s) => s.name).join(", ") })}</small>{/if}</span>
                 <span class="meta" title={tn("presetList.lightsAndParts", lights, { parts: parts.map((x) => t(`parts.${x}`).toLowerCase()).join(", ") })}>{lights}</span>
               </button>
               <button class="more quiet" aria-label={t("presetList.more", { name: p.name })} onclick={(e) => { e.stopPropagation(); open(e, p); }}>⋯</button>
@@ -170,6 +170,7 @@
   .use { flex: 1; display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 8px; min-height: 30px; padding: 3px 6px; text-align: left; background: none; border-color: transparent; font-size: 13px; }
   .use:hover:not(:disabled) { background: var(--raised); }
   .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .name small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 11px; line-height: 1.2; }
   .meta { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .strip { display: flex; gap: 1px; height: 8px; border-radius: 3px; overflow: hidden; background: #0007; }
   .strip i { flex-basis: 0; min-width: 3px; }

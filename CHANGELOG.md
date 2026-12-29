@@ -6,6 +6,17 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.85.2 Beta (28 December 2026)
+
+- **Lightkey project import, the right colours:** where two presets of a cue set the same lights, the one lower in Lightkey's preset palette is now
+  on top. Before, the later one in the cue covered the other, so a green could come in as blue. A note names each cue this matters for. UNTESTED
+  beside Lightkey itself.
+- **Presets with the same name** get the start of their Lightkey id behind it (**White 09B1**, **White 2D14**), the same each time you import, and
+  the presets on **Stage** say which scenes use them.
+- **More of the stage plan comes over:** lights that stand in two places, and the platform, musicians and truss, as boxes, when nothing is drawn on
+  the plan yet.
+- **Importing the same project again keeps what you added here:** descriptions, house lights, limits, shapes and lights out of order.
+
 ## 0.85.1 Beta (27 December 2026)
 
 - **Ready for service?** also notices QLC+ when it is open (UNTESTED with QLC+), since only one app can use the DMX interface.

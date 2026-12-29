@@ -298,7 +298,7 @@ export type PatchImport = {
   skipped: string[];
 };
 /** What LightUsher read from a Lightkey project file. Cues come as scenes built from the presets. */
-export type LightkeyProject = { version: string; profiles: Profile[]; fixtures: Fixture[]; cues: Scene[]; presets: Preset[]; midi: MidiMapping[]; notes: string[] };
+export type LightkeyProject = { version: string; profiles: Profile[]; fixtures: Fixture[]; cues: Scene[]; presets: Preset[]; stage: StageObject[]; midi: MidiMapping[]; notes: string[] };
 export type ImportFile = { kind: "list"; source: string; list: PatchImport } | { kind: "project"; name: string; project: LightkeyProject } | { kind: "show"; name: string; show: Show };
 export type PresetRecording = { id: string; name: string; color: string; fixtures: string[]; parts: Part[] };
 export type Recording = { id: string; name: string; color: string; fade: number; fadeOut: number | null; solo: boolean; fixtures: string[] };

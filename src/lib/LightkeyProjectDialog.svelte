@@ -33,17 +33,23 @@
       const used = new Set(project.fixtures.map((f) => f.profile));
       show.profiles = [...current.profiles.filter((p) => !used.has(p.id)), ...project.profiles];
       show.fixtures = project.fixtures.map((f, n) => {
-        if (places) return f;
         const before = kept.get(f.id);
-        return { ...f, ...(before ? { x: before.x, y: before.y } : spot(n)) };
+        // What was added here, and Lightkey knows nothing about, stays when the same project comes in again.
+        const ours = before ? { description: before.description, house: before.house, outOfOrder: before.outOfOrder, limit: before.limit,
+          shape: before.shape, upright: before.upright, dots: before.dots } : {};
+        if (places) return { ...f, ...ours };
+        return { ...f, ...ours, ...(before ? { x: before.x, y: before.y, copies: before.copies } : { ...spot(n), copies: [] }) };
       });
     } else if (places) {
       const place = new Map(project.fixtures.map((f) => [f.id, f]));
       show.fixtures = current.fixtures.map((f) => {
         const p = place.get(f.id);
-        return p ? { ...f, x: p.x, y: p.y } : f;
+        return p ? { ...f, x: p.x, y: p.y, copies: p.copies } : f;
       });
     }
+    // What is drawn on the plan comes along with the places, unless something is drawn here already.
+    if (places && !current.stage.length)
+      show.stage = project.stage.map((o) => ({ ...o, label: o.label ? t(`lightkey.drawn.${o.label}`) : "" }));
     if (presets) show.presets = project.presets;
     if (scenes) show.scenes = project.cues;
     if (midi && project.midi.length) show.midi = { ...current.midi, mappings: project.midi };

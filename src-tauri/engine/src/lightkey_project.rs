@@ -2,8 +2,8 @@
 //!
 //! Lightkey does not document this file. It is a macOS "keyed archive": a binary property list
 //! holding a flat list of objects that point at each other by number. The layout below was worked
-//! out from one real project made with Lightkey 5.9.1. Everything here is UNTESTED against a
-//! second project, so anything that does not fit is reported, never guessed.
+//! out from three real projects made with Lightkey 5.9.1 and 6.2.1, all of one church, so anything that does not fit is
+//! reported, never guessed.
 //!
 //! What it brings over: device types (Lightkey stores the full channel list of each, so no
 //! library lookup is needed), lights with addresses and stage places, cues as scenes, and
@@ -16,7 +16,7 @@ use plist::{Dictionary, Value};
 use serde::Serialize;
 
 use crate::profile::{Channel, Profile, Role, VIRTUAL_DIMMER};
-use crate::show::{Action, Fixture, Look, MidiMapping, Preset, Scene, Shape, Values, stack};
+use crate::show::{Action, Fixture, Look, MAX_COPIES, MidiMapping, Place, Preset, Scene, Shape, StageObject, Values, stack};
 
 /// Everything the window needs to show what was found and build a show from it.
 #[derive(Debug, Default, Serialize)]
@@ -30,6 +30,9 @@ pub struct Project {
     pub cues: Vec<Scene>,
     /// Lightkey presets, the building blocks of cues. The scenes use them.
     pub presets: Vec<Preset>,
+    /// What is drawn on Lightkey's stage plan besides the lights, as boxes. The label is a word for the window to translate:
+    /// guitar, keys, drums, singer, speaker, person, platform, or empty (a line).
+    pub stage: Vec<StageObject>,
     /// MIDI notes that start cues in Lightkey, now pointing at the scenes.
     pub midi: Vec<MidiMapping>,
     /// Things that came over differently, or not at all.
@@ -128,13 +131,15 @@ pub fn read(file: &[u8]) -> Result<Project, String> {
         });
     }
     }
+    project.stage = place(&archive, &top, &ids, &mut project.fixtures);
+    // Those drawn in every place they stand need no word.
+    shared.retain(|name| project.fixtures.iter().any(|f| f.name == *name && f.copies.is_empty()));
     if !shared.is_empty() {
         project.notes.push(format!(
             "{} each stand for more than one light on the same address in Lightkey. LightUsher shows each as one.",
             join(&shared)
         ));
     }
-    place(&archive, &top, &ids, &mut project.fixtures);
 
     // What kind each fixture is, for working out channel values.
     let kind_of: HashMap<String, &Kind> = project
@@ -206,17 +211,24 @@ pub fn read(file: &[u8]) -> Result<Project, String> {
         });
     }
 
+    tell_apart(&mut project.presets);
+
+    let mut overlaps = vec![];
     // Lightkey cue id to scene id, for the MIDI notes.
     let mut scene_of: HashMap<String, String> = HashMap::new();
     for (cue, _, color) in cues {
         let Some(uuid) = archive.uuid(cue.get("UUID")) else { continue };
         let name = archive.text(cue.get("name")).unwrap_or_else(|| "Cue".into());
-        // UNTESTED: assumes that a later preset wins over an earlier one where two set the same
-        // light, and that what was set in the cue itself wins over all its presets. That is how
-        // LightUsher stacks a scene's presets and its own values.
+        // Where two presets of a cue set the same light, the one lower in Lightkey's preset palette is on top, whatever their
+        // order in the cue; what was set in the cue itself is on top of them all. Lightkey's guide does not say so. It is what the
+        // cues of three real projects need for every preset in them to show (28 Dec 2026: with the cue's own order the green of
+        // SERMON never came through; with that order turned round, others did not). LightUsher's later preset wins, so: sorted.
+        // UNTESTED beside Lightkey itself, so a note names each cue it matters for.
         let mut used = vec![];
         let mut own = Look::new();
-        for uuid in archive.list(cue.get("presets")).iter().filter_map(|p| archive.uuid(p.get("UUID"))) {
+        let mut parts: Vec<String> = archive.list(cue.get("presets")).iter().filter_map(|p| archive.uuid(p.get("UUID"))).collect();
+        parts.sort_by_key(|uuid| order.iter().position(|o| o == uuid));
+        for uuid in parts {
             let Some((name, _, look)) = presets.get(&uuid) else { continue };
             if !is_ad_hoc(name) && !look.is_empty() {
                 used.push(preset_id(&uuid));
@@ -239,6 +251,11 @@ pub fn read(file: &[u8]) -> Result<Project, String> {
             effects: vec![],
             look: own,
         };
+        if let Some((top, under)) = overlap(&project.presets, &scene) {
+            overlaps.push(format!(
+                "In {name}, {top} is on top of {under} where both set the same lights. If it looks different from Lightkey, change it in the scene."
+            ));
+        }
         let result = stack(&project.presets, &scene);
         if let Some(same) = project.cues.iter().find(|s| s.name == name && stack(&project.presets, s) == result) {
             project.notes.push(format!("{name} is in Lightkey twice with the same lights. It came over once."));
@@ -250,6 +267,7 @@ pub fn read(file: &[u8]) -> Result<Project, String> {
         project.cues.push(Scene { name: if taken > 0 { format!("{name} {}", taken + 1) } else { name }, ..scene });
     }
 
+    project.notes.append(&mut overlaps);
     project.midi = midi_notes(&archive, &scene_of);
     if !project.midi.is_empty() {
         let name = |id: &str| project.cues.iter().find(|s| s.id == id).map_or("?", |s| s.name.as_str());
@@ -275,6 +293,41 @@ pub fn read(file: &[u8]) -> Result<Project, String> {
 
 fn not_a_project() -> String {
     "This is not a Lightkey project that LightUsher can read".into()
+}
+
+/// "White 09B1", "White 2D14": Lightkey tells presets apart by an id and lets them share a name; in a list nobody can. So those that
+/// share one get the start of their id behind it, which stays the same each time the project comes in (Sam's idea, 28 Dec 2026).
+fn tell_apart(presets: &mut [Preset]) {
+    let mut count: HashMap<String, usize> = HashMap::new();
+    for preset in presets.iter() { *count.entry(preset.name.clone()).or_default() += 1; }
+    let mut taken: std::collections::HashSet<String> = count.keys().cloned().collect();
+    for preset in presets {
+        if count[&preset.name] < 2 { continue; }
+        let id = preset.id.rsplit('-').next().unwrap_or_default().to_uppercase();
+        let fresh = (4..=id.len()).map(|n| format!("{} {}", preset.name, &id[..n])).find(|name| !taken.contains(name));
+        if let Some(fresh) = fresh {
+            taken.insert(fresh.clone());
+            preset.name = fresh;
+        }
+    }
+}
+
+/// Two presets of a scene that want something different from the same light, where it shows: the one on top, and the one under it.
+fn overlap(presets: &[Preset], scene: &Scene) -> Option<(String, String)> {
+    let used: Vec<&Preset> = scene.presets.iter().filter_map(|id| presets.iter().find(|p| p.id == *id)).collect();
+    let mut found: Option<(String, String)> = None;
+    for (at, under) in used.iter().enumerate() {
+        for top in &used[at + 1..] {
+            let clash = under.look.iter().any(|(light, values)| {
+                values.iter().any(|(channel, value)| {
+                    let own = scene.look.get(light).is_some_and(|v| v.contains_key(channel));
+                    !own && top.look.get(light).and_then(|v| v.get(channel)).is_some_and(|other| other != value)
+                })
+            });
+            if clash { found = Some((top.name.clone(), under.name.clone())); }
+        }
+    }
+    found
 }
 
 /// One colour per preset folder, in order.
@@ -540,18 +593,25 @@ fn values(kind: &Kind, container: &Dictionary) -> Values {
     values
 }
 
-/// Places the lights where they are on Lightkey's stage plan, spread over the LightUsher plan.
-fn place(archive: &Archive, top: &Dictionary, ids: &HashMap<String, String>, fixtures: &mut [Fixture]) {
+/// Places the lights where they are on Lightkey's stage plan, spread over the LightUsher plan, and gives back what else is
+/// drawn there, as boxes in the same places.
+fn place(archive: &Archive, top: &Dictionary, ids: &HashMap<String, String>, fixtures: &mut [Fixture]) -> Vec<StageObject> {
     let mut points: HashMap<String, (f64, f64)> = HashMap::new();
+    let mut more: HashMap<String, Vec<(f64, f64)>> = HashMap::new();
     let stages = archive.list(top.get("stages"));
     for item in stages.iter().flat_map(|s| archive.list(s.get("items"))) {
-        if archive.class(item) != Some("LXFixtureStageItem") || archive.int(item.get("instanceIndex")).unwrap_or(0) != 0 {
+        if archive.class(item) != Some("LXFixtureStageItem") {
             continue;
         }
         let fixture = archive.dict(item.get("fixture"));
         let Some(id) = fixture.and_then(|f| archive.uuid(f.get("UUID"))).and_then(|u| ids.get(&u)) else { continue };
         if let Some(point) = archive.text(item.get("center")).and_then(|c| pair(&c)) {
-            points.insert(id.clone(), point);
+            // One light can stand in several places: its first, and copies.
+            if archive.int(item.get("instanceIndex")).unwrap_or(0) == 0 {
+                points.insert(id.clone(), point);
+            } else {
+                more.entry(id.clone()).or_default().push(point);
+            }
         }
     }
     if points.len() != fixtures.len() {
@@ -562,18 +622,47 @@ fn place(archive: &Archive, top: &Dictionary, ids: &HashMap<String, String>, fix
             f.x = 0.1 + 0.8 * ((i % columns) as f32 + 0.5) / columns as f32;
             f.y = 0.15 + 0.7 * ((i / columns) as f32 + 0.5) / rows as f32;
         }
-        return;
+        return vec![];
     }
-    let (xs, ys): (Vec<f64>, Vec<f64>) = points.values().copied().unzip();
+    let (xs, ys): (Vec<f64>, Vec<f64>) = points.values().chain(more.values().flatten()).copied().unzip();
     let span = |v: &[f64]| (v.iter().copied().fold(f64::MAX, f64::min), v.iter().copied().fold(f64::MIN, f64::max));
     let ((x0, x1), (y0, y1)) = (span(&xs), span(&ys));
     let size = (x1 - x0).max(y1 - y0).max(1.0);
+    // Lightkey's plan has up as positive. LightUsher counts from the top.
+    let put = |(x, y): (f64, f64)| ((0.5 + (x - (x0 + x1) / 2.0) / size * 0.85) as f32, (0.5 - (y - (y0 + y1) / 2.0) / size * 0.85) as f32);
     for f in fixtures {
-        let (x, y) = points[&f.id];
-        // Lightkey's plan has up as positive. LightUsher counts from the top.
-        f.x = (0.5 + (x - (x0 + x1) / 2.0) / size * 0.85) as f32;
-        f.y = (0.5 - (y - (y0 + y1) / 2.0) / size * 0.85) as f32;
+        (f.x, f.y) = put(points[&f.id]);
+        f.copies = more.remove(&f.id).into_iter().flatten().take(MAX_COPIES).map(put).map(|(x, y)| Place { x, y }).collect();
     }
+    let mut drawn = vec![];
+    for item in stages.iter().flat_map(|s| archive.list(s.get("items"))) {
+        let Some(class) = archive.class(item).filter(|c| c.ends_with("CanvasItem")) else { continue };
+        let (Some((x, y)), Some((width, height))) =
+            (archive.text(item.get("center")).and_then(|c| pair(&c)), archive.text(item.get("unrotatedSize")).and_then(|c| pair(&c)))
+        else {
+            continue;
+        };
+        let art = archive.text(item.get("artworkIdentifier")).unwrap_or_default().to_lowercase();
+        let label = match art.as_str() {
+            a if a.contains("guitar") || a.contains("bass") => "guitar",
+            a if a.contains("keyboard") || a.contains("piano") => "keys",
+            a if a.contains("drum") => "drums",
+            a if a.contains("singer") => "singer",
+            a if a.contains("speaker") => "speaker",
+            "" if class.contains("RoundRect") => "platform",
+            "" => "",
+            _ => "person",
+        };
+        // A line has no width of its own.
+        let side = |v: f64| ((v / size * 0.85) as f32).clamp(0.006, 1.0);
+        let ((x, y), width, height) = (put((x, y)), side(width), side(height));
+        let (left, up) = ((x - width / 2.0).max(0.0), (y - height / 2.0).max(0.0));
+        let (width, height) = ((x + width / 2.0).min(1.0) - left, (y + height / 2.0).min(1.0) - up);
+        if width > 0.0 && height > 0.0 {
+            drawn.push(StageObject { id: format!("lk-stage-{}", drawn.len() + 1), label: label.into(), x: left, y: up, width, height });
+        }
+    }
+    drawn
 }
 
 /// "{-100, 117}" → (-100, 117)
@@ -886,6 +975,57 @@ mod tests {
     }
 
     /// Reads the church's own project when it is on this computer. It is kept out of Git.
+    #[test]
+    fn same_named_presets_can_be_told_apart() {
+        let mut presets: Vec<Preset> = [("White", "09b113d2"), ("White", "2d14c4a5"), ("Red", "535c2d97"), ("White", "09b1ffff")]
+            .map(|(name, id)| Preset { id: preset_id(id), name: name.into(), color: String::new(), look: Look::new() }).into();
+        tell_apart(&mut presets);
+        let names: Vec<&str> = presets.iter().map(|p| p.name.as_str()).collect();
+        // Longer where the first four are the same.
+        assert_eq!(names, ["White 09B1", "White 2D14", "Red", "White 09B1F"]);
+    }
+
+    #[test]
+    fn a_note_names_presets_that_want_different_things_from_a_light() {
+        let preset = |id: &str, red: u8| Preset {
+            id: id.into(), name: id.into(), color: String::new(),
+            look: [("a".to_owned(), [("Red".to_owned(), red)].into())].into(),
+        };
+        let presets = [preset("blue", 0), preset("green", 200), preset("also green", 200)];
+        let mut scene = Scene { presets: vec!["blue".into(), "green".into()], ..Default::default() };
+        assert_eq!(overlap(&presets, &scene), Some(("green".into(), "blue".into())));
+        // What the cue sets itself is on top of both.
+        scene.look = presets[0].look.clone();
+        assert_eq!(overlap(&presets, &scene), None);
+        scene = Scene { presets: vec!["green".into(), "also green".into()], ..Default::default() };
+        assert_eq!(overlap(&presets, &scene), None);
+    }
+
+    /// The same church's project a week later (Lightkey 6.2.1). Its Sermon has two presets for the same eight lights.
+    #[test]
+    fn the_green_of_the_sermon_shows() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../reference/lightkey/Default 27 Dec.lightkeyproj");
+        let Ok(file) = std::fs::read(path) else { return };
+        let project = read(&file).unwrap();
+        assert_eq!((project.cues.len(), project.presets.len()), (8, 40));
+        let names: std::collections::HashSet<&str> = project.presets.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names.len(), 40, "every preset has a name of its own");
+        let id = |n: &str| &project.fixtures.iter().find(|f| f.name == n).unwrap().id;
+        let sermon = project.cues.iter().find(|c| c.name == "SERMON").unwrap();
+        let look = stack(&project.presets, sermon);
+        for light in ["P5", "P6", "P7", "P8", "P13", "P14"] {
+            assert_eq!((look[id(light)]["Red"], look[id(light)]["Green"], look[id(light)]["Blue"]), (204, 255, 0), "{light}");
+        }
+        assert_eq!(look[id("P2")]["Blue"], 255, "the front stays white");
+        assert_eq!(project.notes.iter().filter(|n| n.contains("is on top of")).count(), 1, "{:?}", project.notes);
+        let labels: Vec<&str> = project.stage.iter().map(|o| o.label.as_str()).filter(|l| !l.is_empty()).collect();
+        assert_eq!(labels, ["guitar", "platform", "keys", "singer", "drums", "guitar", "speaker", "singer", "guitar"]);
+        assert_eq!(project.stage.len(), 16);
+        assert!(project.stage.iter().all(|o| o.x >= 0.0 && o.y >= 0.0 && o.x + o.width <= 1.001 && o.y + o.height <= 1.001), "on the plan");
+        let twice: Vec<&str> = project.fixtures.iter().filter(|f| f.copies.len() == 1).map(|f| f.name.as_str()).collect();
+        assert_eq!(twice, ["B3", "B4", "B5", "B6"]);
+    }
+
     #[test]
     fn reads_the_church_project() {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../reference/lightkey/Default.lightkeyproj");
