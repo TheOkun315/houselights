@@ -176,6 +176,8 @@ impl Capture {
                 };
                 let _ = ready.send(Ok(channels));
                 let _ = stopped.recv();
+                // Stopped outright, not only let go of: with cpal 0.15 something of a named input stayed behind and kept listening.
+                let _ = stream.pause();
                 drop(stream);
             })
             .map_err(|e| e.to_string())?;
@@ -247,6 +249,30 @@ impl Drop for Meter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+
+    /// With a real sound input: `cargo test … --lib the_microphone_lets_go -- --ignored`. Until 0.90.0 the sound library held on to
+    /// itself, and the microphone stayed on after Stop until LightUsher quit (Sam, 29 Dec 2026).
+    #[test]
+    #[ignore = "opens this Mac's microphone for a moment"]
+    fn the_microphone_lets_go() {
+        // By name, as the window asks for it: the default input, not named, was never affected.
+        let name = inputs().into_iter().next().expect("a sound input");
+        for input in [None, Some(name.as_str()), Some(name.as_str())] {
+            let held = std::sync::Arc::new(());
+            let (sound, errors) = (held.clone(), held.clone());
+            let capture = Capture::start(input, move |_| move |_: &[f32], _| { let _ = &sound; }, move |_| { let _ = &errors; }).expect("a sound input");
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            assert_eq!(std::sync::Arc::strong_count(&held), 3, "listening");
+            drop(capture);
+            assert_eq!(std::sync::Arc::strong_count(&held), 1, "something of {input:?} is left");
+        }
+        if let Ok(asks) = std::env::var("HOUSELIGHTS_WHO_LISTENS") {
+            let said = std::process::Command::new(asks).output().unwrap();
+            let said = String::from_utf8_lossy(&said.stdout).into_owned();
+            assert!(!said.contains(&format!("pid {} ", std::process::id())), "macOS still sees this program listening: {said}");
+        }
+    }
 
     #[test]
     fn a_band_mix_on_two_of_sixty_four_channels_is_heard_at_full_level() {

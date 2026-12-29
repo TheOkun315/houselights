@@ -1,6 +1,6 @@
 [package]
 name = "houselights-engine"
-version = "0.90.0"
+version = "0.90.1"
 license = "GPL-3.0-or-later"
 description = "Headless lighting engine: owns the universe, renders at 40 Hz, drives the USB interface"
 edition = "2024"
@@ -24,7 +24,7 @@ quick-xml = "0.42"
 # Reading songs for "Light show from a song": MP3, FLAC, WAV, AIFF, Ogg Vorbis and AAC/M4A, in pure Rust (MPL-2.0).
 symphonia = { version = "0.5", default-features = false, features = ["mp3", "flac", "wav", "pcm", "aiff", "ogg", "vorbis", "aac", "isomp4"] }
 # Listening to a song as it plays, through a microphone or sound input (Apache-2.0).
-cpal = "0.15"
+cpal = "0.16"
 
 [dev-dependencies]
 log = "0.4"

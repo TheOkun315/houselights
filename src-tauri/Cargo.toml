@@ -3,7 +3,7 @@ members = [".", "engine"]
 
 [package]
 name = "houselights"
-version = "0.90.0"
+version = "0.90.1"
 license = "GPL-3.0-or-later"
 description = "DMX lighting control for macOS"
 edition = "2024"
