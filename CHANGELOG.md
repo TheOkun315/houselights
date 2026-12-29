@@ -6,6 +6,12 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.90.0 Beta (29 December 2026)
+
+- **Forward and Backward for drawings on the stage:** in **Arrange stage**, pick a drawing and move it over or under the next one it overlaps, so that a platform no
+  longer covers whoever stands on it. Each view has its own order.
+- A new drawing goes under smaller ones that lie on it, and drawings brought over from the other view come with the biggest at the bottom.
+
 ## 0.89.0 Beta (29 December 2026)
 
 - **Drawings on the stage slide and change shape too** when you switch between **From above** and **From the front**: a deep platform becomes its low front edge.

@@ -1,6 +1,6 @@
 // The stage from above and from the front (src/lib/views.ts). Run by `npm run check`.
 import assert from "node:assert/strict";
-import { between, counterpart, onlyThere, putBack, seenFrom, share, UNSAID } from "../src/lib/views.ts";
+import { between, counterpart, lay, onlyThere, putBack, restack, seenFrom, share, UNSAID } from "../src/lib/views.ts";
 import type { Show } from "../src/lib/api.ts";
 
 const show = { name: "S", stage: [{ id: "p", label: "Platform", x: 0, y: 0, width: 1, height: 1 }], front: [{ id: "f", label: "Drums", x: 0, y: 0.5, width: 0.1, height: 0.1 }],
@@ -63,5 +63,21 @@ assert.equal(front.stage[0].label, "Drums");
   assert.deepEqual(onlyThere(s, "above").map((o) => [o.id, o.height]), [["t", 0.006]], "a truss stays a line");
   assert.deepEqual(onlyThere(s, "front").map((o) => o.id), ["only"]);
   assert.ok(counterpart(box("x", "", 0, 0.3, 0.1, 0.4), "above").height <= 0.08);
+}
+{ // Which drawing lies over which: steps go past what it overlaps, and a big new one goes under the small ones on it.
+  const box = (id: string, x: number, width: number, height = width) => ({ id, label: id, x, y: 0.4, width, height });
+  const list = [box("guitar", 0.1, 0.1), box("far", 0.9, 0.05), box("keys", 0.3, 0.1), box("platform", 0, 0.6), box("singer", 0.4, 0.05)];
+  const ids = (l: { id: string }[]) => l.map((o) => o.id).join(" ");
+  const once = restack(list, "platform", false), twice = restack(once, "platform", false);
+  assert.equal(ids(once), "guitar far platform keys singer");
+  assert.equal(ids(twice), "platform guitar far keys singer");
+  assert.equal(restack(twice, "platform", false), twice, "nothing lower to go under");
+  assert.equal(ids(restack(twice, "platform", true)), "guitar platform far keys singer");
+  assert.equal(ids(restack(list, "guitar", true)), "far keys platform guitar singer");
+  assert.equal(restack(list, "far", true), list);
+  assert.equal(restack(list, "nobody", true), list);
+  const fresh = [box("guitar", 0.1, 0.1), box("far", 0.9, 0.05)];
+  lay(fresh, box("platform", 0, 0.6)); lay(fresh, box("pulpit", 0.2, 0.03));
+  assert.equal(ids(fresh), "platform guitar far pulpit");
 }
 console.log("views: fine");

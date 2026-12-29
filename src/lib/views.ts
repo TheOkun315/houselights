@@ -8,6 +8,11 @@ type Place = { x: number; y: number; high?: number | null };
 /** In the front view: where it is from above, carried along so that it can be put back. */
 type Seen = Place & { depth?: number };
 
+/** How long the way from one view to the other takes; none for whoever asked the Mac for less motion. */
+export const wayTime = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 550);
+/** A drawing that only this view has comes up in that time. A transition, not a style: that would start again when the order changes. */
+export const appearing = () => ({ duration: wayTime() });
+
 /** Where a light without a height is drawn: along the top, where most of them hang. */
 export const UNSAID = 0.92;
 const top = (p: Place) => 1 - (p.high ?? UNSAID);
@@ -78,12 +83,35 @@ export function share(before: Show, show: Show, view: View) {
     return mine ? { ...o, label: mine.label, x: mine.x, width: mine.width } : o;
   });
   const known = new Set(there.map((o) => o.id));
-  for (const o of here) if (!was.has(o.id) && !known.has(o.id)) others.push(counterpart(o, view === "above" ? "front" : "above"));
+  for (const o of here) if (!was.has(o.id) && !known.has(o.id)) lay(others, counterpart(o, view === "above" ? "front" : "above"));
   if (view === "above") { if (others.length) show.front = others; } else show.stage = others;
 }
 
 /** Those that only the other view has, in the shape for this one. */
 export function onlyThere(show: Show, view: View): StageObject[] {
   const [here, there] = view === "above" ? [show.stage, show.front ?? []] : [show.front ?? [], show.stage];
-  return there.filter((o) => !here.some((x) => x.id === o.id)).map((o) => counterpart(o, view));
+  // The biggest first, which is lowest: else a platform covers whoever stands on it.
+  return there.filter((o) => !here.some((x) => x.id === o.id)).map((o) => counterpart(o, view)).sort((a, b) => area(b) - area(a));
+}
+
+const area = (o: StageObject) => o.width * o.height;
+const overlap = (a: StageObject, b: StageObject) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/** Puts a new drawing into a view's list, whose order is the order of drawing: on top, but under what is smaller and lies on it. */
+export function lay(list: StageObject[], o: StageObject) {
+  const at = list.findIndex((x) => overlap(x, o) && area(x) < area(o));
+  list.splice(at < 0 ? list.length : at, 0, o);
+}
+
+/** The list with a drawing one step further up or down: past the next one that it overlaps, as steps past the others show nothing. The
+ * same list when there is none. */
+export function restack(list: StageObject[], id: string, up: boolean): StageObject[] {
+  const from = list.findIndex((o) => o.id === id), o = list[from];
+  if (!o) return list;
+  const to = up ? list.findIndex((x, i) => i > from && overlap(x, o)) : list.findLastIndex((x, i) => i < from && overlap(x, o));
+  if (to < 0) return list;
+  const rest = list.filter((x) => x !== o);
+  // Upwards the ones above have moved down by one, so `to` is just past it already.
+  rest.splice(to, 0, o);
+  return rest;
 }

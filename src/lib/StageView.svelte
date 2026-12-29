@@ -2,6 +2,8 @@
   // Calculated stage preview, without fixture feedback. Arranging is on Stage.
   import { app, percent } from "./app.svelte";
   import { t } from "./i18n.svelte";
+  import { fade } from "svelte/transition";
+  import { appearing } from "./views";
   import LandingPicture from "./LandingPicture.svelte";
   import LightsPicture, { looksOf, spaceOf, type Place } from "./LightsPicture.svelte";
 
@@ -41,7 +43,7 @@
 
 <div class={["view", { preview }]} bind:this={view} style:height="{height}px" role="img" aria-label={t("stageView.preview")} title={tip || undefined} onpointermove={point}>
   {#each show.stage as o (o.id)}
-    <div class="object" style:left="{o.x * 100}%" style:top="{o.y * 100}%" style:width="{o.width * 100}%" style:height="{o.height * 100}%"><span>{o.label}</span></div>
+    <div class="object" in:fade={appearing()} style:left="{o.x * 100}%" style:top="{o.y * 100}%" style:width="{o.width * 100}%" style:height="{o.height * 100}%"><span>{o.label}</span></div>
   {/each}
   {#if app.view === "above"}<LandingPicture lights={preview?.lights} />{/if}
   <LightsPicture {places} scale={SCALE} outline="#7a8594" glow={{ reach: 14, strength: 0.9 }} lights={preview?.lights} />
@@ -63,10 +65,6 @@
   .preview { outline: 2px dashed var(--accent); outline-offset: -2px; }
   .before { position: absolute; right: 8px; bottom: 8px; z-index: 1; max-width: calc(100% - 16px); padding: 5px 10px; border-radius: 5px; background: var(--accent); color: #1b1405;
             font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
-  /* The drawings of the other view come up while the lights slide there. */
-  .object { animation: appear .55s; }
-  @keyframes appear { from { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .object { animation: none; } }
   .object { position: absolute; border: 1px solid #3a3f46; border-radius: 5px; background: #23272c66; color: #9aa5b4; font-size: 11px;
             display: grid; place-items: end center; padding: 3px; pointer-events: none; }
   .empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; }

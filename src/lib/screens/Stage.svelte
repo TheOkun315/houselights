@@ -12,7 +12,8 @@
   import Inspector from "../Inspector.svelte";
   import { t, tn } from "../i18n.svelte";
   import { beside, moved, MOST_PLACES } from "../again";
-  import { onlyThere } from "../views";
+  import { appearing, lay, onlyThere, restack } from "../views";
+  import { fade } from "svelte/transition";
 
   type Point = { x: number; y: number };
   type Drag =
@@ -323,9 +324,12 @@
 
   async function addObject(label: string, width: number, height: number) {
     const id = newId(label);
-    await app.editSeen((s) => s.stage.push({ id, label, x: 0.5 - width / 2, y: 0.5 - height / 2, width, height }));
+    await app.editSeen((s) => lay(s.stage, { id, label, x: 0.5 - width / 2, y: 0.5 - height / 2, width, height }));
     picked = id;
   }
+
+  /** Over or under the next drawing that it overlaps, in this view. */
+  const order = (id: string, up: boolean) => app.editSeen((s) => (s.stage = restack(s.stage, id, up)));
 
   async function saveGroup() {
     const name = groupName?.trim();
@@ -412,7 +416,7 @@
       {#each show.stage as o (o.id)}
         {const at = $derived(objectAt(o))}
         <!-- svelte-ignore a11y_no_noninteractive_tabindex (a button while arranging) -->
-        <div class={["object", { picked: picked === o.id }]} role={arranging ? "button" : "presentation"} tabindex={arranging ? 0 : undefined} aria-pressed={arranging ? picked === o.id : undefined}
+        <div class={["object", { picked: picked === o.id }]} in:fade={appearing()} role={arranging ? "button" : "presentation"} tabindex={arranging ? 0 : undefined} aria-pressed={arranging ? picked === o.id : undefined}
           onkeydown={(e) => { if (arranging && e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); settle(); picked = o.id; app.selected = []; } }} style:left="{at.x * 100}%" style:top="{at.y * 100}%" style:width="{at.width * 100}%" style:height="{at.height * 100}%"
           onpointerdown={(e) => pressObject(e, o.id, "object")}>
           <span>{o.label}</span>
@@ -470,6 +474,8 @@
             save={(id, text) => editObject(id, (o) => ({ width: within((Number(text) || 10) / 100, 1 - o.x) }))} />%</label>
           <label class="row muted">{t("stage.depth")} <DraftInput type="number" min="2" max="100" owner={object.id} value={Math.round(object.height * 100)}
             save={(id, text) => editObject(id, (o) => ({ height: within((Number(text) || 10) / 100, 1 - o.y) }))} />%</label>
+          <button title={t("stage.forwardHint")} disabled={restack(show.stage, object.id, true) === show.stage} onclick={() => order(object.id, true)}>{t("stage.forward")}</button>
+          <button title={t("stage.backwardHint")} disabled={restack(show.stage, object.id, false) === show.stage} onclick={() => order(object.id, false)}>{t("stage.backward")}</button>
           <button class="delete" onclick={() => app.editSeen((s) => (s.stage = s.stage.filter((o) => o.id !== picked)))}>{t("stage.delete")}</button>
         {:else}
           <span class="muted hint">{t(app.view === "front" ? "stage.dragHintFront" : "stage.dragHint")}</span>
@@ -506,10 +512,6 @@
   .aside b { color: var(--accent); }
   .aside select { max-width: 200px; }
   .arranging { background-image: radial-gradient(#33383f 1px, #0000 1.5px); background-size: 5% 5%; border-color: var(--accent); }
-  /* The drawings of the other view come up while the lights slide there. */
-  .object { animation: appear .55s; }
-  @keyframes appear { from { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .object { animation: none; } }
   .object { position: absolute; border: 1px solid #454b54; border-radius: 5px; background: #23272c99; color: #8c939c; font-size: 12px; display: grid; place-items: end center; padding: 4px; }
   .arranging .object { cursor: move; }
   .picked { border-color: var(--accent); }
