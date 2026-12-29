@@ -164,6 +164,9 @@ assert.equal((await answerCheck("broken", firstLight)).status, 503, "a second ta
 assert.equal((await mac.ask("/api/describe", { light: firstLight, about: "  Over the\npiano " })).status, 200);
 ({ check } = await mac.state());
 assert.equal((await mac.ask("/api/describe", { light: "nobody", about: "x" })).status, 403);
+assert.equal((await mac.ask("/api/lands", { light: firstLight, x: 0.25, y: 2 })).status, 200);
+assert.equal((await mac.ask("/api/lands", { light: "nobody", x: 0, y: 0 })).status, 403);
+assert.deepEqual((await mac.state()).check.plan.others, [[0.25, 1]]);
 await answerCheck("back", check.light);
 ({ check } = await mac.state());
 assert.deepEqual([check.light, check.about, check.done, check.broken.length], [firstLight, "Over the piano", 0, 1]);

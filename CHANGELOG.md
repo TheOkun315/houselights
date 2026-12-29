@@ -6,6 +6,16 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.87.0 Beta (28 December 2026)
+
+- **Where lights land:** on **Stage**, press **Where lights land**, pull a spot out of a light and let it go where its light really falls. **Stage** and
+  **Live** then show it as a pool of light in its present colour, with a thin line from the light: see at a glance what a scene covers, and what
+  stays dark. Several lights can be pulled together, and each spot has its own size. UNTESTED with real lights.
+- **With a phone:** during **Check the lights** the phone shows the plan. Tap where the light lands, then go on to the next one.
+- Spots are only for the plan: nothing that goes to the lights changes. Undo takes one back.
+- **Lightkey's stage drawings are now a choice of their own when importing, and off at first:** Lightkey draws the stage from the front, and the plan
+  here is seen from above.
+
 ## 0.86.0 Beta (28 December 2026)
 
 - **Importing into a show that has something in it now asks what to do,** for every kind of file (Lightkey projects, LightUsher shows,

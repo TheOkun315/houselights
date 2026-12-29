@@ -12,6 +12,8 @@
   // (lights first, scenes later): Lightkey's ids stay the same each time the same project is imported.
   let lights = $state(true);
   let places = $state(true);
+  /** Lightkey draws the stage from the front, and plans here are seen from above (Sam, 28 Dec): only when asked for. */
+  let drawn = $state(false);
   let presets = $state(true);
   let scenes = $state(true);
   // svelte-ignore state_referenced_locally
@@ -22,7 +24,7 @@
 
   const have = $derived(new Set(app.show.fixtures.map((f) => f.id)));
   const matched = $derived(project.fixtures.filter((f) => have.has(f.id)).length);
-  const anything = $derived(lights || (places && matched > 0) || presets || scenes || midi);
+  const anything = $derived(lights || drawn || (places && matched > 0) || presets || scenes || midi);
 
   let way = $state<MergeWay>("replace");
   /** With nothing here yet there is nothing to ask. */
@@ -37,7 +39,7 @@
       const before = kept.get(f.id);
       // What was added here, and Lightkey knows nothing about, stays when the same project comes in again.
       const ours = before ? { description: before.description, house: before.house, outOfOrder: before.outOfOrder, limit: before.limit,
-        shape: before.shape, upright: before.upright, dots: before.dots } : {};
+        shape: before.shape, upright: before.upright, dots: before.dots, lands: before.lands } : {};
       if (places) return { ...f, ...ours };
       return { ...f, ...ours, ...(before ? { x: before.x, y: before.y, copies: before.copies } : { ...spot(n), copies: [] }) };
     });
@@ -50,8 +52,7 @@
     }
     return merge(current, {
       ...(lights ? { profiles: project.profiles, fixtures } : { knownLights: project.fixtures }),
-      // What is drawn on the plan comes along with the places, unless something is drawn here already.
-      ...(places && !current.stage.length ? { stage: project.stage.map((o) => ({ ...o, label: o.label ? t(`lightkey.drawn.${o.label}`) : "" })) } : {}),
+      ...(drawn ? { stage: project.stage.map((o) => ({ ...o, label: o.label ? t(`lightkey.drawn.${o.label}`) : "" })) } : {}),
       ...(presets ? { presets: project.presets } : {}),
       ...(scenes ? { scenes: project.cues } : {}),
       ...(midi ? { midi: project.midi } : {}),
@@ -73,6 +74,10 @@
       <span>{#each pieces("lightkey.lightsOption", { lights: tn("lightkey.lights", project.fixtures.length), types: tn("lightkey.deviceTypes", project.profiles.length) }) as p}{#if p.slot === "label"}<b>{t("lightkey.lightsLabel")}</b>{:else}{p.text}{/if}{/each}</span></label>
     <label><input type="checkbox" bind:checked={places} />
       <span>{#each pieces(lights ? "lightkey.placesOption" : matched ? "lightkey.placesOptionMove" : "lightkey.placesOptionNone", { lights: tn("lightkey.lights", matched) }) as p}{#if p.slot === "label"}<b>{t("lightkey.placesLabel")}</b>{:else}{p.text}{/if}{/each}</span></label>
+    {#if project.stage.length}
+      <label><input type="checkbox" bind:checked={drawn} />
+        <span>{#each pieces("lightkey.drawnOption", { count: project.stage.length }) as p}{#if p.slot === "label"}<b>{t("lightkey.drawnLabel")}</b>{:else}{p.text}{/if}{/each}</span></label>
+    {/if}
     <label><input type="checkbox" bind:checked={presets} disabled={scenes} />
       <span>{#each pieces(scenes ? "lightkey.presetsOptionNeeded" : "lightkey.presetsOption", { presets: tn("lightkey.presets", project.presets.length) }) as p}{#if p.slot === "label"}<b>{t("lightkey.presetsLabel")}</b>{:else}{p.text}{/if}{/each}</span></label>
     <label><input type="checkbox" bind:checked={scenes} disabled={midi && project.midi.length > 0} />

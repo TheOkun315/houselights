@@ -40,14 +40,24 @@ pub fn set_phone_texts(json: String) {
     *TEXTS.write().unwrap_or_else(|e| e.into_inner()) = json.replace('<', "\\u003c");
 }
 
-/// Puts a light's description in the show, for a phone during Check the lights: its id and the words.
-type Describe = Arc<dyn Fn(&str, &str) -> Result<(), String> + Send + Sync>;
+/// What somebody with a phone says about a light during Check the lights.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Told {
+    /// What it is, in plain words.
+    About(String),
+    /// Where its light falls on the plan.
+    Lands(crate::show::Landing),
+}
+
+/// Puts that in the show: the light's id, and what was said.
+type Describe = Arc<dyn Fn(&str, Told) -> Result<(), String> + Send + Sync>;
 static DESCRIBE: std::sync::RwLock<Option<Describe>> = std::sync::RwLock::new(None);
 /// The padlock on the Mac: phones then change nothing in the show either.
 static EDITING_LOCKED: AtomicBool = AtomicBool::new(false);
 
-/// How phones change a light's description. The app gives this, because its undo and saving are not the engine's.
-pub fn on_describe(change: impl Fn(&str, &str) -> Result<(), String> + Send + Sync + 'static) {
+/// How phones change what the show says of a light. The app gives this, because its undo and saving are not the engine's.
+pub fn on_describe(change: impl Fn(&str, Told) -> Result<(), String> + Send + Sync + 'static) {
     *DESCRIBE.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(change));
 }
 
@@ -473,18 +483,41 @@ struct Described {
     about: String,
 }
 
+/// Where a phone tapped on the plan.
+#[derive(serde::Deserialize)]
+struct Tapped {
+    light: String,
+    x: f32,
+    y: f32,
+}
+
 #[derive(Debug, PartialEq, Serialize)]
 struct CheckNow {
     /// The light's id, its name and what it is. Empty: every light has been answered for.
     light: String,
     name: String,
     about: String,
-    /// The phone may change what it is.
+    /// The phone may change what it is, and say where it lands.
     describe: bool,
+    /// The plan to tap on, while it may.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    plan: Option<CheckPlan>,
     done: usize,
     of: usize,
     /// Names of those that do not work.
     broken: Vec<String>,
+}
+
+/// Parts of the plan's width and height.
+#[derive(Debug, PartialEq, Serialize)]
+struct CheckPlan {
+    /// Every place the light is drawn.
+    at: Vec<(f32, f32)>,
+    lands: Option<(f32, f32, f32)>,
+    /// What is drawn there: label, left, top, width, height.
+    drawn: Vec<(String, f32, f32, f32, f32)>,
+    /// Where the other lights land, for finding one's way.
+    others: Vec<(f32, f32)>,
 }
 
 /// Only while it runs, or once it got to the end: one that a scene ended is over for phones.
@@ -496,6 +529,12 @@ fn check_now(show: &Show, check: Option<&crate::rig::Checked>) -> Option<CheckNo
         name: light.map(|f| f.name.clone()).unwrap_or_default(),
         about: light.map(|f| f.description.clone()).unwrap_or_default(),
         describe: describer().is_some(),
+        plan: light.filter(|_| describer().is_some()).map(|f| CheckPlan {
+            at: std::iter::once((f.x, f.y)).chain(f.copies.iter().map(|p| (p.x, p.y))).collect(),
+            lands: f.lands.map(|l| (l.x, l.y, l.size)),
+            drawn: show.stage.iter().map(|o| (o.label.clone(), o.x, o.y, o.width, o.height)).collect(),
+            others: show.fixtures.iter().filter(|o| o.id != f.id).filter_map(|o| o.lands.map(|l| (l.x, l.y))).collect(),
+        }),
         done: check.done,
         of: check.of,
         broken: show.fixtures.iter().filter(|f| check.broken.contains(&f.id)).map(|f| f.name.clone()).collect(),
@@ -971,11 +1010,22 @@ fn respond(mut request: Request, engine: &Engine, guard: &Mutex<Guard>, panels: 
             recorder.record(&format!("Web {from}"), said.clone(), Ok(said));
             reply(request, 200, &page(&show, engine))
         }
-        // What a light is, from whoever stands under it. Only while its check is there: also just after a scene ended it.
-        (Method::Post, "/api/describe") => {
+        // What a light is and where it lands, from whoever stands under it. Only while its check is there: also just after a scene ended it.
+        (Method::Post, "/api/describe" | "/api/lands") => {
             let mut body = String::new();
             let read = request.as_reader().take(BODY_LIMIT).read_to_string(&mut body);
-            let Some(wanted) = read.ok().and_then(|_| serde_json::from_str::<Described>(&body).ok()) else {
+            let wanted = read.ok().and_then(|_| {
+                if path == "/api/lands" {
+                    let tap = serde_json::from_str::<Tapped>(&body).ok().filter(|t| t.x.is_finite() && t.y.is_finite())?;
+                    return Some((tap.light, Told::Lands(crate::show::Landing { x: tap.x, y: tap.y, ..Default::default() }.tidied())));
+                }
+                let said = serde_json::from_str::<Described>(&body).ok()?;
+                // On one line, as short as the show takes it.
+                let words: String = said.about.split(|c: char| c.is_whitespace() || c.is_control()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
+                    .chars().take(crate::show::DESCRIPTION_LENGTH).collect();
+                Some((said.light, Told::About(words.trim().into())))
+            });
+            let Some((light, mut told)) = wanted else {
                 return reply(request, 400, &Error { error: "Could not read the request" });
             };
             if let Some((status, error)) = refused(&show, engine, request.accepted(), http::ACT_WITHIN) {
@@ -983,18 +1033,22 @@ fn respond(mut request: Request, engine: &Engine, guard: &Mutex<Guard>, panels: 
             }
             let Some(describe) = describer().filter(|_| {
                 // The light that is on, or one already answered for: what was typed may arrive a moment after the answer.
-                engine.live().check.as_ref().is_some_and(|c| c.light.as_ref() == Some(&wanted.light) || c.works.contains(&wanted.light) || c.broken.contains(&wanted.light))
+                engine.live().check.as_ref().is_some_and(|c| c.light.as_ref() == Some(&light) || c.works.contains(&light) || c.broken.contains(&light))
             }) else {
                 return reply(request, 403, &Error { error: "The web remote cannot do that" });
             };
-            // On one line, as short as the show takes it.
-            let words: String = wanted.about.split(|c: char| c.is_whitespace() || c.is_control()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
-                .chars().take(crate::show::DESCRIPTION_LENGTH).collect();
-            let Some(name) = engine.show().fixtures.iter().find(|f| f.id == wanted.light).map(|f| f.name.clone()) else {
+            let Some((name, before)) = engine.show().fixtures.iter().find(|f| f.id == light).map(|f| (f.name.clone(), f.lands)) else {
                 return reply(request, 503, &Error { error: "The show just changed; try again" });
             };
-            let said = format!("Check the lights: {name} is described as {words:?}");
-            if let Err(error) = describe(&wanted.light, words.trim()) {
+            let said = match &mut told {
+                Told::About(words) => format!("Check the lights: {name} is described as {words:?}"),
+                Told::Lands(landing) => {
+                    // A tap says where, not how big.
+                    if let Some(before) = before { landing.size = before.size; }
+                    format!("Check the lights: where {name} lands")
+                }
+            };
+            if let Err(error) = describe(&light, told) {
                 recorder.record(&format!("Web {from}"), said, Err(error));
                 return reply(request, 503, &Error { error: "LightUsher is busy; try again" });
             }
@@ -1331,10 +1385,14 @@ mod tests {
         // With HOUSELIGHTS_LOOK_CHECK=1, Check the lights is on for the two minutes, and phones say what a light is.
         if std::env::var("HOUSELIGHTS_LOOK_CHECK").is_ok() {
             let desk = Arc::downgrade(&engine);
-            on_describe(move |light, about| {
+            on_describe(move |light, told| {
                 let engine = desk.upgrade().ok_or("gone")?;
                 let mut show = (*engine.show()).clone();
-                show.fixtures.iter_mut().find(|f| f.id == light).ok_or("no such light")?.description = about.into();
+                let fixture = show.fixtures.iter_mut().find(|f| f.id == light).ok_or("no such light")?;
+                match told {
+                    Told::About(words) => fixture.description = words,
+                    Told::Lands(landing) => fixture.lands = Some(landing),
+                }
                 engine.set_show(Arc::new(show))
             });
             engine.check(CheckStep::Start).unwrap();
@@ -1521,7 +1579,7 @@ mod tests {
         engine.set_show(Arc::new(both.clone())).unwrap();
         let (status, state) = call(port, "GET", "/api/state", Some("80529"), "");
         assert!(status == 200 && state.contains("Nursery") && !state.contains("WORSHIP") && !state.contains("master"), "{state}");
-        for (method, path) in [("POST", "/api/do"), ("POST", "/api/cue"), ("POST", "/api/check"), ("POST", "/api/describe"), ("POST", "/api/skip"), ("POST", "/api/hand"), ("GET", "/api/panel?v=47&id=WEB0MSG0TEST"), ("POST", "/api/panel/press"), ("POST", "/api/panel/ear")] {
+        for (method, path) in [("POST", "/api/do"), ("POST", "/api/cue"), ("POST", "/api/check"), ("POST", "/api/describe"), ("POST", "/api/lands"), ("POST", "/api/skip"), ("POST", "/api/hand"), ("GET", "/api/panel?v=47&id=WEB0MSG0TEST"), ("POST", "/api/panel/press"), ("POST", "/api/panel/ear")] {
             assert_eq!(call(port, method, path, Some("80529"), r#"{"do":"blackout","on":true}"#).0, 403, "{path}");
         }
         let (status, own) = call(port, "POST", "/api/message", Some("80529"), r#"{"panels":["WEB0MSG0TEST"],"text":"Come to room 3"}"#);
@@ -1551,15 +1609,26 @@ mod tests {
         assert_eq!(describe(&first, "Pulpit").0, 403, "nobody to do it");
         assert!(asked().contains("\"describe\":false"));
         let desk = Arc::downgrade(&engine);
-        on_describe(move |light, about| {
+        on_describe(move |light, told| {
             let engine = desk.upgrade().ok_or("gone")?;
             let mut show = (*engine.show()).clone();
-            show.fixtures.iter_mut().find(|f| f.id == light).ok_or("no such light")?.description = about.into();
+            let fixture = show.fixtures.iter_mut().find(|f| f.id == light).ok_or("no such light")?;
+            match told {
+                Told::About(words) => fixture.description = words,
+                Told::Lands(landing) => fixture.lands = Some(landing),
+            }
             engine.set_show(Arc::new(show))
         });
         assert_eq!(describe(&first, "  Over the piano,\nlights the\tpulpit ").0, 200);
         assert!(asked().contains("\"about\":\"Over the piano, lights the pulpit\",\"describe\":true"), "{}", asked());
         assert_eq!(describe("another", "x").0, 403, "only what this check has shown");
+        // And where it lands, tapped on the plan.
+        let tap = |light: &str, x: f32, y: f32| call(port, "POST", "/api/lands", Some("2468"), &serde_json::json!({ "light": light, "x": x, "y": y }).to_string());
+        assert!(asked().contains("\"plan\":{\"at\":[["), "{}", asked());
+        assert_eq!((tap(&first, 0.25, 3.0).0, tap("another", 0.1, 0.1).0), (200, 403));
+        let landed = || engine.show().fixtures.iter().find(|f| f.id == first).and_then(|f| f.lands);
+        assert_eq!(landed(), Some(crate::show::Landing { x: 0.25, y: 1.0, size: crate::show::Landing::USUAL }), "never off the plan");
+        assert_eq!(call(port, "POST", "/api/lands", Some("2468"), "{}").0, 400);
         assert_eq!(describe(&first, &"é".repeat(200)).0, 200);
         assert_eq!(engine.show().fixtures.iter().find(|f| f.id == first).map(|f| f.description.chars().count()), Some(crate::show::DESCRIPTION_LENGTH));
         assert_eq!(engine.live().check.clone().and_then(|c| c.light), Some(first.clone()), "the check goes on");

@@ -58,7 +58,11 @@ export type Fixture = {
   dots?: { across: number; down: number };
   /** More places on the stage plan where this same light is drawn. Still one light: every copy shows its colour. */
   copies?: { x: number; y: number }[];
+  /** Where its light falls on the plan, when somebody has said so. */
+  lands?: Landing | null;
 };
+/** A pool of light: its middle, 0 to 1 from the top left, and how far it reaches, as a part of the plan's width. */
+export type Landing = { x: number; y: number; size: number };
 export type Shape = "round" | "small" | "bar" | "strip" | "movingHead" | "spot" | "dots";
 export const DESCRIPTION_LENGTH = 80;
 /** `keepLit`: should be lit in every cue, such as Speaker (see darkCues.ts). */

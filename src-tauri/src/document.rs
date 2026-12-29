@@ -4,19 +4,28 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use houselights_engine::Engine;
-use houselights_engine::show::Show;
+use houselights_engine::show::{Fixture, Landing, Show};
 use houselights_engine::versions::{Changes, changes};
+use houselights_engine::web::Told;
 
 const UNDO_STEPS: usize = 100;
 /// Until the window surely knows what a phone wrote, and is not still sending the show from before.
 const WINDOW_KNOWS: Duration = Duration::from_secs(2);
 
-/// What a phone wrote about a light, and what was there.
+/// What a phone said about a light, and what was there. Nothing before: nowhere it was said to land.
 struct Note {
     light: String,
-    before: String,
-    now: String,
+    before: Option<Told>,
+    now: Told,
     at: Instant,
+}
+
+/// Puts it in the show's light and gives back what was there.
+fn take(fixture: &mut Fixture, told: Told) -> Option<Told> {
+    match told {
+        Told::About(words) => Some(Told::About(std::mem::replace(&mut fixture.description, words))),
+        Told::Lands(landing) => fixture.lands.replace(landing).map(Told::Lands),
+    }
 }
 
 pub struct Document {
@@ -56,23 +65,37 @@ impl Document {
         // The window may have begun this change before it heard from the phone.
         history.notes.retain(|n| n.at.elapsed() < WINDOW_KNOWS);
         for note in &history.notes {
-            if let Some(f) = show.fixtures.iter_mut().find(|f| f.id == note.light && f.description == note.before) {
-                f.description = note.now.clone();
+            let Some(f) = show.fixtures.iter_mut().find(|f| f.id == note.light) else { continue };
+            match (&note.now, &note.before) {
+                (Told::About(now), Some(Told::About(before))) if f.description == *before => f.description = now.clone(),
+                // The window may have changed its size meanwhile: that is kept, at the place the phone tapped.
+                (Told::Lands(now), before) => {
+                    let place = |l: &Landing| (l.x, l.y);
+                    let was = match before { Some(Told::Lands(l)) => Some(place(l)), _ => None };
+                    if f.lands.as_ref().map(place) == was {
+                        f.lands = Some(Landing { size: f.lands.map_or(now.size, |l| l.size), ..*now });
+                    }
+                }
+                _ => {}
             }
         }
         self.put_with(history, show, false).map(|(show, _)| show)
     }
 
-    /// A phone says what a light is, during Check the lights. Undo takes it back like any other change.
-    pub fn describe(&self, light: &str, words: &str) -> Result<(), String> {
+    /// A phone says what a light is or where it lands, during Check the lights. Undo takes it back like any other change.
+    pub fn describe(&self, light: &str, told: Told) -> Result<(), String> {
         let mut history = self.history();
         let mut show = (*self.show()).clone();
         let fixture = show.fixtures.iter_mut().find(|f| f.id == light).ok_or("That light is not in the show")?;
-        let before = std::mem::replace(&mut fixture.description, words.to_owned());
+        let before = take(fixture, told.clone());
         history.notes.retain(|n| n.at.elapsed() < WINDOW_KNOWS);
-        let note = Note { light: light.into(), before, now: words.into(), at: Instant::now() };
-        self.put_with(history, show, false)?;
-        self.history().notes.push(note);
+        let note = Note { light: light.into(), before, now: told, at: Instant::now() };
+        // Noted before the window can send the show from before this again.
+        history.notes.push(note);
+        if let Err(error) = self.put_with(history, show, false) {
+            self.history().notes.pop();
+            return Err(error);
+        }
         Ok(())
     }
 
@@ -230,12 +253,21 @@ mod tests {
         // A phone says what a light is, while the window sends a change it began before that: both are kept.
         let mut stale = (*document.show()).clone();
         stale.fixtures[0].x = 0.25;
-        document.describe("a", "Over the piano").unwrap();
-        assert!(document.describe("nobody", "x").is_err());
+        document.describe("a", Told::About("Over the piano".into())).unwrap();
+        assert!(document.describe("nobody", Told::About("x".into())).is_err());
         let kept = document.replace(stale).unwrap();
         assert_eq!((kept.fixtures[0].description.as_str(), kept.fixtures[0].x), ("Over the piano", 0.25));
         document.undo().unwrap();
         let (show, changed) = document.undo().unwrap();
         assert_eq!((show.fixtures[0].description.as_str(), changed.unwrap().lights), ("", 1));
+
+        // And where it lands: a size the window changes in that moment goes with the phone's place, and a first tap is not lost either.
+        let first = (*document.show()).clone();
+        document.describe("a", Told::Lands(Landing { x: 0.2, y: 0.3, size: 0.07 })).unwrap();
+        assert_eq!(document.replace(first).unwrap().fixtures[0].lands, Some(Landing { x: 0.2, y: 0.3, size: 0.07 }));
+        let mut stale = (*document.show()).clone();
+        stale.fixtures[0].lands.as_mut().unwrap().size = 0.1;
+        document.describe("a", Told::Lands(Landing { x: 0.8, y: 0.4, size: 0.07 })).unwrap();
+        assert_eq!(document.replace(stale).unwrap().fixtures[0].lands, Some(Landing { x: 0.8, y: 0.4, size: 0.1 }));
     }
 }

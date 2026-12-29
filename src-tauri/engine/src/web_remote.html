@@ -139,6 +139,17 @@
   #describeText { flex: 1; min-width: 0; resize: none; font: inherit; font-size: 16px; line-height: 1.35; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: #0d0e10; color: var(--text); }
   #describeText:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
   #check #describeSave { min-height: 0; min-width: 88px; padding: 0 12px; border-radius: 12px; }
+  /* The plan, to tap where the light lands. As high for every light, so that the buttons under it keep their place. */
+  #land { grid-column: 1 / -1; display: grid; gap: 6px; }
+  #check.done #land { visibility: hidden; }
+  #landPlan { position: relative; aspect-ratio: 2; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #0d1118; touch-action: manipulation; cursor: crosshair; }
+  #landPlan * { position: absolute; pointer-events: none; }
+  #landPlan .drawn { border: 1px solid #3a3f46; border-radius: 4px; background: #23272c66; color: #8c97a6; font-size: 10px; display: grid; place-items: end center; overflow: hidden; }
+  #landPlan .drawn span { position: static; }
+  #landPlan .lamp { width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  #landPlan .other { width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #7f8a99; }
+  #landPlan .pool { translate: -50% -50%; border: 2px solid var(--accent); border-radius: 50%; background: #ffb84d55; }
+  #landWords { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.3; }
   #install { margin: 4px clamp(16px, 4vw, 32px) 20px; color: var(--muted); font-size: 13px; line-height: 1.4; }
   #install button { min-height: 44px; padding: 8px 16px; }
   /* Messages to touch panels, when LightUsher lets phones send them. Last on the page, so they move no scene. */
@@ -249,6 +260,10 @@
       <textarea id="describeText" rows="2" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Where it hangs and what it lights" aria-label="Where it hangs and what it lights" data-t-label="phone.checkAbout"></textarea>
       <button id="describeSave" disabled data-t="phone.checkSave">Save</button>
     </form>
+    <div id="land" class="hidden">
+      <p id="landWords" role="status"></p>
+      <div id="landPlan" role="img" aria-labelledby="landWords"></div>
+    </div>
     <button id="checkBroken" data-t="phone.checkBroken">Not working</button>
     <button id="checkWorks" data-t="phone.checkWorks">Works</button>
     <button id="checkBack" data-t="phone.checkBack">The light before</button>
@@ -791,10 +806,53 @@
   $("describeText").addEventListener("input", () => { aboutSaid = 0; showSave(); });
   $("describeText").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); $("describeText").blur(); saveAbout(); } });
   $("describe").addEventListener("submit", (e) => { e.preventDefault(); $("describeText").blur(); saveAbout(); });
+  // Where the light lands: tapped on the plan by whoever sees it. Shown at once, and again as the Mac has it.
+  let landed = { light: "", at: 0, spot: null }, planDrawn = "", landTap = null, landSent = Promise.resolve();
+  function showLand(check) {
+    const plan = check && check.light && check.plan;
+    if (check && !check.light) return;
+    $("land").classList.toggle("hidden", !plan);
+    if (!plan) return;
+    if (landed.light !== check.light || Date.now() - landed.at > 2500) landed = { light: check.light, at: 0, spot: plan.lands };
+    const now = JSON.stringify([plan, landed.spot]);
+    $("landWords").textContent = landed.spot ? T("phone.landMove", "It lands here. Tap to move it.") : T("phone.landTap", "Where does its light land? Tap the plan.");
+    if (now === planDrawn) return;
+    planDrawn = now;
+    const part = (v) => 100 * v + "%";
+    const put = (name, style, label) => {
+      const el = document.createElement("div");
+      el.className = name;
+      Object.assign(el.style, style);
+      if (label) el.appendChild(document.createElement("span")).textContent = label;
+      return el;
+    };
+    $("landPlan").replaceChildren(
+      ...plan.drawn.map(([label, x, y, w, h]) => put("drawn", { left: part(x), top: part(y), width: part(w), height: part(h) }, label)),
+      ...plan.others.map(([x, y]) => put("other", { left: part(x), top: part(y) })),
+      ...(landed.spot ? [put("pool", { left: part(landed.spot[0]), top: part(landed.spot[1]), width: part(2 * landed.spot[2]), height: part(3.2 * landed.spot[2]) })] : []),
+      ...plan.at.map(([x, y]) => put("lamp", { left: part(x), top: part(y) })));
+  }
+  $("landPlan").addEventListener("click", async (e) => {
+    const check = state && state.check;
+    if (!check || !check.light || !check.plan || !available) return;
+    const box = $("landPlan").getBoundingClientRect(), { light } = check;
+    const [x, y] = [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height].map((v) => Math.min(1, Math.max(0, v)));
+    landed = { light, at: Date.now(), spot: [x, y, check.plan.lands ? check.plan.lands[2] : 0.07] };
+    showLand(check);
+    // One at a time, so that the last tap is the last to arrive; those in between are skipped.
+    const mine = (landTap = { light, x, y });
+    await landSent;
+    if (landTap !== mine) return;
+    landed.at = Date.now();
+    landSent = act(mine, "/api/lands").then((done) => {
+      // Not taken: the Mac's own spot is shown again.
+      if (!done && landTap === mine && landed.light === light) landed.at = 0;
+    });
+  });
   // Check the lights: each answer names the light this phone shows, so a double tap cannot answer for the next one.
   function showCheck(check) {
     $("check").classList.toggle("hidden", !check);
-    if (!check) return showAbout(null);
+    if (!check) { showLand(null); return showAbout(null); }
     const on = !!check.light;
     // As high as it was, whatever is in it now.
     if (!on && !$("check").classList.contains("done")) $("check").style.height = $("check").offsetHeight + "px";
@@ -803,6 +861,7 @@
     $("checkCount").textContent = on ? T("phone.checkCount", "Light {n} of {of}: does it work?", { n: check.done + 1, of: check.of }) : T("phone.checkDone", "Every light has been checked. The list is on the Mac.");
     $("checkName").textContent = on ? check.name : check.broken.length ? T("phone.checkList", "Not working: {names}", { names: check.broken.join(", ") }) : T("phone.checkAll", "They all work");
     showAbout(check);
+    showLand(check);
     for (const id of ["checkWorks", "checkBroken", "checkBack"]) {
       $(id).disabled = !on || !available || (id === "checkBack" && !check.done);
     }

@@ -182,6 +182,7 @@
       name: light ? light.name : "",
       about: light ? light.about : "",
       describe: true,
+      ...(light && { plan: { at: light.at, lands: light.lands, drawn: show.drawn, others: show.lights.filter((l) => l !== light && l.lands).map((l) => l.lands.slice(0, 2)) } }),
       done: check.at,
       of: show.lights.length,
       broken: show.lights.filter((l) => check.broken.includes(l.id)).map((l) => l.name),
@@ -318,11 +319,18 @@
     show.lights[at].about = [...String(about ?? "").replace(/\s+/g, " ").trim()].slice(0, 80).join("");
     return ok("describe");
   }
+  function lands({ light, x, y }) {
+    const at = show.lights.findIndex((l) => l.id === light);
+    if (!check || at < 0 || (at > check.at && !check.broken.includes(light))) return notAllowed();
+    if (![x, y].every(Number.isFinite)) return unread();
+    show.lights[at].lands = [...[x, y].map((v) => Math.min(1, Math.max(0, v))), (show.lights[at].lands || [0, 0, 0.07])[2]];
+    return ok("describe");
+  }
 
   function answer(method, path, body) {
     tick();
     if (method === "GET") return path === "/api/state" ? ok() : no(404, "Not found");
-    if (!["/api/do", "/api/cue", "/api/hand", "/api/skip", "/api/message", "/api/check", "/api/describe"].includes(path)) return no(404, "Not found");
+    if (!["/api/do", "/api/cue", "/api/hand", "/api/skip", "/api/message", "/api/check", "/api/describe", "/api/lands"].includes(path)) return no(404, "Not found");
     let wanted;
     try { wanted = JSON.parse(body); } catch { return path === "/api/do" ? no(400, "Not an action") : unread(); }
     if (path === "/api/do") return act(wanted);
@@ -350,7 +358,7 @@
       skipped = wanted.skip;
       return ok("skip");
     }
-    return path === "/api/check" ? checkStep(wanted) : describe(wanted);
+    return path === "/api/check" ? checkStep(wanted) : path === "/api/lands" ? lands(wanted) : describe(wanted);
   }
 
   window.fetch = function (input, options = {}) {

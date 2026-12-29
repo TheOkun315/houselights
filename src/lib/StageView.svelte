@@ -2,6 +2,7 @@
   // Calculated stage preview, without fixture feedback. Arranging is on Stage.
   import { app, percent } from "./app.svelte";
   import { t } from "./i18n.svelte";
+  import LandingPicture from "./LandingPicture.svelte";
   import LightsPicture, { looksOf, spaceOf, type Place } from "./LightsPicture.svelte";
 
   let { height = 240, preview, only = false }: {
@@ -42,6 +43,7 @@
   {#each show.stage as o (o.id)}
     <div class="object" style:left="{o.x * 100}%" style:top="{o.y * 100}%" style:width="{o.width * 100}%" style:height="{o.height * 100}%"><span>{o.label}</span></div>
   {/each}
+  <LandingPicture lights={preview?.lights} />
   <LightsPicture {places} scale={SCALE} outline="#7a8594" glow={{ reach: 14, strength: 0.9 }} lights={preview?.lights} />
   {#if preview && !only}<b class="before">{t("stageView.previewOf", { name: preview.name })}</b>{/if}
   <div class="notices" aria-live="polite">

@@ -138,9 +138,9 @@ fn start(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(Document::new(engine.clone(), loaded.notice));
     // Check the lights: somebody with a phone says what a light is. The window hears it at once.
     let handle = app.handle().clone();
-    houselights_engine::web::on_describe(move |light, words| {
-        handle.state::<Document>().describe(light, words)?;
-        let _ = handle.emit("described", (light, words));
+    houselights_engine::web::on_describe(move |light, told| {
+        handle.state::<Document>().describe(light, told.clone())?;
+        let _ = handle.emit("described", (light, told));
         Ok(())
     });
     app.manage(files::ShowFiles::load(&folder.0));

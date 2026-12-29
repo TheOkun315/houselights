@@ -6,7 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { tick } from "svelte";
 import * as api from "./api";
 import { message, t } from "./i18n.svelte";
-import type { Channel, Fixture, Library, Live, Look, Part, Profile, Role, Scene, Shape, Show, Status } from "./api";
+import type { Channel, Fixture, Landing, Library, Live, Look, Part, Profile, Role, Scene, Shape, Show, Status } from "./api";
 
 export const TABS = ["Live", "Stage", "Patch", "Devices", "Remote", "Monitor"] as const;
 export type Tab = (typeof TABS)[number];
@@ -116,13 +116,14 @@ class App {
   virtualDimmer = "";
 
   async connect() {
-    // Somebody with a phone said what a light is, during Check the lights. Heard from before the show is asked for, so
+    // Somebody with a phone said what a light is or where it lands, during Check the lights. Heard from before the show is asked for, so
     // that none falls between.
-    const early: [string, string][] = [];
-    const described = ([id, description]: [string, string]) =>
-      (this.show = { ...this.show, fixtures: this.show.fixtures.map((f) => (f.id === id ? { ...f, description } : f)) });
+    type Told = [string, { about: string } | { lands: Landing }];
+    const early: Told[] = [];
+    const described = ([id, told]: Told) =>
+      (this.show = { ...this.show, fixtures: this.show.fixtures.map((f) => (f.id === id ? { ...f, ...("about" in told ? { description: told.about } : told) } : f)) });
     let started = false;
-    await listen<[string, string]>("described", (e) => (started ? described(e.payload) : early.push(e.payload)));
+    await listen<Told>("described", (e) => (started ? described(e.payload) : early.push(e.payload)));
     const start = await api.start();
     this.generic = start.genericProfiles;
     this.virtualDimmer = start.virtualDimmer;

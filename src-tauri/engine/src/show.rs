@@ -130,6 +130,33 @@ pub struct Fixture {
     /// More places on the stage plan where this same light is drawn (a house light that covers several areas). Only
     /// for the plan: it is still one light, and every copy shows its colour. At most `MAX_COPIES`.
     pub copies: Vec<Place>,
+    /// Where its light falls on the stage plan, when somebody has said so: no light can tell where it points (28 Dec 2026).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lands: Option<Landing>,
+}
+
+/// A pool of light on the stage plan: its middle, 0 to 1 from the top left, and how far it reaches from there, as a part of the
+/// plan's width. Only for the plan; nothing in what is sent changes.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Landing {
+    pub x: f32,
+    pub y: f32,
+    pub size: f32,
+}
+
+impl Default for Landing {
+    fn default() -> Self { Self { x: 0.5, y: 0.5, size: Self::USUAL } }
+}
+
+impl Landing {
+    pub const USUAL: f32 = 0.07;
+
+    /// On the plan, and of a size that can be seen and taken hold of.
+    pub fn tidied(self) -> Self {
+        let inside = |v: f32, or: f32, least: f32, most: f32| if v.is_finite() { v.clamp(least, most) } else { or };
+        Self { x: inside(self.x, 0.5, 0.0, 1.0), y: inside(self.y, 0.5, 0.0, 1.0), size: inside(self.size, Self::USUAL, 0.02, 0.5) }
+    }
 }
 
 fn is_unlimited(limit: &u8) -> bool { *limit >= 100 }
@@ -138,7 +165,7 @@ impl Default for Fixture {
     fn default() -> Self {
         Self { id: String::new(), name: String::new(), description: String::new(), profile: String::new(),
             address: 0, universe: 1, x: 0.0, y: 0.0, follows_master: false, house: false,
-            out_of_order: false, limit: 100, shape: Shape::default(), upright: false, dots: Dots::default(), copies: Vec::new() }
+            out_of_order: false, limit: 100, shape: Shape::default(), upright: false, dots: Dots::default(), copies: Vec::new(), lands: None }
     }
 }
 
@@ -814,6 +841,7 @@ impl Show {
             fixture.dots.across = fixture.dots.across.clamp(1, 16);
             fixture.dots.down = fixture.dots.down.clamp(1, 16);
             fixture.copies.truncate(MAX_COPIES);
+            fixture.lands = fixture.lands.map(Landing::tidied);
             for place in &mut fixture.copies {
                 let inside = |v: f32| if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.5 };
                 (place.x, place.y) = (inside(place.x), inside(place.y));

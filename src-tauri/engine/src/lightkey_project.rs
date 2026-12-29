@@ -128,6 +128,7 @@ pub fn read(file: &[u8]) -> Result<Project, String> {
             upright: false,
             dots: Default::default(),
             copies: Vec::new(),
+            lands: None,
         });
     }
     }

@@ -101,13 +101,15 @@ def sample():
     # Every light, in the order Check the lights takes them (`lights_to_check` in rig/check.rs).
     shines = {"dimmer", "red", "green", "blue", "white", "warmWhite", "coldWhite", "amber", "lime", "uv"}
     lit = {p["id"] for p in show["profiles"] if any(c["role"] in shines for c in p["channels"])}
-    lights = [{"id": f["id"], "name": f["name"], "about": f.get("description", "")}
+    lights = [{"id": f["id"], "name": f["name"], "about": f.get("description", ""), "at": [[p["x"], p["y"]] for p in [f, *f.get("copies", [])]],
+               "lands": [f["lands"][k] for k in ("x", "y", "size")] if f.get("lands") else None}
               for f in sorted(show["fixtures"], key=lambda f: (int(f["y"] * 8 + 0.5), f["x"])) if f["address"] > 0 and f["profile"] in lit]
     words = {}
     for file in (ROOT / "src/lib/i18n").glob("*.json"):
         pack = json.loads(file.read_text())
         words[pack["code"]] = [pack["strings"][k] for k in ("check.title", "check.stop", "check.close")]
-    return json.dumps({"name": show["name"], "scenes": scenes, "cues": cues, "lights": lights, "checkWords": dict(sorted(words.items()))}, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    return json.dumps({"name": show["name"], "scenes": scenes, "cues": cues, "lights": lights,
+                       "drawn": [[o["label"], o["x"], o["y"], o["width"], o["height"]] for o in show.get("stage", [])], "checkWords": dict(sorted(words.items()))}, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
 def build(offline):

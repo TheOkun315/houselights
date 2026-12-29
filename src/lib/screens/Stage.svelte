@@ -4,10 +4,12 @@
   import type { Fixture, StageObject } from "../api";
   import DraftInput from "../DraftInput.svelte";
   import PresetEditor from "../PresetEditor.svelte";
+  import Landing from "../Landing.svelte";
+  import LandingPicture from "../LandingPicture.svelte";
   import LightsPicture, { looksOf, spaceOf, type Place } from "../LightsPicture.svelte";
   import { app, newId, numberOf, percent, putFader, typing } from "../app.svelte";
   import Inspector from "../Inspector.svelte";
-  import { t } from "../i18n.svelte";
+  import { t, tn } from "../i18n.svelte";
   import { beside, moved, MOST_PLACES } from "../again";
 
   type Point = { x: number; y: number };
@@ -59,6 +61,11 @@
   let hovered = $state("");
   const level = (id: string) => percent(hovered === id ? (app.lights[id]?.brightness ?? 0) : 0);
   let arranging = $state(false);
+  /** Saying where lights land, over the plan. */
+  let landing = $state(false);
+  let landed = $state<string[]>([]);
+  let over = $state<Landing>();
+  const spotsPicked = $derived(show.fixtures.filter((f) => f.lands && landed.includes(f.id)));
   let drag = $state<Drag>();
   const editingPreset = $derived(app.editingPreset !== null);
   let boxHeight = $state(0);
@@ -66,7 +73,7 @@
    *  the mouse is up, so that the plan never moves under a press or a box being drawn. */
   let adjusting = $state(false);
   $effect.pre(() => {
-    if (!drag || arranging || editingPreset) adjusting = !editingPreset && !arranging && show.fixtures.some((f) => app.selected.includes(f.id));
+    if (!drag || arranging || landing || editingPreset) adjusting = !editingPreset && !arranging && !landing && show.fixtures.some((f) => app.selected.includes(f.id));
   });
   const docked = $derived(editingPreset || adjusting);
   /** The plan's height before the controls or preset edit mode took the bottom of the screen. */
@@ -366,10 +373,12 @@
       {/if}
       {#if !app.offStage}<button title={t("offStage.openHint")} disabled={!show.fixtures.length} onclick={() => app.prepare({ do: "start", scene: null })}>{t("offStage.open")}</button>{/if}
       <button title={t("check.openHint")} disabled={!show.fixtures.length} onclick={() => (app.showCheck = true)}>{t("check.open")}</button>
-      <button class={{ on: arranging }} aria-pressed={arranging} onclick={() => { settle(); arranging = !arranging; if (arranging) app.editingPreset = null; }}>{arranging ? t("stage.doneArranging") : t("stage.arrange")}</button>
+      <button class={{ on: arranging }} aria-pressed={arranging} onclick={() => { settle(); arranging = !arranging; landing = false; if (arranging) app.editingPreset = null; }}>{arranging ? t("stage.doneArranging") : t("stage.arrange")}</button>
+      <button class={{ on: landing }} aria-pressed={landing} title={t("landing.openHint")} disabled={!landing && (!show.fixtures.length || app.locked)}
+        onclick={() => { settle(); landing = !landing; arranging = false; landed = []; if (landing) { app.editingPreset = null; pickLights([]); } }}>{t(landing ? "landing.done" : "landing.open")}</button>
       <!-- Opens with none picked: picking one puts it on its lights, which is for the person to decide. -->
       <button class={{ on: editingPreset }} aria-pressed={editingPreset} title={t("stage.editPresetsHint")} disabled={!editingPreset && !show.presets.length}
-        onclick={() => { settle(); arranging = false; app.editingPreset = editingPreset ? null : ""; }}>{editingPreset ? t("stage.donePresets") : t("stage.editPresets")}</button>
+        onclick={() => { settle(); arranging = false; landing = false; app.editingPreset = editingPreset ? null : ""; }}>{editingPreset ? t("stage.donePresets") : t("stage.editPresets")}</button>
       </span>
     </div>
 
@@ -399,6 +408,7 @@
           {#if arranging}<i role="presentation" onpointerdown={(e) => pressObject(e, o.id, "resize")}></i>{/if}
         </div>
       {/each}
+      <LandingPicture lights={app.offStage ?? undefined} />
       <LightsPicture {places} outline="#5b626c" glow={{ reach: 12, strength: 0.85 }} lights={app.offStage ?? undefined} />
       {#each show.fixtures as f (f.id)}
         {const at = $derived(placeAt(f, 0))}
@@ -427,9 +437,19 @@
           style:width={`${Math.abs(drag.to.x - drag.from.x) * 100}%`} style:height={`${Math.abs(drag.to.y - drag.from.y) * 100}%`}></div>
       {/if}
       {#if !show.fixtures.length}<p class="empty">{t("stage.empty")}</p>{/if}
+      {#if landing}<Landing bind:this={over} bind:picked={landed} />{/if}
     </div>
     </div>
     {#if editingPreset}<PresetEditor />{:else if adjusting}<Inspector under extra={grouping} />{/if}
+
+    {#if landing}
+      <div class="row">
+        <span class="muted hint">{t("landing.hint")}</span>
+        <!-- Always there: a row more or less would move the plan under the pointer. -->
+        <label class="size muted">{t("landing.size")} <input type="range" min="0.02" max="0.3" step="0.005" disabled={!spotsPicked.length} value={spotsPicked[0]?.lands?.size ?? 0.07} onchange={(e) => over?.resize(e.currentTarget.valueAsNumber)} /></label>
+        <button class="delete" disabled={!spotsPicked.length} onclick={() => over?.takeAway()}>{tn("landing.takeAway", spotsPicked.length || 1)}</button>
+      </div>
+    {/if}
 
     {#if arranging}
       <div class="row">
@@ -460,6 +480,7 @@
   .layout { display: grid; grid-template-columns: 1fr 290px; gap: var(--sp-5); min-height: 0; }
   .left { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
   .hint { flex-basis: 100%; }
+  .size { display: flex; align-items: center; gap: 8px; }
   .chip { display: inline-flex; }
   .tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: inherit; margin-left: auto; }
   .left :global(input[type="number"]) { width: 60px; }
