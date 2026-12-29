@@ -6,6 +6,14 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.89.0 Beta (29 December 2026)
+
+- **Drawings on the stage slide and change shape too** when you switch between **From above** and **From the front**: a deep platform becomes its low front edge.
+- **A drawing is now one thing with a shape in each view.** Its name, its place from left to right and its width are the same in both; how deep it is you set
+  from above, how high from the front. A new drawing gets both shapes.
+- **Arrange stage** has a button to add the drawings that only the other view has, such as those from a Lightkey project. **Delete** takes a drawing out of the
+  view you are in.
+
 ## 0.88.1 Beta (29 December 2026)
 
 - **Switching between From above and From the front, the lights slide to their other places,** so that you can follow each one, and the drawings fade in.

@@ -750,6 +750,8 @@
     "view.front": "Depan",
     "view.aboveHint": "Panggung dilihat dari atas: bawah ke arah tempat duduk",
     "view.frontHint": "Panggung dilihat dari depan: makin ke atas, makin tinggi lampu digantung",
+    "stage.bringOver.other": "Tambahkan {count} gambar dari tampilan lain",
+    "stage.bringOverHint": "Gambar yang sama, dengan bentuknya sendiri di tampilan ini. Posisi kiri-kanan dan lebarnya sama di keduanya.",
     "stage.floor": "Lantai",
     "stage.dragHintFront": "Seret lampu setinggi tempatnya digantung; yang di lantai ke paling bawah. Kiri dan kanan sama seperti dari atas.",
     "stage.arrange": "Atur panggung",

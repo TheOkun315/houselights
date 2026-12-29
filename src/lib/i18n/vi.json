@@ -750,6 +750,8 @@
     "view.front": "Trước",
     "view.aboveHint": "Sân khấu nhìn từ trên: phía dưới là hàng ghế",
     "view.frontHint": "Sân khấu nhìn từ trước: càng cao là đèn treo càng cao",
+    "stage.bringOver.other": "Thêm {count} hình vẽ từ góc nhìn kia",
+    "stage.bringOverHint": "Cùng các hình vẽ đó, với hình dạng riêng trong góc nhìn này. Vị trí trái phải và chiều rộng giống nhau ở cả hai.",
     "stage.floor": "Sàn",
     "stage.dragHintFront": "Kéo đèn đến đúng độ cao đang treo; đèn đặt trên sàn thì xuống dưới cùng. Trái và phải giống như khi nhìn từ trên.",
     "stage.arrange": "Sắp xếp sân khấu",

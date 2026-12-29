@@ -12,6 +12,7 @@
   import Inspector from "../Inspector.svelte";
   import { t, tn } from "../i18n.svelte";
   import { beside, moved, MOST_PLACES } from "../again";
+  import { onlyThere } from "../views";
 
   type Point = { x: number; y: number };
   type Drag =
@@ -95,6 +96,8 @@
   let plan: HTMLElement;
 
   const object = $derived(show.stage.find((o) => o.id === picked));
+  /** Drawn in the other view only. */
+  const elsewhere = $derived(arranging ? $state.snapshot(onlyThere(app.show, app.view)) : []);
   const within = (v: number, max = 1) => Math.min(max, Math.max(0, v));
   const snap = (v: number) => Math.round(v * 100) / 100;
 
@@ -474,6 +477,7 @@
           <button onclick={() => addObject(t("stage.screen"), 0.25, 0.05)}>{t("stage.screen")}</button>
           <button onclick={() => addObject(t("stage.pulpit"), 0.06, 0.08)}>{t("stage.pulpit")}</button>
           <button onclick={() => addObject(t("stage.seating"), 0.35, 0.25)}>{t("stage.seating")}</button>
+          {#if elsewhere.length}<button title={t("stage.bringOverHint")} onclick={() => app.editSeen((s) => s.stage.push(...elsewhere))}>{tn("stage.bringOver", elsewhere.length)}</button>{/if}
           <!-- Last, where it fits beside the others: a row more or less would move the plan under the pointer. -->
           {@render grouping()}
         {/if}

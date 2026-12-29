@@ -1,7 +1,7 @@
 // The stage from above and from the front (Sam, 29 Dec 2026): two flat views of one stage. Left to right is the same in both. From above,
 // down is towards the seats; from the front, up is height. The front view is made by putting height where depth is, so that everything
 // that draws and arranges the plan works in both without knowing which it is. Tried by scripts/views-check.ts.
-import type { Fixture, Show } from "./api";
+import type { Fixture, Show, StageObject } from "./api";
 
 export type View = "above" | "front";
 type Place = { x: number; y: number; high?: number | null };
@@ -24,7 +24,15 @@ export function seenFrom(show: Show, view: View): Show {
 export function between(show: Show, view: View, k: number): Show {
   const seen = seenFrom(show, view);
   const slide = <T extends Place>(p: T): T => ({ ...p, y: p.y + (top(p) - p.y) * k });
-  return { ...seen, fixtures: show.fixtures.map((f) => ({ ...slide(f), ...(f.copies ? { copies: f.copies.map(slide) } : {}) })) };
+  // A drawing that both views have changes its shape on the way; one that only this view has is simply there.
+  const [above, front] = [show.stage, show.front ?? []].map((list) => new Map(list.map((o) => [o.id, o])));
+  const stage = seen.stage.map((o) => {
+    const [a, b] = [above.get(o.id), front.get(o.id)];
+    if (!a || !b) return o;
+    const mix = (key: "x" | "y" | "width" | "height") => a[key] + (b[key] - a[key]) * k;
+    return { ...o, x: mix("x"), y: mix("y"), width: mix("width"), height: mix("height") };
+  });
+  return { ...seen, stage, fixtures: show.fixtures.map((f) => ({ ...slide(f), ...(f.copies ? { copies: f.copies.map(slide) } : {}) })) };
 }
 
 /** Puts what was changed in the front view (made with `seenFrom` from `show`) back into the show: heights, and its drawings. */
@@ -47,4 +55,35 @@ export function putBack(show: Show, changed: Show) {
       return { ...(back(f as Seen, own) as Fixture), ...(copies ? { copies } : {}) };
     }),
   });
+}
+
+/** A drawing is one thing with a shape in each view: the two have the same id. Its name, its place from left to right and its width are the
+ * same in both; how high it is belongs to one view and how deep to the other. This makes the shape for `to` out of the one for the other
+ * view, for the person to put right. */
+export function counterpart(o: StageObject, to: View): StageObject {
+  // A line lying across (a truss) stays one; what stands (a cross, a person) has little depth.
+  const line = o.height < 0.02;
+  if (to === "above") return { ...o, y: line ? o.y : o.width > 0.5 ? 0.42 : 0.5, height: line ? o.height : o.width > 0.5 ? 0.3 : Math.min(o.height, 0.08) };
+  return { ...o, y: line ? o.y : o.width > 0.5 ? 0.66 : 0.54, height: line ? o.height : o.width > 0.5 ? 0.04 : 0.12 };
+}
+
+/** After a change to `show` made in `view`: a drawing that is new gets its other shape as well, and what both views share is the same again.
+ * One taken away here stays in the other view. */
+export function share(before: Show, show: Show, view: View) {
+  const lists = (s: Show) => (view === "above" ? [s.stage, s.front ?? []] : [s.front ?? [], s.stage]);
+  const was = new Map(lists(before)[0].map((o) => [o.id, o]));
+  const [here, there] = lists(show);
+  const others = there.map((o) => {
+    const mine = here.find((x) => x.id === o.id);
+    return mine ? { ...o, label: mine.label, x: mine.x, width: mine.width } : o;
+  });
+  const known = new Set(there.map((o) => o.id));
+  for (const o of here) if (!was.has(o.id) && !known.has(o.id)) others.push(counterpart(o, view === "above" ? "front" : "above"));
+  if (view === "above") { if (others.length) show.front = others; } else show.stage = others;
+}
+
+/** Those that only the other view has, in the shape for this one. */
+export function onlyThere(show: Show, view: View): StageObject[] {
+  const [here, there] = view === "above" ? [show.stage, show.front ?? []] : [show.front ?? [], show.stage];
+  return there.filter((o) => !here.some((x) => x.id === o.id)).map((o) => counterpart(o, view));
 }

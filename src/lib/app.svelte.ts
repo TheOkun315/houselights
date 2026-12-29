@@ -1,6 +1,6 @@
 // State shared by all screens. The engine owns the truth; this is the UI's copy of it.
 import { hasContent } from "./merge";
-import { between, putBack, seenFrom, type View } from "./views";
+import { between, putBack, seenFrom, share, type View } from "./views";
 import { cubicInOut } from "svelte/easing";
 import { Tween } from "svelte/motion";
 import { difference } from "./changes";
@@ -55,11 +55,16 @@ class App {
   }
   /** A change made to the stage as it is seen. */
   editSeen(change: (show: Show) => void): Promise<boolean> {
-    if (this.view === "above") return this.edit(change);
+    const view = this.view;
     return this.edit((s) => {
-      const front = structuredClone(seenFrom(s, "front"));
-      change(front);
-      putBack(s, front);
+      const before = structuredClone(s);
+      if (view === "above") change(s);
+      else {
+        const front = structuredClone(seenFrom(s, "front"));
+        change(front);
+        putBack(s, front);
+      }
+      share(before, s, view);
     });
   }
   /** The look being prepared off stage, which Stage shows and changes instead of the lights. */

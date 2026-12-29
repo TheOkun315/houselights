@@ -1,6 +1,6 @@
 // The stage from above and from the front (src/lib/views.ts). Run by `npm run check`.
 import assert from "node:assert/strict";
-import { between, putBack, seenFrom, UNSAID } from "../src/lib/views.ts";
+import { between, counterpart, onlyThere, putBack, seenFrom, share, UNSAID } from "../src/lib/views.ts";
 import type { Show } from "../src/lib/api.ts";
 
 const show = { name: "S", stage: [{ id: "p", label: "Platform", x: 0, y: 0, width: 1, height: 1 }], front: [{ id: "f", label: "Drums", x: 0, y: 0.5, width: 0.1, height: 0.1 }],
@@ -43,5 +43,25 @@ assert.equal(front.stage[0].label, "Drums");
   ys(between(show, "above", 1)).forEach((y, i) => near(y, ys(front)[i]));
   near(between(show, "front", 0.5).fixtures[0].y, 0.15);
   assert.equal(between(show, "front", 0.5).fixtures[0].x, 0.1);
+}
+{ // One drawing with two shapes: name, left to right and width shared, height and depth each view's own.
+  const box = (id: string, label: string, x: number, y: number, width: number, height: number) => ({ id, label, x, y, width, height });
+  const s = { ...structuredClone(show), stage: [box("p", "Platform", 0.2, 0.4, 0.6, 0.3), box("only", "Seating", 0, 0.8, 1, 0.2)], front: [box("p", "Platform", 0.2, 0.7, 0.6, 0.04), box("t", "", 0.1, 0.2, 0.5, 0.006)] } as Show;
+  const half = between(s, "front", 0.5).stage;
+  assert.deepEqual(half.map((o) => o.id), ["p", "t"]);
+  near(half[0].y, 0.55); near(half[0].height, 0.17); near(half[1].y, 0.2);
+  const moved = structuredClone(s);
+  Object.assign(moved.front![0], { x: 0.1, width: 0.7, y: 0.75, label: "Stage" });
+  moved.front!.push(box("new", "Cross", 0.5, 0.3, 0.05, 0.2));
+  share(s, moved, "front");
+  assert.deepEqual(moved.stage[0], box("p", "Stage", 0.1, 0.4, 0.7, 0.3));
+  assert.deepEqual(moved.stage.map((o) => o.id), ["p", "only", "new"], "a new one is in both");
+  const gone = structuredClone(moved);
+  gone.stage = gone.stage.filter((o) => o.id !== "p");
+  share(moved, gone, "above");
+  assert.ok(gone.front!.some((o) => o.id === "p") && !gone.stage.some((o) => o.id === "p"), "taken away here, it stays there");
+  assert.deepEqual(onlyThere(s, "above").map((o) => [o.id, o.height]), [["t", 0.006]], "a truss stays a line");
+  assert.deepEqual(onlyThere(s, "front").map((o) => o.id), ["only"]);
+  assert.ok(counterpart(box("x", "", 0, 0.3, 0.1, 0.4), "above").height <= 0.08);
 }
 console.log("views: fine");

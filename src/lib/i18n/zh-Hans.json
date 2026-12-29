@@ -750,6 +750,8 @@
     "view.front": "正视",
     "view.aboveHint": "从上方看舞台：下方朝向座位",
     "view.frontHint": "从正面看舞台：越往上，灯挂得越高",
+    "stage.bringOver.other": "从另一视图添加 {count} 个图形",
+    "stage.bringOverHint": "同样的图形，在此视图中有自己的形状。左右位置和宽度在两个视图中相同。",
     "stage.floor": "地面",
     "stage.dragHintFront": "按灯具悬挂的高度拖动；放在地上的灯拖到最下面。左右与俯视图相同。",
     "stage.arrange": "布置舞台",
