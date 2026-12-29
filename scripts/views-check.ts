@@ -1,6 +1,6 @@
 // The stage from above and from the front (src/lib/views.ts). Run by `npm run check`.
 import assert from "node:assert/strict";
-import { putBack, seenFrom, UNSAID } from "../src/lib/views.ts";
+import { between, putBack, seenFrom, UNSAID } from "../src/lib/views.ts";
 import type { Show } from "../src/lib/api.ts";
 
 const show = { name: "S", stage: [{ id: "p", label: "Platform", x: 0, y: 0, width: 1, height: 1 }], front: [{ id: "f", label: "Drums", x: 0, y: 0.5, width: 0.1, height: 0.1 }],
@@ -36,5 +36,12 @@ assert.equal(front.stage[0].label, "Drums");
   putBack(s, f);
   const a = s.fixtures[0];
   assert.deepEqual([a.x, a.y, a.high ?? null, a.copies!.length], [0.5, 0.6, null, 0]);
+}
+{ // On the way: at the ends each view, halfway in the middle, left to right never moving.
+  const ys = (s: Show) => s.fixtures.flatMap((f) => [f, ...(f.copies ?? [])].map((p) => p.y));
+  ys(between(show, "front", 0)).forEach((y, i) => near(y, ys(show)[i]));
+  ys(between(show, "above", 1)).forEach((y, i) => near(y, ys(front)[i]));
+  near(between(show, "front", 0.5).fixtures[0].y, 0.15);
+  assert.equal(between(show, "front", 0.5).fixtures[0].x, 0.1);
 }
 console.log("views: fine");

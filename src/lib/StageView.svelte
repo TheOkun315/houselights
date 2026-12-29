@@ -63,6 +63,10 @@
   .preview { outline: 2px dashed var(--accent); outline-offset: -2px; }
   .before { position: absolute; right: 8px; bottom: 8px; z-index: 1; max-width: calc(100% - 16px); padding: 5px 10px; border-radius: 5px; background: var(--accent); color: #1b1405;
             font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+  /* The drawings of the other view come up while the lights slide there. */
+  .object { animation: appear .55s; }
+  @keyframes appear { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .object { animation: none; } }
   .object { position: absolute; border: 1px solid #3a3f46; border-radius: 5px; background: #23272c66; color: #9aa5b4; font-size: 11px;
             display: grid; place-items: end center; padding: 3px; pointer-events: none; }
   .empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; }

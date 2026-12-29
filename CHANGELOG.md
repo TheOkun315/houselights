@@ -6,6 +6,11 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.88.1 Beta (29 December 2026)
+
+- **Switching between From above and From the front, the lights slide to their other places,** so that you can follow each one, and the drawings fade in.
+  With **Reduce motion** on in the Mac's settings they change at once.
+
 ## 0.88.0 Beta (29 December 2026)
 
 - **The stage from above and from the front:** **Stage** and **Live** have a switch, **From above** and **From the front**. Left and right are the same in

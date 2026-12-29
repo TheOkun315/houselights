@@ -59,5 +59,7 @@
 {#if landing.length}<canvas bind:this={canvas} bind:clientWidth={width} bind:clientHeight={height} aria-hidden="true"></canvas>{/if}
 
 <style>
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; will-change: transform; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; will-change: transform; animation: appear .55s; }
+  @keyframes appear { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { canvas { animation: none; } }
 </style>

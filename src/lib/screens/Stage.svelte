@@ -502,6 +502,10 @@
   .aside b { color: var(--accent); }
   .aside select { max-width: 200px; }
   .arranging { background-image: radial-gradient(#33383f 1px, #0000 1.5px); background-size: 5% 5%; border-color: var(--accent); }
+  /* The drawings of the other view come up while the lights slide there. */
+  .object { animation: appear .55s; }
+  @keyframes appear { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .object { animation: none; } }
   .object { position: absolute; border: 1px solid #454b54; border-radius: 5px; background: #23272c99; color: #8c939c; font-size: 12px; display: grid; place-items: end center; padding: 4px; }
   .arranging .object { cursor: move; }
   .picked { border-color: var(--accent); }

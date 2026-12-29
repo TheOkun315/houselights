@@ -1,6 +1,6 @@
 {
   "name": "houselights",
-  "version": "0.88.0",
+  "version": "0.88.1",
   "description": "DMX lighting control for macOS",
   "type": "module",
   "scripts": {

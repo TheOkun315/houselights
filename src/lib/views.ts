@@ -19,6 +19,14 @@ export function seenFrom(show: Show, view: View): Show {
   return { ...show, stage: show.front ?? [], fixtures: show.fixtures.map((f) => ({ ...seen(f), ...(f.copies ? { copies: f.copies.map(seen) } : {}) })) };
 }
 
+/** On the way from one view to the other (Sam's idea, 29 Dec): each light between its two places, `k` from 0 (above) to 1 (front). What is
+ * drawn is already that of `view`. Only for looking at. */
+export function between(show: Show, view: View, k: number): Show {
+  const seen = seenFrom(show, view);
+  const slide = <T extends Place>(p: T): T => ({ ...p, y: p.y + (top(p) - p.y) * k });
+  return { ...seen, fixtures: show.fixtures.map((f) => ({ ...slide(f), ...(f.copies ? { copies: f.copies.map(slide) } : {}) })) };
+}
+
 /** Puts what was changed in the front view (made with `seenFrom` from `show`) back into the show: heights, and its drawings. */
 export function putBack(show: Show, changed: Show) {
   const before = new Map(show.fixtures.map((f) => [f.id, f]));

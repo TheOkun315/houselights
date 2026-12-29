@@ -1,6 +1,8 @@
 // State shared by all screens. The engine owns the truth; this is the UI's copy of it.
 import { hasContent } from "./merge";
-import { putBack, seenFrom, type View } from "./views";
+import { between, putBack, seenFrom, type View } from "./views";
+import { cubicInOut } from "svelte/easing";
+import { Tween } from "svelte/motion";
 import { difference } from "./changes";
 import { knownPanels } from "./knownPanels.svelte";
 import { listen } from "@tauri-apps/api/event";
@@ -38,8 +40,15 @@ class App {
   setView(view: View) {
     this.view = view;
     localStorage.setItem("stage.view", view);
+    // The lights slide to their other places, so that one can follow them; at once for whoever asked the Mac for less motion.
+    void this.#way.set(view === "front" ? 1 : 0, { duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 550 });
   }
-  readonly #seen = $derived(this.show && seenFrom(this.show, this.view));
+  readonly #way = new Tween(localStorage.getItem("stage.view") === "front" ? 1 : 0, { easing: cubicInOut });
+  readonly #seen = $derived.by(() => {
+    if (!this.show) return this.show;
+    const k = this.#way.current;
+    return k === (this.view === "front" ? 1 : 0) ? seenFrom(this.show, this.view) : between(this.show, this.view, k);
+  });
   /** The show as that view has it: what draws or arranges the stage uses this one. */
   get seen(): Show {
     return this.#seen;
