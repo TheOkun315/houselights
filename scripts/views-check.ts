@@ -80,4 +80,11 @@ assert.equal(front.stage[0].label, "Drums");
   lay(fresh, box("platform", 0, 0.6)); lay(fresh, box("pulpit", 0.2, 0.03));
   assert.equal(ids(fresh), "platform guitar far pulpit");
 }
+{ // Where a light lands stays, whichever view things are moved in, and is not touched by looking.
+  const s = structuredClone(show); s.fixtures[0].lands = { x: 0.4, y: 0.6, size: 0.1 };
+  const f = structuredClone(seenFrom(s, "front")), was = structuredClone(s);
+  Object.assign(f.fixtures[0], { x: 0.2, y: 0.5 });
+  putBack(s, f); share(was, s, "front");
+  assert.deepEqual([s.fixtures[0].lands, s.fixtures[0].high, s.fixtures[0].y], [{ x: 0.4, y: 0.6, size: 0.1 }, 0.5, 0.2]);
+}
 console.log("views: fine");

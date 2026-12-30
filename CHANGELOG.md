@@ -6,6 +6,11 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.90.2 Beta (29 December 2026)
+
+- **The pools of light on the stage are see-through:** a soft tint that fades out from the middle, fainter as the light is dimmed. Where several fall on one place they no
+  longer add up to a solid colour, so what is drawn underneath can always be read.
+
 ## 0.90.1 Beta (29 December 2026)
 
 - **The microphone is let go when listening stops.** After **Listen** in **Light show from a song**, or with a chosen sound input in the level meter and in following
