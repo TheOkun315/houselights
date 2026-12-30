@@ -6,6 +6,11 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.90.3 Beta (29 December 2026)
+
+- **Pools of light melt into one wash:** a row of lights side by side shows as one even band of light, without brighter stripes where they overlap. Different colours on
+  one place mix as light does, red and green to yellow.
+
 ## 0.90.2 Beta (29 December 2026)
 
 - **The pools of light on the stage are see-through:** a soft tint that fades out from the middle, fainter as the light is dimmed. Where several fall on one place they no
