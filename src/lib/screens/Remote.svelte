@@ -9,6 +9,7 @@
   import { kindOf, panelUpdates } from "../panelUpdates.svelte";
   import DraftInput from "../DraftInput.svelte";
   import ClockSection from "../ClockSection.svelte";
+  import HubsSection from "../HubsSection.svelte";
   import ProPresenterSection from "../ProPresenterSection.svelte";
   import Modal from "../Modal.svelte";
   import { t, tn, pieces, message } from "../i18n.svelte";
@@ -1048,6 +1049,8 @@
           </details>
         {/each}
     </details>
+
+    <HubsSection />
 
     <ProPresenterSection bind:open={proPresenterOpen} />
 

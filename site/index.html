@@ -139,7 +139,7 @@
 <section id="download">
   <h2>Download and install</h2>
   <a class="get" href="LightUsher.zip" download>Download LightUsher.zip</a>
-  <p class="version">Version 0.90.3 Beta, 29 December 2026. <a href="#whats-new">What's new</a></p>
+  <p class="version">Version 0.91.0 Beta, 29 December 2026. <a href="#whats-new">What's new</a></p>
   <ol>
     <li>Double-click <code>LightUsher.zip</code>. A folder opens with the app, the README and example shows. To look around before connecting anything, open <code>Worship Service.json</code> with <b class="ui">File › Open Show…</b>: a made-up church's whole service, the one in these pictures. New to lighting? The <a href="tutorial.html">step-by-step tutorial</a> builds a smaller show from nothing, with a show to download for each step (they are in the zip's <code>Tutorial</code> folder too).</li>
     <li>Drag <b class="ui">LightUsher</b> into <b class="ui">Applications</b>.</li>
@@ -422,12 +422,12 @@
   <!-- WHATS-NEW -->
 <p>LightUsher was called HouseLights until version 0.73.1, and the notes of those versions say so.</p>
 <p>Version numbers: <b>1.0.1, 1.0.2</b> fix things and add nothing new to learn. <b>1.1, 1.2</b> add features. <b>2.0</b> only if show files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with each release.</p>
+<h3 id="v0.91.0">0.91.0 Beta (29 December 2026)</h3>
+<ul><li><b>Zigbee hubs have a place of their own on Remote,</b> below the touch panels, also before the first one is there. The button is now called <b>Set up hubs and rooms…</b>, here and on <b>Live</b>, and it adds plugs as well as switches.</li><li><b>The first building hub has run on a real board,</b> a XIAO ESP32-C5: it starts, keeps its name, opens its Zigbee network, gets its Wi-Fi over the cable, and is found again without it. UNTESTED: a real switch or plug, and several hubs together.</li><li><b>Hub program 9:</b> the board's extra memory stays off, since this chip can hang on a restart with it, and a hub can say how it is doing (<code>HEALTH</code>).</li></ul>
 <h3 id="v0.90.3">0.90.3 Beta (29 December 2026)</h3>
 <ul><li><b>Pools of light melt into one wash:</b> a row of lights side by side shows as one even band of light, without brighter stripes where they overlap. Different colours on one place mix as light does, red and green to yellow.</li></ul>
 <h3 id="v0.90.2">0.90.2 Beta (29 December 2026)</h3>
 <ul><li><b>The pools of light on the stage are see-through:</b> a soft tint that fades out from the middle, fainter as the light is dimmed. Where several fall on one place they no longer add up to a solid colour, so what is drawn underneath can always be read.</li></ul>
-<h3 id="v0.90.1">0.90.1 Beta (29 December 2026)</h3>
-<ul><li><b>The microphone is let go when listening stops.</b> After <b>Listen</b> in <b>Light show from a song</b>, or with a chosen sound input in the level meter and in following the band, the microphone stayed on until LightUsher quit. Nothing it heard was kept or sent anywhere. The fault was in a sound library, which is updated.</li></ul>
 <p><a href="releases.html"><b>Every release since the first</b></a></p>
 <!-- /WHATS-NEW -->
 </section>

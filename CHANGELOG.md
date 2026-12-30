@@ -6,6 +6,14 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.91.0 Beta (29 December 2026)
+
+- **Zigbee hubs have a place of their own on Remote,** below the touch panels, also before the first one is there. The button is now called **Set up hubs and rooms…**, here
+  and on **Live**, and it adds plugs as well as switches.
+- **The first building hub has run on a real board,** a XIAO ESP32-C5: it starts, keeps its name, opens its Zigbee network, gets its Wi-Fi over the cable, and
+  is found again without it. UNTESTED: a real switch or plug, and several hubs together.
+- **Hub program 9:** the board's extra memory stays off, since this chip can hang on a restart with it, and a hub can say how it is doing (`HEALTH`).
+
 ## 0.90.3 Beta (29 December 2026)
 
 - **Pools of light melt into one wash:** a row of lights side by side shows as one even band of light, without brighter stripes where they overlap. Different colours on

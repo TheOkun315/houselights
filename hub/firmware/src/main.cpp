@@ -1,13 +1,14 @@
 // Building hub: speaks Zigbee to wall switches and bulbs around the building, for LightUsher. See hub/README.md.
 //
 // One program for every hub. The main hub starts the building's Zigbee network and lets new switches in; the others join it
-// and pass everything on. UNTESTED: no C5 board has run this yet.
+// and pass everything on. The first C5 board ran this on 29 Dec 2026.
 //
 // It is set up once over USB and then hangs anywhere there is power: the same lines go over Wi-Fi (TCP, port 7703), but only
 // with somebody who proves the key LightUsher gave it over USB. It answers whoever has the key, so it needs no particular Mac.
 //
 // Over USB (115200, one line each; LightUsher or a person can type them):
 //   HELLO              -> HELLO:houselights-hub:<program>:<chip>:<main|extra>:<name>   (also said every second)
+//   HEALTH             -> HEALTH:<seconds up>:<why it last started>:<bytes free>:<least there ever was>:<biggest piece>
 //   NAME:<name>           up to 20 letters, shown on the screen
 //   MAIN:<1|0>            this hub starts the network (1) or joins one (0); forgets its network and restarts
 //   PAIR:<seconds>        lets new switches in, 0 to 180; only the main hub
@@ -71,7 +72,7 @@
 #define HUB_BOARD "c5"
 #endif
 
-static const char *VERSION = "8";
+static const char *VERSION = "9";
 static const uint16_t WIFI_PORT = 7703;
 static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000;
 static const int SCREEN_SDA = SCREEN_SDA_PIN, SCREEN_SCL = SCREEN_SCL_PIN, SCREEN_ADDRESS = 0x3C;
@@ -706,6 +707,12 @@ static void onLine(const std::string &line) {
   bool panel = asking && asking->panel;
   if (panel && kind != "HELLO" && kind != "LIGHTS" && kind != "SET") return answer("ERR:only for LightUsher");
   if (!panel) hostAt = millis() | 1;  // the screen's dot for LightUsher
+  if (kind == "HEALTH") {
+    // Why as the chip counts them: 1 power, 3 told to, 4 crash, 5 to 7 watchdog, 9 too little power, 11 USB.
+    answer("HEALTH:%lu:%d:%u:%u:%u", millis() / 1000, int(esp_reset_reason()), unsigned(ESP.getFreeHeap()), unsigned(ESP.getMinFreeHeap()),
+           unsigned(ESP.getMaxAllocHeap()));
+    return;
+  }
   if (kind == "HELLO") {
     trustProgram(!panel && (asking || network.empty()));  // a new program is good when LightUsher can bring the next one
     answer("%s", helloLine().substr(0, helloLine().size() - 1).c_str());

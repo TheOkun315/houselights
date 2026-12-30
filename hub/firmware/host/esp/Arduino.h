@@ -57,9 +57,13 @@ struct FakeSerial {
 inline FakeSerial Serial;
 struct FakeEsp {
   uint64_t getEfuseMac() { return 0xF6E5D4C3B2A1ULL; }
+  unsigned getFreeHeap() { return 160000; }
+  unsigned getMinFreeHeap() { return 150000; }
+  unsigned getMaxAllocHeap() { return 140000; }
   void restart() { puts("#restart"), fflush(stdout), exit(7); }
 };
 inline FakeEsp ESP;
+inline int esp_reset_reason() { return 1; }
 
 // The hub's own clock: setting it leaves this Mac's alone.
 inline time_t clockOffset;

@@ -1,14 +1,17 @@
 # Building hub
 
-An ESP32-C5 that speaks Zigbee to wall switches and bulbs around the building, for LightUsher. **UNTESTED: it builds, but no
-board has run it yet.** It has run on a Mac with a made-up plug (below).
+An ESP32-C5 that speaks Zigbee to wall switches and bulbs around the building, for LightUsher. **First run on a real
+XIAO ESP32-C5 on 29 Dec 2026:** it starts, starts its Zigbee network, opens pairing, keeps its name over restarts, shows its
+screen, and gets its Wi-Fi from LightUsher over the cable; unplugged and on a charger it was back within 40 seconds. UNTESTED: a real switch or
+plug, an update over Wi-Fi, and a second hub. It has run on a Mac with a made-up plug (below).
 
 ## Parts
 
 - **Seeed's XIAO ESP32-C5, pre-soldered** (8 MB): nothing to solder. Its program slots are 3 MB, and the program fills half
   of one. Another ESP32-C5 board works too, 16 MB (N16R8) or 4 MB (N4), but not an S3: that has no Zigbee radio.
   [The one we bought](https://www.amazon.com/gp/product/B0GWQ8K461/).
-- Its antenna: press it onto the small round gold socket **before the board gets power**.
+- Its antenna: press it onto the small round gold socket **before the board gets power**. Ours is Seeed's FPC Antenna A-01, 40 x 20 mm with an
+  80 mm cable.
 - A 0.96" OLED screen, 128x64, SSD1306, four pins, and four female-to-female jumper wires. Or Seeed's XIAO expansion base,
   which has the same screen built in: the board plugs into it. The hub works without a screen.
   [The one we use](https://www.amazon.com/gp/product/B09C5K91H7/), on a 27 x 27 mm board, which the case below is drawn for. A newer,
@@ -37,7 +40,7 @@ The name on top. Then a full dot for what is there and a ring for what is missin
 A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, and nothing is plugged into the Mac.
 
 1. Put the program on it (step 1 below), and leave it plugged in with LightUsher open.
-2. **Live › Rooms › Set up rooms…**, under **Hubs**: give it a name, then **Same Wi-Fi as the panels** or **Set up Wi-Fi…**.
+2. **Remote › Zigbee hubs › Set up hubs and rooms…** (also on **Live**, under **Rooms**), under **Hubs**: give it a name, then **Same Wi-Fi as the panels** or **Set up Wi-Fi…**.
 3. When it says **ready on** your network, unplug it and hang it up. LightUsher finds it again within seconds, also when its
    address changes. **Not answering** means that it has no power or no Wi-Fi.
 
@@ -64,10 +67,10 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
 5. Press the switch by hand. The hub should say so within 20 seconds, or at once if the switch reports by itself.
 6. Unplug the hub and plug it in again: `LIGHTS` should still list the switch, and `SET` should still work.
 
-7. Set times: in **Set up rooms… › Set times**, let the switch go on two minutes from now, close LightUsher and wait. Then once more
+7. Set times: in **Set up hubs and rooms… › Set times**, let the switch go on two minutes from now, close LightUsher and wait. Then once more
    with the hub's plug pulled for a few seconds first: with internet it finds the time again by itself.
 
-With LightUsher open instead: the hub shows up on **Live** under **Rooms**, and **Set up rooms… › Add a switch** does step 2.
+With LightUsher open instead: the hub shows up on **Live** under **Rooms**, and **Set up hubs and rooms… › Add a switch or plug** does step 2.
 
 **Without a board:** `bash hub/firmware/host/run.sh` runs the same program on a Mac with a made-up plug, and
 `python3 hub/firmware/host/test_hub.py` checks what it lets in, what it refuses and how it takes an update. Only that Mac reaches it;
@@ -76,7 +79,7 @@ with `HUB_ADDRESS=<the Mac's address>` in front, real panels on the Wi-Fi do too
 **After changing the program:** raise `VERSION` in `main.cpp` and `HUB_PROGRAM` in `src-tauri/engine/src/hubs.rs`, build `xiao`, and copy
 `.pio/build/xiao/firmware.bin` to `hub/prebuilt/xiao-update.bin`. LightUsher carries that file. Other boards are updated over USB.
 
-All commands are at the top of `firmware/src/main.cpp`. Pictures of the screen: build `firmware/preview/main.cpp`.
+`HEALTH` says how long a hub has been on, why it last started and how much memory it has left. All commands are at the top of `firmware/src/main.cpp`. Pictures of the screen: build `firmware/preview/main.cpp`.
 
 ## A case (drawn, UNTESTED: nothing but the wire test has been printed)
 
