@@ -6,6 +6,17 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.98.0
+
+- **The hub's lights in Home Assistant, also with the Mac off** (hub program 19). For whoever already has Home Assistant: put LightUsher's add-on into it once, press **Copy the code
+  for Home Assistant** under **Building**, and paste it there. The lights appear with their names and rooms. No broker, and nothing is paired again. How:
+  [hub/home-assistant](https://github.com/TheOkun315/lightusher/tree/main/hub/home-assistant). Tried with a real Home Assistant, two real hubs and two plugs: 128 of 128 orders, also through the second hub
+  while the main one was silent. Not tried: Home Assistant on another computer.
+  - The code lets it switch these lights and see how they are, and nothing else: no set times, no updates, no stage lights. The hubs' own key stays on this Mac.
+- **A light that does not answer within 2.5 seconds is asked through the other hub too**, from LightUsher as well. Just after the main hub had been away, a far lamp did not
+  answer it for half a minute, while the second hub reached it all along.
+- With two hubs, a lamp could for a moment show as it was long ago, after the second hub had stood in. No longer.
+
 ## 0.97.1
 
 Nothing new to learn: two reviews of the hubs and of the Home Assistant connection, and what they found put right (hub program 18).

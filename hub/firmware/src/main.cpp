@@ -44,6 +44,8 @@
 //   KEY:<of "hub:<challenge>:<the address it called>">:<32 hex digits of its own>
 //                      -> OK:key:<of "house:<those digits>">, or ERR and the end
 //   KEY:<of "room:...">   the same from a touch panel for one room, which may then only say HELLO, LIGHTS and SET
+//   KEY:<of "ha:...">     the same from Home Assistant, with a key of its own: HMAC-SHA256 of "home-assistant" with the building's key, in hex.
+//                         Nobody gets from that one to the building's, and it opens no more than a touch panel's does
 //   UPDATE:<bytes>:<SHA-256>:<of "update:<challenge>:<SHA-256>">, then the program itself
 //   FRONT:<bytes>:<SHA-256>:<of "front:<challenge>:<SHA-256>">, then the program for the board that does the Wi-Fi
 //                      -> OK:updated and a restart. A new program nobody can reach within three minutes, or
@@ -84,7 +86,7 @@
 #define HUB_BOARD "c5"
 #endif
 
-static const char *VERSION = "18";
+static const char *VERSION = "19";
 static const uint16_t WIFI_PORT = 7703;
 static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SEARCH_MS = 300000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000, MAIN_ASK_MS = 15000, MAIN_GONE_MS = 50000, DEAF_MS = 60000, TAKING_MS = 60000, FRONT_GONE_MS = 60000;
 static const int SCREEN_SDA = SCREEN_SDA_PIN, SCREEN_SCL = SCREEN_SCL_PIN, SCREEN_ADDRESS = 0x3C;
@@ -122,7 +124,8 @@ struct Job {
 struct Caller {
   NetworkClient net;
   std::string line, challenge;
-  bool there = false, proven = false, tooLong = false, panel = false, wired = false;  // wired: through the board that does the Wi-Fi
+  bool there = false, proven = false, tooLong = false, panel = false, home = false, wired = false;  // panel: only the lights, for a touch panel or (home) Home Assistant;
+                                                                                                                 // wired: through the board that does the Wi-Fi
   uint8_t number = 0;                                                                     // there, new for every caller
   uint32_t since = 0, heardAt = 0, helloAt = 0;
 };
@@ -192,7 +195,7 @@ static void drop(Caller &c) {
   if (c.wired && c.there) tellFront("X" + whoIs(c));
   c.net.stop();
   c.line.clear(), c.challenge.clear();
-  c.there = c.proven = c.tooLong = c.panel = c.wired = false, c.number = 0;
+  c.there = c.proven = c.tooLong = c.panel = c.home = c.wired = false, c.number = 0;
 }
 
 /** Never waits: somebody who does not listen is dropped, so that one closed laptop cannot hold up the lights. */
@@ -584,7 +587,7 @@ static bool isHex(const std::string &text, size_t length) {
 }
 
 /** Proof of the key for one purpose, so that an answer to one question never answers another. */
-static std::string proof(const std::string &text) {
+static std::string proof(const std::string &text, const std::string &key = ::key) {
   uint8_t out[32];
   mbedtls_md_hmac(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), (const uint8_t *)key.data(), key.size(), (const uint8_t *)text.data(),
                   text.size(), out);
@@ -960,6 +963,10 @@ static void ask(const Light &light, bool on, bool sure) {
   if (!sure) dueSince = 0;  // somebody wants something else since
   jobs.erase(std::remove_if(jobs.begin(), jobs.end(), [&](Job &j) { return sameLight(j.light, light); }), jobs.end());
   jobs.push_back({light, on, sure});
+  // From here on only what it says itself counts: whoever asks for the list meanwhile must not take an old word for the answer.
+  std::lock_guard<std::mutex> hold(listLock);
+  for (auto &l : list)
+    if (sameLight(l, light)) l.on = -1;
 }
 
 /** How long after each try the next one goes, while the light has not said that it did it. The last of them only when nobody is there to see. */
@@ -1134,7 +1141,7 @@ static void onLine(const std::string &line) {
     answer("%s", wifi.substr(0, wifi.size() - 1).c_str());
     if (!panel && front) answer("%s", frontLine().substr(0, frontLine().size() - 1).c_str());
     if (!panel && (isMain || !list.empty())) answer("%s", timesLine().c_str());
-    if (!panel && !isMain) answer("%s", standbyLine().substr(0, standbyLine().size() - 1).c_str());
+    if ((!panel || asking->home) && !isMain) answer("%s", standbyLine().substr(0, standbyLine().size() - 1).c_str());
     return;
   }
   if (kind == "TIMES") {
@@ -1403,14 +1410,16 @@ static void onWifiLine(Caller &c, const std::string &line) {
     std::string proven = line.size() == 101 ? line.substr(4, 64) : "", theirs = line.size() == 101 ? line.substr(69) : "";
     std::string rest = c.challenge + ":" + wifiAddress();
     bool host = same(proven, proof("hub:" + rest));
-    c.panel = !host && same(proven, proof("room:" + rest));
+    std::string house = proof("home-assistant");
+    c.home = !host && same(proven, proof("ha:" + rest, house));
+    c.panel = c.home || (!host && same(proven, proof("room:" + rest)));
     if (line.compare(0, 4, "KEY:") || !isHex(theirs, 32) || (!host && !c.panel)) {
       answer("ERR:wrong key");
       drop(c);
     } else {
       c.proven = true;
       if (c.wired) tellFront("K" + whoIs(c));
-      answer("OK:key:%s", proof("house:" + theirs).c_str());
+      answer("OK:key:%s", proof("house:" + theirs, c.home ? house : key).c_str());
     }
   }
   asking = nullptr;
@@ -1675,7 +1684,10 @@ void loop() {
   // Every word on Wi-Fi takes the radio from the lights: there it says so less often.
   if (millis() - helloAt > HELLO_MS) helloAt = millis(), Serial.print(helloLine().c_str());
   for (auto &c : callers)
-    if (c.proven && millis() - c.helloAt > (c.panel ? PANEL_HELLO_MS : WIFI_HELLO_MS)) c.helloAt = millis(), sendTo(c, helloLine());
+    if (c.proven && millis() - c.helloAt > (c.panel && !c.home ? PANEL_HELLO_MS : WIFI_HELLO_MS)) {
+      c.helloAt = millis();
+      sendTo(c, c.home && !isMain ? helloLine() + standbyLine() : helloLine());
+    }
   if (pairUntil && (int32_t)(millis() - pairUntil) >= 0) pairUntil = 0;
   serviceUsb();
   serviceFront();

@@ -14,6 +14,9 @@
   let token = $state("");
   let there = $state<api.HaLight[]>([]);
   let find = $state("");
+  let copied = $state(false);
+  // Lights of a hub on Wi-Fi: those Home Assistant can have too (hub/home-assistant).
+  const hubs = $derived((building?.hubs.some((h) => h.wifi?.address) || !!building?.away.length) && !!building?.lights.some((l) => !l.id.startsWith("ha:")));
   let chosen = $state<string[]>([]);
   const known = $derived(new Set(building?.lights.map((l) => l.id)));
   const shown = $derived(there.filter((l) => !known.has(l.id) && `${l.name} ${l.id}`.toLowerCase().includes(find.trim().toLowerCase())));
@@ -38,6 +41,11 @@
     app.attempt(async () => {
       await api.haAdd($state.snapshot(chosen));
       open = "no";
+    });
+  const copy = () =>
+    app.attempt(async () => {
+      await api.haCopyCode();
+      copied = true;
     });
   const disconnect = () =>
     app.attempt(async () => {
@@ -86,6 +94,16 @@
       <button type="button" class="primary" disabled={!chosen.length} onclick={add}>{t("ha.add", { count: chosen.length })}</button>
       <button type="button" class="quiet" onclick={() => (open = "no")}>{t("modal.cancel")}</button>
     </div>
+  {/if}
+{/if}
+{#if hubs}
+  <div class="row">
+    <p class="muted small grow">{t("ha.other")}</p>
+    <button type="button" class="quiet" onclick={copy}>{t("ha.copy")}</button>
+  </div>
+  {#if copied}
+    <p class="small" role="status">{t("ha.copied")}</p>
+    <p class="muted small">{t("ha.first", { where: "github.com/TheOkun315/lightusher/tree/main/hub/home-assistant" })}</p>
   {/if}
 {/if}
 

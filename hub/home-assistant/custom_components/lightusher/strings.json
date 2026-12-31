@@ -1,0 +1,29 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "The lights of LightUsher's building hubs",
+        "description": "On the Mac, in LightUsher, open **Building** and press **Copy the code for Home Assistant**. Paste it here. With it Home Assistant can switch the lights and see how they are, and nothing else. After new names or hubs, copy it again and choose **Reconfigure**.",
+        "data": {
+          "code": "Code from LightUsher"
+        }
+      }
+    },
+    "error": {
+      "not_a_code": "That is not the whole code. Copy it again in LightUsher, and paste all of it.",
+      "refused": "The hub does not accept this code. Its program may be too old: in LightUsher, update the hubs, then copy the code again.",
+      "cannot_connect": "No hub was reached. It has to be on, and on the same network as Home Assistant."
+    },
+    "abort": {
+      "already_configured": "These hubs were here already. Names and addresses have been brought up to date.",
+      "reauth_successful": "The new code works.",
+      "reconfigure_successful": "Names and addresses have been brought up to date.",
+      "other_building": "That code is from another building's hubs. Add the integration once more for those."
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "The light did not answer, so it may not have switched."
+    }
+  }
+}

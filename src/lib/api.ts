@@ -446,6 +446,8 @@ export type HaLight = { id: string; name: string; on: boolean | null };
 export const haConnect = (address: string, token: string) => invoke<void>("ha_connect", { address, token });
 export const haDisconnect = () => invoke<void>("ha_disconnect");
 export const haLights = () => invoke<HaLight[]>("ha_lights");
+/** Puts the code for LightUsher's add-on in Home Assistant on the clipboard. */
+export const haCopyCode = () => invoke<void>("ha_copy_code");
 export const haAdd = (ids: string[]) => invoke<void>("ha_add", { ids });
 /** A Wi-Fi signal in words: strong from -67 dBm, weak below -75 (where touches start to go astray). */
 export const signalWord = (dbm: number) => (dbm >= -67 ? "strong" : dbm >= -75 ? "fair" : "weak");

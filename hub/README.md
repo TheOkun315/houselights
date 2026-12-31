@@ -62,6 +62,7 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
   14 of 14 orders were confirmed, most within 0.12 s. Meanwhile nothing new can join, and a press on a wall switch shows up to 20 seconds
   later. A set time that comes before it is sure that the main hub is gone is done as soon as it is (hub program 18; real boards: 23 seconds late).
   UNTESTED: hours without the main hub, and room panels, which look for whichever hub is the main one.
+- **Home Assistant** can switch the hubs' lights too, also with the Mac off, with the add-on in [home-assistant/](home-assistant/README.md) (hub program 19).
 - **A hub that hears nobody starts again by itself** (hub program 17). After 2 of some 190 restarts the first real hub was deaf: it sent, but Zigbee threw away all that
   came in, and nobody took what it sent. The next start put it right. So a hub that has asked its lights in vain for a minute starts again; if that does not help (every
   light may be off at the wall), after ten minutes, an hour, and every six hours. The cause is not found yet.

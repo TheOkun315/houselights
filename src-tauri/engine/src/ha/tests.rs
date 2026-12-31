@@ -182,6 +182,7 @@ fn serve(socket: &mut TcpStream, shared: &Mutex<FakeState>, stop: &AtomicBool) {
             let mut list = vec![
                 serde_json::json!({"entity_id":"switch.porch", "state":"off", "attributes":{"friendly_name":"Porch"}}),
                 serde_json::json!({"entity_id":"lock.door", "state":"locked"}),
+                serde_json::json!({"entity_id":"light.ours", "state":"off", "attributes":{"friendly_name":"Ours", "lightusher":true}}),
                 serde_json::json!({"entity_id":"light.bad/path", "state":"off"}),
                 serde_json::json!({"entity_id":"script.all", "state":"off"}),
             ];
@@ -363,6 +364,7 @@ fn ha_worker_switches_hears_others_recovers_and_keeps_removed_lights_unknown() {
     connect(&fake.address, TOKEN).unwrap();
     wait(|| view().status == Status::Connected);
     let choices = lights();
+    assert!(!choices.iter().any(|l| l.name == "Ours"), "from our own hubs, so it is here already");
     let id = choices
         .iter()
         .find(|l| l.name == "Hall")

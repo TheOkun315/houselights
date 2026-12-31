@@ -32,13 +32,17 @@ const SAY_HELLO: Duration = Duration::from_secs(2);
 const ASK_LIGHTS: Duration = Duration::from_secs(30);
 /// A light that has not done what was asked by then is not answering.
 const ANSWER_WITHIN: Duration = Duration::from_secs(5);
+/// By then another hub is asked too.
+const ASK_TOO: Duration = Duration::from_millis(2500);
+/// For so long a hub goes on trying what it was asked.
+const STILL_TRYING: Duration = Duration::from_secs(20);
 pub const PAIR_SECONDS: u64 = 120;
 pub const NAME_LENGTH: usize = 40;
 /// Hubs on Wi-Fi answer here, and say every few seconds over UDP that they are there.
 const WIFI_PORT: u16 = 7703;
 /// The hub program LightUsher carries. Must match VERSION in the hub's main.cpp (a test checks), and
 /// hub/prebuilt/xiao-update.bin must be that build.
-pub const HUB_PROGRAM: u32 = 18;
+pub const HUB_PROGRAM: u32 = 19;
 /// The first program that proves the key over Wi-Fi as it is done here.
 const WIFI_PROGRAM: u32 = 4;
 pub(crate) static UPDATE_XIAO: &[u8] = include_bytes!("../../../hub/prebuilt/xiao-update.bin");
@@ -54,6 +58,8 @@ const HUB_NAME_LENGTH: usize = 20;
 const DIAL_AGAIN: Duration = Duration::from_secs(5);
 /// A switch may take this long to say it is there after the time for adding ran out.
 const JOIN_GRACE: Duration = Duration::from_secs(15);
+/// The first program that has a door for Home Assistant.
+const HOME_PROGRAM: u32 = 19;
 /// The first program that gives a copy of its place, and takes one.
 const PLACE_PROGRAM: u32 = 16;
 /// A copy older than this is made anew.
@@ -216,6 +222,8 @@ struct Connected {
 struct Heard {
     on: Option<bool>,
     asked: Option<(bool, Instant)>,
+    /// When another hub was asked too, because it did not answer through the main one.
+    also: Option<Instant>,
 }
 
 #[derive(Default)]
@@ -346,8 +354,18 @@ pub fn set(ids: &[String], on: bool) -> Result<(), String> {
         // it, one that stands in.
         let at = state.hubs.iter().position(|c| c.hub.main).or_else(|| state.hubs.iter().position(|c| c.hub.stands_in.is_some())).unwrap_or(0);
         for id in &ours {
-            state.heard.entry(id.clone()).or_default().asked = Some((on, Instant::now()));
-            state.hubs[at].out.push(format!("SET:{id}:{}\n", if on { "on" } else { "off" }));
+            let heard = state.heard.entry(id.clone()).or_default();
+            heard.asked = Some((on, Instant::now()));
+            // Another hub that was asked just now may still be trying the opposite.
+            let both = heard.also.is_some_and(|at| at.elapsed() < STILL_TRYING);
+            if both {
+                heard.also = Some(Instant::now());
+            }
+            for (i, hub) in state.hubs.iter_mut().enumerate() {
+                if i == at || (both && hub.hub.stands_in.is_some()) {
+                    hub.out.push(format!("SET:{id}:{}\n", if on { "on" } else { "off" }));
+                }
+            }
         }
     }
     if theirs.is_empty() {
@@ -698,6 +716,23 @@ fn hear_copy(state: &mut State, device: &str, part: &str) {
     });
 }
 
+/// For LightUsher's add-on in Home Assistant (hub/home-assistant): where the hubs are, what the lights are called, and a key that lets it switch
+/// them and see how they are, and nothing else. Only what follows from the hubs' key is given away, never that one. Written in hex, to be pasted.
+pub fn for_home_assistant() -> Result<String, String> {
+    let key = key().ok_or("This Mac could not make the hubs' key")?;
+    let state = state();
+    if state.hubs.iter().any(|c| c.hub.program.parse().unwrap_or(0) < HOME_PROGRAM) {
+        return Err("Update the hubs first: their program does not know Home Assistant yet".into());
+    }
+    let hubs: BTreeMap<&String, &String> = state.kept.hubs.iter().filter(|(_, hub)| !hub.address.is_empty()).map(|(id, hub)| (id, &hub.address)).collect();
+    if hubs.is_empty() {
+        return Err("Put a hub on Wi-Fi first".into());
+    }
+    let lights: BTreeMap<&String, [&str; 2]> = state.kept.lights.iter().filter(|(id, _)| is_light_id(id)).map(|(id, l)| (id, [l.name.as_str(), l.room.as_str()])).collect();
+    let code = serde_json::json!({ "key": crate::panel::hmac_hex(key.as_bytes(), b"home-assistant"), "hubs": hubs, "lights": lights });
+    Ok(format!("LightUsher-1-{}", code.to_string().bytes().map(|b| format!("{b:02x}")).collect::<String>()))
+}
+
 /// Takes a hub that is not there any more off the list. It is found again only after USB.
 pub fn forget_hub(id: &str) -> Result<(), String> {
     let mut state = state();
@@ -880,7 +915,7 @@ fn send_program(id: &str, address: &str, order: &str, program: &[u8]) -> Result<
 pub fn find_wireless() {
     let _ = std::thread::Builder::new().name("building hubs".into()).spawn(|| {
         // Only for hubs that got a new address. When the port is taken, their last address still works.
-        let calls = UdpSocket::bind(("0.0.0.0", WIFI_PORT)).ok();
+        let calls = shared_port().ok();
         if let Some(calls) = &calls {
             let _ = calls.set_read_timeout(Some(Duration::from_secs(1)));
         }
@@ -892,6 +927,14 @@ pub fn find_wireless() {
             dial_missing();
         }
     });
+}
+
+/// Home Assistant with LightUsher's add-on may be on this Mac too, and listens for the same calls: each of the two hears every one.
+fn shared_port() -> std::io::Result<UdpSocket> {
+    let socket = socket2::Socket::new(socket2::Domain::IPV4, socket2::Type::DGRAM, None)?;
+    socket.set_reuse_port(true)?;
+    socket.bind(&SocketAddr::from(([0, 0, 0, 0], WIFI_PORT)).into())?;
+    Ok(socket.into())
 }
 
 /// Waits up to a second for a hub to say on the network that it is there.
@@ -1101,8 +1144,12 @@ fn hear(state: &mut State, device: &str, line: &str) -> bool {
         "off" => Some(false),
         _ => None,
     };
+    // A repeater asks no light how it is while the main hub is there, so what it lists may be long past. Its word counts for what it was asked to do.
+    let main = state.hubs.iter().any(|c| c.hub.main);
+    let past = main && state.hubs.iter().any(|c| c.device == device && !c.hub.main);
     let heard = state.heard.entry(id.into()).or_default();
-    if on.is_some() {
+    let helped = heard.also.is_some_and(|at| at.elapsed() < STILL_TRYING) && heard.asked.is_some_and(|(want, _)| on == Some(want));
+    if on.is_some() && (!past || helped) {
         heard.on = on;
         heard.asked = heard.asked.filter(|(want, _)| on != Some(*want));
     }
@@ -1162,15 +1209,36 @@ pub fn talk<P: Read + Write>(port: &mut P, device: &str, hello: &str, on: impl F
             list_at = Some(Instant::now());
             out += "LIGHTS\n";
         }
-        if let Some(connected) = state().hubs.iter_mut().find(|c| c.device == device) {
+        let mut state = state();
+        ask_too(&mut state);
+        if let Some(connected) = state.hubs.iter_mut().find(|c| c.device == device) {
             connected.out.drain(..).for_each(|line| out += &line);
         }
+        drop(state);
         if !out.is_empty() && port.write_all(out.as_bytes()).is_err() {
             break;
         }
     }
     state().hubs.retain(|c| c.device != device);
     crate::journal::note(format!("Building hub {}: gone", hub.name));
+}
+
+/// A light that did not answer through the main hub is asked through the others that know it. When the main one has been away for a while it finds
+/// the way to a far light only after half a minute; a repeater near it is there all along (real hubs, 31 Dec 2026).
+fn ask_too(state: &mut State) {
+    let others = |c: &&mut Connected| !c.hub.main && c.hub.stands_in.is_some();
+    if !state.hubs.iter().any(|c| c.hub.main) || state.hubs.iter_mut().find(others).is_none() {
+        return;
+    }
+    for (id, heard) in state.heard.iter_mut().filter(|(id, _)| is_light_id(id)) {
+        let Some((want, at)) = heard.asked.filter(|(want, at)| heard.on != Some(*want) && (ASK_TOO..ANSWER_WITHIN).contains(&at.elapsed())) else { continue };
+        if heard.also.is_none_or(|also| also < at) {
+            heard.also = Some(Instant::now());
+            for hub in state.hubs.iter_mut().filter(others) {
+                hub.out.push(format!("SET:{id}:{}\n", if want { "on" } else { "off" }));
+            }
+        }
+    }
 }
 
 /// The building is one for the whole program, so tests that change it take turns.
@@ -1185,7 +1253,7 @@ pub(crate) fn test_turn() -> MutexGuard<'static, ()> {
 pub(crate) fn test_light(id: &str, name: &str, room: &str, on: bool) {
     let mut state = state();
     state.kept.lights.insert(id.into(), Given { name: name.into(), room: room.into() });
-    state.heard.insert(id.into(), Heard { on: Some(on), asked: None });
+    state.heard.insert(id.into(), Heard { on: Some(on), ..Heard::default() });
 }
 
 /// A hub that is there: what LightUsher asks it is returned by the next call, and it does all of it at once.
@@ -1540,6 +1608,30 @@ mod tests {
         // The main one does it while it is there, then the other.
         set(&["00158D0001A2B3C4:1".into()], true).unwrap();
         assert!(state().hubs[1].out.is_empty());
+        // It does not answer through the main one: the other is asked too, once, and then of every change while it may still be trying.
+        let too = || {
+            ask_too(&mut state());
+            std::mem::take(&mut state().hubs[1].out)
+        };
+        assert!(too().is_empty(), "not at once");
+        let late = |by: Duration| state().heard.get_mut("00158D0001A2B3C4:1").unwrap().asked.as_mut().unwrap().1 -= by;
+        late(ASK_TOO);
+        assert_eq!(too(), ["SET:00158D0001A2B3C4:1:on\n"]);
+        assert!(too().is_empty());
+        state().hubs[0].out.clear();
+        set(&["00158D0001A2B3C4:1".into()], false).unwrap();
+        assert_eq!(state().hubs.iter_mut().map(|c| std::mem::take(&mut c.out)).collect::<Vec<_>>(), [["SET:00158D0001A2B3C4:1:off\n"]; 2]);
+        let is = || state().heard["00158D0001A2B3C4:1"].on;
+        assert_eq!(is(), Some(false));
+        hear(&mut state(), "wifi:EXTRA", "LIGHT:00158D0001A2B3C4:1:on");
+        assert_eq!(is(), Some(false), "not what was asked, so an old word");
+        set(&["00158D0001A2B3C4:1".into()], true).unwrap();
+        hear(&mut state(), "wifi:EXTRA", "LIGHT:00158D0001A2B3C4:1:on");
+        assert_eq!(is(), Some(true), "it helped");
+        assert!(too().iter().all(|line| line.ends_with(":on\n")));
+        assert!(too().is_empty(), "it has answered");
+        hear(&mut state(), "wifi:EXTRA", "LIGHT:00158D0001A2B3C4:1:off");
+        assert_eq!(is(), Some(true), "from its list");
         state().hubs.remove(0);
         hear(&mut state(), "wifi:EXTRA", "STANDBY:1:0");
         assert_eq!(state().hubs[0].hub.stands_in, Some(true));

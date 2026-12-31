@@ -440,6 +440,9 @@ struct HaState {
 #[derive(Default, Deserialize)]
 struct Attributes {
     friendly_name: Option<String>,
+    /// A light of our own hubs, which Home Assistant has from LightUsher's add-on: it is here already.
+    #[serde(default)]
+    lightusher: bool,
 }
 
 fn list(client: &Client, kept: &Credentials) -> Result<Vec<Light>, Status> {
@@ -447,7 +450,7 @@ fn list(client: &Client, kept: &Credentials) -> Result<Vec<Light>, Status> {
     let states: Vec<HaState> = serde_json::from_slice(&bytes).map_err(|_| Status::InvalidReply)?;
     let mut lights = BTreeMap::new();
     for state in states {
-        if entity_domain(&state.entity_id).is_none() {
+        if entity_domain(&state.entity_id).is_none() || state.attributes.lightusher {
             continue;
         }
         let name = state

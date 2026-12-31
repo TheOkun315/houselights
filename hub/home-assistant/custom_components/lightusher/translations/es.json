@@ -1,0 +1,29 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Las luces de los hubs de LightUsher",
+        "description": "En la Mac, en LightUsher, abre **Edificio** y pulsa **Copiar el código para Home Assistant**. Pégalo aquí. Con él, Home Assistant puede encender y apagar las luces y ver cómo están, y nada más. Si hay nombres o hubs nuevos, cópialo otra vez y elige **Reconfigurar**.",
+        "data": {
+          "code": "Código de LightUsher"
+        }
+      }
+    },
+    "error": {
+      "not_a_code": "Ese no es el código completo. Cópialo otra vez en LightUsher y pégalo entero.",
+      "refused": "El hub no acepta este código. Quizá su programa es antiguo: en LightUsher, actualiza los hubs y copia el código otra vez.",
+      "cannot_connect": "No se encontró ningún hub. Tiene que estar encendido y en la misma red que Home Assistant."
+    },
+    "abort": {
+      "already_configured": "Estos hubs ya estaban aquí. Los nombres y las direcciones se han actualizado.",
+      "reauth_successful": "El código nuevo funciona.",
+      "reconfigure_successful": "Los nombres y las direcciones se han actualizado.",
+      "other_building": "Ese código es de los hubs de otro edificio. Para esos, añade la integración otra vez."
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "La luz no respondió, así que quizá no cambió."
+    }
+  }
+}

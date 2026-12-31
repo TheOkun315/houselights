@@ -130,6 +130,7 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         ha_disconnect,
         ha_lights,
         ha_add,
+        ha_copy_code,
         choose_language,
         mac_settings,
         set_mac_settings,
@@ -1384,6 +1385,22 @@ fn ha_lights() -> Vec<houselights_engine::ha::Light> {
 #[tauri::command]
 async fn ha_add(ids: Vec<String>) -> Result<(), String> {
     houselights_engine::ha::add(&ids)
+}
+
+/// The other way round: what LightUsher's add-on in Home Assistant is given goes on the clipboard, and not through the window.
+#[tauri::command]
+async fn ha_copy_code() -> Result<(), String> {
+    use std::io::Write;
+    let code = houselights_engine::hubs::for_home_assistant()?;
+    let copy = || {
+        let mut board = std::process::Command::new("/usr/bin/pbcopy").stdin(std::process::Stdio::piped()).spawn()?;
+        board.stdin.take().map_or(Ok(()), |mut to| to.write_all(code.as_bytes()))?;
+        board.wait().map(|done| done.success())
+    };
+    match copy() {
+        Ok(true) => Ok(()),
+        _ => Err("It could not be copied".into()),
+    }
 }
 
 /// What the building's rooms do at set times, all of them at once. The main hub does it by itself.

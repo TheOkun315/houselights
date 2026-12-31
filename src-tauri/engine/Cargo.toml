@@ -1,6 +1,6 @@
 [package]
 name = "houselights-engine"
-version = "0.97.1"
+version = "0.98.0"
 license = "GPL-3.0-or-later"
 description = "Headless lighting engine: owns the universe, renders at 40 Hz, drives the USB interface"
 edition = "2024"
@@ -26,6 +26,8 @@ symphonia = { version = "0.5", default-features = false, features = ["mp3", "fla
 # Listening to a song as it plays, through a microphone or sound input (Apache-2.0).
 cpal = "0.16"
 
+# For a port that two programs listen on (MIT or Apache-2.0; reqwest brings it along anyway).
+socket2 = { version = "0.6", features = ["all"] }
 # Talking to Home Assistant (MIT or Apache-2.0). The app has both already, for its own updates, with the same small encryption library.
 reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }

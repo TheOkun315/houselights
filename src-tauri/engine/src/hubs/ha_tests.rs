@@ -61,3 +61,30 @@ fn ha_ids_never_enter_hub_know_set_or_place_copy() {
     );
     test_over();
 }
+
+#[test]
+fn what_home_assistant_is_given_opens_only_the_lights() {
+    let _turn = test_turn();
+    test_over();
+    test_light("ha:light.hall", "HA hall", "Hall", false);
+    test_light("00158D0001A2B3C4:1", "Kronleuchter “groß”", "Säle", false);
+    assert_eq!(for_home_assistant(), Err("Put a hub on Wi-Fi first".into()));
+    let hub = |address: &str| KnownHub { name: "Hall".into(), address: address.into(), main: true };
+    state().kept.hubs = [("10BDA3CBDECC".into(), hub("192.168.1.20")), ("10BDA3CECADC".into(), hub(""))].into();
+    let code = for_home_assistant().unwrap();
+    let digits = code.strip_prefix("LightUsher-1-").unwrap().as_bytes();
+    let bytes: Vec<u8> = digits.chunks(2).map(|two| u8::from_str_radix(std::str::from_utf8(two).unwrap(), 16).unwrap()).collect();
+    let said: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(
+        said,
+        serde_json::json!({
+            "key": crate::panel::hmac_hex(key().unwrap().as_bytes(), b"home-assistant"),
+            "hubs": { "10BDA3CBDECC": "192.168.1.20" },
+            "lights": { "00158D0001A2B3C4:1": ["Kronleuchter “groß”", "Säle"] },
+        })
+    );
+    assert!(!String::from_utf8(bytes).unwrap().contains(key().unwrap()));
+    test_hub();
+    assert!(for_home_assistant().unwrap_err().contains("Update the hubs"));
+    test_over();
+}
