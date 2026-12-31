@@ -6,6 +6,14 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.95.1
+
+- **Updating a hub over Wi-Fi is safer** (hub program 15, Wi-Fi board program 3), after a review by ChatGPT:
+  - Set times happen and lights still switch while the hub takes its new program, which takes most of a minute. A set time that falls in its restart is made up for.
+  - After an update of the Wi-Fi board that failed, everybody can call again. Before, eight open connections could keep all others out until it was restarted.
+  - The Wi-Fi board keeps a new program only once LightUsher has reached the hub through it. Otherwise it goes back to the one before by itself.
+  - Somebody who calls while a broken-off update still waits never hears what was meant for the one before.
+
 ## 0.95.0
 
 - **A broken main hub can be replaced without adding any light again** (hub program 14). LightUsher keeps a sealed copy of the main hub's place on the network. **Building ›

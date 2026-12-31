@@ -1,11 +1,12 @@
 """Tries the real hub program (run.sh) from outside: what it lets in, what it refuses, and how it takes a new program.
 
-    python3 hub/firmware/host/test_hub.py        (about half a minute; port 7703 has to be free)
+    python3 hub/firmware/host/test_hub.py        (about half a minute; LightUsher may stay open: its port is not used)
 """
 import calendar, hashlib, hmac, math, os, socket, subprocess, sys, tempfile, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HUB = os.path.join(HERE, "../.pio/host/hub")
+PORT = int(os.environ.setdefault("HUB_PORT", "7713"))
+HUB = os.path.join(HERE, f"../.pio/host/hub{PORT}")
 KEY = "00112233445566778899aabbccddeeff"
 ALL = []
 
@@ -56,7 +57,7 @@ class Lines:
 
 class Caller(Lines):
     def __init__(self, key=KEY, prove=True):
-        self.net = socket.create_connection(("127.0.0.1", 7703), 3)
+        self.net = socket.create_connection(("127.0.0.1", PORT), 3)
         self.net.settimeout(0.05)
         ALL.append(self.net)
         super().__init__(self.receive)
@@ -107,7 +108,7 @@ class TheHub(unittest.TestCase):
         self.type("HELLO")
         self.assertEqual(self.usb.until("WIFI:"), "WIFI:xiao\toff\t\t\t")
         with self.assertRaises(OSError):
-            socket.create_connection(("127.0.0.1", 7703), 1)
+            socket.create_connection(("127.0.0.1", PORT), 1)
         for network, password, state in (("Elsewhere", "long enough", "no-network"), ("Church", "wrong", "wrong-password")):
             self.type(f"NET:{network}\t{password}\t{KEY}\nHELLO")
             self.assertEqual(self.usb.until("WIFI:"), f"WIFI:xiao\t{state}\t\t\t{network}")
@@ -283,7 +284,7 @@ class TheHub(unittest.TestCase):
         self.assertEqual(self.usb.until("OK:wifi"), "OK:wifi")
         time.sleep(0.2)
         with self.assertRaises(OSError):
-            socket.create_connection(("127.0.0.1", 7703), 1)
+            socket.create_connection(("127.0.0.1", PORT), 1)
         self.type(f"NET:Church\tlong enough\t{KEY}")
         time.sleep(1.5)
         self.assertTrue(Caller().until("OK:key:"))
@@ -429,6 +430,26 @@ class TheHub(unittest.TestCase):
     def restart(self):
         self.stop()
         self.start(self.folder, HUB_KEEP="1")
+
+    def test_a_set_time_that_passes_during_a_restart_is_made_up_for(self):
+        for cut in (False, True):
+            self.on_wifi(HUB_KEEP="1")
+            self.type("PAIR:60")
+            light = self.usb.until("LIGHT:")[6:].rsplit(":", 1)[0]
+            time.sleep(0.6)
+            self.type("TIMES:abc:1\nAT:2200:7:on:*")
+            self.assertTrue(self.usb.until("OK:times"))
+            self.clock("2026-12-27 21:59:30")
+            time.sleep(0.2)
+            if not cut:
+                caller = Caller()
+                self.assertTrue(caller.until("OK:key:"))
+                self.update(caller, b"x" * 100)
+                self.assertEqual(self.hub.wait(4), 7)
+            self.restart()
+            self.clock("2026-12-27 22:00:20")
+            self.assertEqual(bool(self.usb.until(f"LIGHT:{light}:on", 3)), not cut, "after a power cut it is not")
+            self.stop()
 
     def test_set_times_that_cannot_be_saved_leave_the_old_ones(self):
         self.start(HUB_KEEP="1")
@@ -701,6 +722,28 @@ class TheHub(unittest.TestCase):
         with open(file, "rb") as got:
             self.assertEqual(got.read(), program)
 
+    def test_lights_go_on_while_a_program_arrives(self):
+        self.on_wifi(HUB_KEEP="1")
+        self.type("PAIR:60")
+        address = self.usb.until("LIGHT:")[6:22]
+        time.sleep(0.6)
+        self.type("TIMES:abc:1\nAT:2200:7:on:*")
+        self.assertEqual(self.usb.until("OK:times"), "OK:times")
+        self.clock("2026-12-27 21:59:55")
+        first, other, program = Caller(), Caller(), os.urandom(200_000)
+        self.assertTrue(first.until("OK:key:") and other.until("OK:key:"))
+        self.update(first, program, send=program[:100_000])
+        if type(self) is TwoBoards:  # one board alone hears nobody else meanwhile
+            for to in ("on", "off"):
+                other.say(f"SET:{address}:1:{to}")
+                self.assertEqual(other.until(f"LIGHT:{address}:1:{to}"), f"LIGHT:{address}:1:{to}")
+        self.assertEqual(other.until(f"LIGHT:{address}:1:on", 9), f"LIGHT:{address}:1:on", "ten o'clock comes in the middle of it")
+        first.net.settimeout(5)
+        first.net.sendall(program[100_000:])
+        first.net.settimeout(0.05)
+        self.assertEqual(first.until("OK:updated", self.PATIENCE), "OK:updated")
+        self.assertEqual(self.hub.wait(8), 7)
+
     def test_a_new_program_nobody_can_reach_is_given_up(self):
         subprocess.run(["bash", os.path.join(HERE, "run.sh"), "--build"], env={**os.environ, "TRUST": "3000"}, check=True)
         self.program = HUB + "3000"
@@ -780,10 +823,10 @@ class TwoBoards(TheHub):
         self.type(f"NET:Church\tlong enough\t{KEY}")
         self.assertEqual(self.usb.until("WIFI:xiao\ton"), "WIFI:xiao\ton\t127.0.0.1\t-58\tChurch")
         self.type("HELLO")
-        self.assertEqual(self.usb.until("FRONT:"), "FRONT:2\tesp32")
+        self.assertEqual(self.usb.until("FRONT:"), "FRONT:3\tesp32")
         self.type("NET:\t\t")
         self.assertTrue(self.usb.until("WIFI:xiao\toff"))
-        self.assertTrue(self.said.until("HELLO:houselights-hub-wifi:2:esp32:none"))
+        self.assertTrue(self.said.until("HELLO:houselights-hub-wifi:3:esp32:none"))
 
     def test_either_board_may_start_again(self):
         self.on_wifi(HUB_KEEP="1")
@@ -845,10 +888,17 @@ class TwoBoards(TheHub):
                 return
             caller.net.settimeout(5), caller.net.sendall(program), caller.net.settimeout(0.05)
         send(Caller(), key="f" * 32)
-        wrong = Caller()
+        there, wrong = Caller(), Caller()
         send(wrong, claimed=b"another one")
         self.assertEqual(wrong.until("ERR:", self.PATIENCE), "ERR:the program did not arrive whole")
         self.assertFalse(os.path.exists(file))
+        # Whoever held a place meanwhile has lost it: the hub may have hung up on them without this board hearing it.
+        time.sleep(0.5)
+        self.assertIsNone(there.until("never", 3))
+        for caller in [Caller() for _ in range(8)]:
+            self.assertTrue(caller.until("OK:key:"))
+            caller.net.close()
+        time.sleep(0.5)
         right = Caller()
         send(right)
         self.assertEqual(right.until("OK:updated", self.PATIENCE), "OK:updated")
@@ -863,12 +913,12 @@ class TwoBoardsOnBadWires(TwoBoards):
     PATIENCE = 40
 
 
-SHARED = ("test_nobody_gets", "test_lights_over_wifi", "test_two_who", "test_a_program_arrives")
+SHARED = ("test_nobody_gets", "test_lights_over_wifi", "test_two_who", "test_a_program_arrives", "test_lights_go_on")
 for board in (TwoBoards, TwoBoardsOnBadWires):  # what the wires have nothing to do with is not tried again
     for each in dir(TheHub):
         if each.startswith("test_") and each not in vars(TwoBoards) and not each.startswith(SHARED):
             setattr(board, each, None)
-for each in ("test_usb_sets_up_wifi_and_says_how_it_went", "test_without_the_second_board_it_does_the_wifi_itself", "test_strangers_make_room", "test_either_board_may_start_again"):
+for each in ("test_usb_sets_up_wifi_and_says_how_it_went", "test_without_the_second_board_it_does_the_wifi_itself", "test_strangers_make_room", "test_either_board_may_start_again", "test_lights_go_on_while_a_program_arrives"):
     setattr(TwoBoardsOnBadWires, each, None)
 
 

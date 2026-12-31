@@ -57,11 +57,26 @@ struct FakeSerial {
   void flush() { fflush(stdout); }
 };
 inline FakeSerial Serial;
+// What a restart leaves in memory but a power cut does not: the file "rtc", written only by a restart, and read once.
+#define RTC_NOINIT_ATTR __attribute__((section("__DATA,rtc"), used))
+extern char rtcFrom __asm("section$start$__DATA$rtc"), rtcTo __asm("section$end$__DATA$rtc");
+__attribute__((no_sanitize("address"))) inline void rtcKeep(bool save) {
+  static char bytes[256];
+  size_t count = std::min<size_t>(&rtcTo - &rtcFrom, sizeof bytes);
+  if (save) {
+    for (size_t i = 0; i < count; i++) bytes[i] = (&rtcFrom)[i];
+    std::ofstream("rtc", std::ios::binary).write(bytes, count);
+  } else if (std::ifstream in("rtc", std::ios::binary); in) {
+    in.read(bytes, count), ::remove("rtc");
+    for (size_t i = 0; i < count; i++) (&rtcFrom)[i] = bytes[i];
+  }
+}
 struct FakeEsp {
+  FakeEsp() { rtcKeep(false); }
   unsigned getFreeHeap() { return 160000; }
   unsigned getMinFreeHeap() { return 150000; }
   unsigned getMaxAllocHeap() { return 140000; }
-  void restart() { puts("#restart"), fflush(stdout), exit(7); }
+  void restart() { rtcKeep(true), puts("#restart"), fflush(stdout), exit(7); }
 };
 inline FakeEsp ESP;
 enum { ESP_OK };

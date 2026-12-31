@@ -5,11 +5,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p ../.pio/host
-OUT=../.pio/host/hub${TRUST:-}
+OUT=../.pio/host/hub${HUB_PORT:-}${TRUST:-}  # HUB_PORT: another port than 7703, so that LightUsher may stay open
 build() {  # <source> <program> <flags>
   local from=$1 to=$2
   shift 2
-  sed "s/TRUST_MS = 180000/TRUST_MS = ${TRUST:-180000}/; s/FRONT_GONE_MS = 60000/FRONT_GONE_MS = ${GONE:-60000}/; s/MAIN_ASK_MS = 15000, MAIN_GONE_MS = 50000/MAIN_ASK_MS = 500, MAIN_GONE_MS = 1500/" "$from" > "$to.cpp"
+  sed "s/PORT = 7703/PORT = ${HUB_PORT:-7703}/; s/TRUST_MS = 180000/TRUST_MS = ${TRUST:-180000}/; s/FRONT_GONE_MS = 60000/FRONT_GONE_MS = ${GONE:-60000}/; s/MAIN_ASK_MS = 15000, MAIN_GONE_MS = 50000/MAIN_ASK_MS = 500, MAIN_GONE_MS = 1500/" "$from" > "$to.cpp"
   echo 'int main() { for (setup();;) loop(); }' >> "$to.cpp"
   clang++ -std=c++20 -O1 -fsanitize=address,undefined -Wno-deprecated-declarations "$@" -I esp -I ../include -I ../../link "$to.cpp" -o "$to"
 }

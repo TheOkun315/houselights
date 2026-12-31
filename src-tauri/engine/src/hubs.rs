@@ -38,12 +38,12 @@ pub const NAME_LENGTH: usize = 40;
 const WIFI_PORT: u16 = 7703;
 /// The hub program LightUsher carries. Must match VERSION in the hub's main.cpp (a test checks), and
 /// hub/prebuilt/xiao-update.bin must be that build.
-pub const HUB_PROGRAM: u32 = 14;
+pub const HUB_PROGRAM: u32 = 15;
 /// The first program that proves the key over Wi-Fi as it is done here.
 const WIFI_PROGRAM: u32 = 4;
 pub(crate) static UPDATE_XIAO: &[u8] = include_bytes!("../../../hub/prebuilt/xiao-update.bin");
 /// The program for the board that does the Wi-Fi of a hub of two boards. Must match VERSION in hub/front/src/main.cpp.
-pub(crate) const FRONT_PROGRAM: u32 = 2;
+pub(crate) const FRONT_PROGRAM: u32 = 3;
 pub(crate) static UPDATE_FRONT_ESP32: &[u8] = include_bytes!("../../../hub/prebuilt/front-esp32-update.bin");
 pub(crate) static UPDATE_FRONT_C3: &[u8] = include_bytes!("../../../hub/prebuilt/front-c3-update.bin");
 /// An updated hub is back on Wi-Fi well within this.

@@ -22,7 +22,7 @@
 
 #include "link.h"
 
-static const char *VERSION = "2";
+static const char *VERSION = "3";
 static const uint16_t PORT = 7703;
 static const size_t LINE_MOST = 1400, PART = 1024, AHEAD = 6 * PART;
 static const int CALLERS = 8;
@@ -50,7 +50,7 @@ static NetworkUDP udp;
 static std::string network, password;
 static volatile uint8_t failure;
 static volatile bool timeCame;
-static bool onTrial;
+static bool onTrial, reached;  // reached: somebody has proven the key to the hub through this board
 
 // A new program is kept only when it has worked: see trust().
 extern "C" bool verifyRollbackLater() { return true; }
@@ -132,8 +132,15 @@ static void takeProgram(int n, size_t size, const std::string &sum) {
   mbedtls_sha256_free(&sha);
   std::string hex;
   for (uint8_t b : is) { char two[3]; snprintf(two, sizeof two, "%02x", b); hex += two; }
-  if (got < size || hex != sum) return Update.abort(), (void)sayTo(n, "ERR:the program did not arrive whole\n");
-  if (!Update.end(true)) return (void)sayTo(n, std::string("ERR:") + Update.errorString() + "\n");
+  bool whole = got == size && hex == sum;
+  if (!whole) Update.abort();
+  if (!whole || !Update.end(true)) {
+    sayTo(n, whole ? std::string("ERR:") + Update.errorString() + "\n" : "ERR:the program did not arrive whole\n");
+    c.net.clear();
+    delay(100);
+    // What the hub said meanwhile was not heard, also whom it has hung up on: everybody calls anew, or their places would stay taken.
+    return hangUpAll(true);
+  }
   sayTo(n, "OK:updated\n");
   c.net.clear();
   delay(300);
@@ -153,7 +160,7 @@ static void onHub(const std::string &m) {
   Caller &c = callers[n];
   if (what == 'S') { if (!sayTo(n, m.substr(3))) hangUp(n, true); }  // never wait for one who does not listen
   else if (what == 'X') hangUp(n, false);
-  else if (what == 'K') c.proven = true;
+  else if (what == 'K') c.proven = reached = true;
   else if (what == 'G' && m.size() == 7) c.left = four(m, 3), c.passed = c.written = 0;
   else if (what == 'A' && m.size() == 7) c.written = four(m, 3);
   else if (what == 'U' && m.size() == 71) takeProgram(n, four(m, 3), m.substr(7));
@@ -191,7 +198,10 @@ static void serviceCallers() {
     server.end(), server.begin(), server.setNoDelay(true);
     if (!server) return;
   }
-  if (NetworkClient visitor = server.accept()) {
+  // Numbers come back after 255 callers. With this pause that takes far longer than the line keeps something said to an earlier one.
+  static uint32_t acceptedAt;
+  if (NetworkClient visitor = millis() - acceptedAt < 60 ? NetworkClient() : server.accept()) {
+    acceptedAt = millis();
     // When it is full, the one who has gone longest without proving the key makes room: strangers cannot keep LightUsher out.
     int place = -1;
     for (int n = 0; n < CALLERS; n++) if (!callers[n].there) place = n;
@@ -232,10 +242,10 @@ static void serviceCallers() {
   }
 }
 
-/** A new program stays when the hub and the network can be reached with it, for only then can the next one come. Else the one before comes back. */
+/** A new program stays once somebody with the key has reached the hub through it, for only then can the next one come. Else the one before comes back. */
 static void trust() {
   if (!onTrial) return;
-  if (hub->up() && WiFi.isConnected()) esp_ota_mark_app_valid_cancel_rollback(), onTrial = false;
+  if (reached && hub->up() && WiFi.isConnected()) esp_ota_mark_app_valid_cancel_rollback(), onTrial = false;
   else if (millis() > TRUST_MS) esp_ota_mark_app_invalid_rollback_and_reboot(), onTrial = false;  // comes back only when there is none
 }
 

@@ -82,7 +82,7 @@
 #define HUB_BOARD "c5"
 #endif
 
-static const char *VERSION = "14";
+static const char *VERSION = "15";
 static const uint16_t WIFI_PORT = 7703;
 static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SEARCH_MS = 300000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000, MAIN_ASK_MS = 15000, MAIN_GONE_MS = 50000, FRONT_GONE_MS = 60000;
 static const int SCREEN_SDA = SCREEN_SDA_PIN, SCREEN_SCL = SCREEN_SCL_PIN, SCREEN_ADDRESS = 0x3C;
@@ -185,6 +185,7 @@ static Caller *comingFrom;  // who is telling the set times just now; null for U
 static size_t comingCount;  // how many there will be, 0 for nobody telling
 
 static void drop(Caller &c) {
+  if (programHere && asking == &c) programLost = true;  // somebody new may get this place while the program is still awaited
   if (comingFrom == &c) comingFrom = nullptr, comingCount = 0;
   if (c.wired && c.there) tellFront("X" + whoIs(c));
   c.net.stop();
@@ -639,6 +640,9 @@ static void takeCopy(const std::string &rest) {
 }
 
 static void serviceFront();
+static void serviceTimes();
+static void doJobs();
+static void tellNews();
 
 /** Becomes the hub that the copy is from. That one must be off, or told to be a repeater, before this. */
 static void takePlace() {
@@ -705,6 +709,10 @@ static void takeProgram(Caller &c, const std::string &rest) {
   size_t got = 0;
   uint32_t at = millis();
   while (got < size && millis() - at < 15000) {
+    // It takes most of a minute, and the lights have their times meanwhile too.
+    tellNews();
+    serviceTimes();
+    doJobs();
     int n;
     if (c.wired) {
       serviceFront();
@@ -733,11 +741,14 @@ static void takeProgram(Caller &c, const std::string &rest) {
   notice = zigbeeRuns ? nullptr : "No Zigbee";
   if (got != size || !same(hexOf(out, sizeof out), sum)) {
     Update.abort();
-    return answer("ERR:the program did not arrive whole");
+    if (programLost) return;  // nobody is left to tell
+    answer("ERR:the program did not arrive whole");
+    if (c.wired) drop(c);  // the other board still takes what they send for a part of the program
+    return;
   }
   if (!Update.end(true)) return answer("ERR:%s", Update.errorString());
-  answer("OK:updated");
-  for (uint32_t from = millis(); millis() - from < 500; delay(5)) serviceFront();
+  if (!programLost) answer("OK:updated");
+  for (uint32_t from = millis(); millis() - from < 500 || (!jobs.empty() && millis() - from < 5000); delay(5)) serviceFront(), doJobs();
   ESP.restart();
 }
 
@@ -958,15 +969,20 @@ static void runTimes(time_t moment) {
   if (any) ranOf = std::count_if(jobs.begin(), jobs.end(), [](Job &j) { return j.sure; });
 }
 
-/** Every minute once, in order. One that was missed, because the power was out or the time not known, is not made up for. */
+/** Every minute once, in order. One that was missed, because the power was out or the time not known, is not made up for.
+ *  One that passed during a restart is: the last minute done stays in memory that only a power cut clears. */
+RTC_NOINIT_ATTR static uint32_t doneMinute, doneCheck;
+static const uint32_t DONE_MARK = 0x4C55A5C3;
 static void serviceTimes() {
   static time_t minute;
   if (!clockKnown) return;
   time_t now = time(nullptr) / 60;
+  if (!minute && (doneMinute ^ DONE_MARK) == doneCheck) minute = doneMinute;
   // Set back an hour or less: it waits, rather than do the same again. Anything more was a wrong clock.
   if (!minute || now > minute + 10 || now < minute - 60) minute = now;
   // An extra hub only does them when the main one is silent; twice the same order would do no harm.
   while (minute < now) ++minute, isMain || !mainThere() ? runTimes(minute * 60) : void();
+  if (doneMinute != uint32_t(minute)) doneMinute = minute, doneCheck = doneMinute ^ DONE_MARK;
 }
 
 static bool readLights(const std::string &text, std::vector<Light> &to);
@@ -1361,8 +1377,13 @@ static void onFront(const std::string &m) {
   if (!c.there || !c.wired || uint8_t(m[2]) != c.number) return;
   if (what == 'C') return c.there = false, drop(c);
   c.heardAt = millis();
-  if (what == 'B') { if (programHere) programPart.append(m, 3); }
-  else if (what == 'L' && !programHere && m.size() - 3 <= (c.proven ? LINE_MOST : STRANGER_MOST)) onWifiLine(c, m.substr(3));
+  if (what == 'B') { if (programHere && asking == &c) programPart.append(m, 3); }
+  if (what != 'L' || m.size() - 3 > (c.proven ? LINE_MOST : STRANGER_MOST)) return;
+  // While a program comes in, lights are still switched for the others; everything else has to wait.
+  if (programHere && (asking == &c || !c.proven || m.compare(3, 4, "SET:"))) return;
+  Caller *before = asking;
+  onWifiLine(c, m.substr(3));
+  asking = before;
 }
 
 static void serviceFront() {
