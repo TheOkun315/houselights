@@ -1,4 +1,5 @@
 // Ready for service?: what is worth a look before a service, for its window and for the check that runs by itself.
+import { features } from "./features.svelte";
 import * as api from "./api";
 import { app } from "./app.svelte";
 import { moment, named } from "./clock";
@@ -126,7 +127,7 @@ export function readyLines(mac: Found | null): Line[] {
     out.push({ tone: next.skipped ? "note" : "good", key: "ready.clockSkipped", text: t(next.skipped ? "ready.clockSkipped" : "ready.clockNext", { what, when: moment(next.at) }) });
   } else if (times.length) out.push({ tone: "note", key: "ready.clockEmpty", text: t(enabled ? "ready.clockEmpty" : "ready.clockOff") });
   // The building's ordinary lights, once there are any.
-  const building = status.building;
+  const building = features.on("building") ? status.building : undefined;
   if (building?.hubs.length) out.push({ tone: "good", key: "rooms.hubs", text: t("rooms.hubs", { names: building.hubs.map((hub) => hub.name || hub.id).join(", ") }) });
   else if (building?.lights.length && !building.away.length) out.push({ tone: "bad", key: "rooms.title", text: `${t("rooms.title")}: ${t("rooms.noHub")}` });
   for (const hub of building?.away ?? []) out.push({ tone: "bad", key: `rooms.hubAway ${hub.name}`, text: `${hub.name}: ${t("rooms.hubAway")}` });

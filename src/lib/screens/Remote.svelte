@@ -9,7 +9,7 @@
   import { kindOf, panelUpdates } from "../panelUpdates.svelte";
   import DraftInput from "../DraftInput.svelte";
   import ClockSection from "../ClockSection.svelte";
-  import HubsSection from "../HubsSection.svelte";
+  import { features } from "../features.svelte";
   import ProPresenterSection from "../ProPresenterSection.svelte";
   import Modal from "../Modal.svelte";
   import { t, tn, pieces, message } from "../i18n.svelte";
@@ -182,7 +182,7 @@
   /** A panel's name, description and location go together in one message, and the panel reports them back a moment
    *  later. Until it has, the next change starts from what was sent, not from the older report: otherwise renaming a
    *  panel and then changing its description quickly would put the old name back. */
-  /** The building's rooms (Rooms on Live), and the one a room panel controls instead of the show. */
+  /** The building's rooms, and the one a room panel controls instead of the show. */
   const rooms = $derived([...new Set((app.status.building?.lights ?? []).map((l) => l.room).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
   const roomOf = (id: string) => (id ? app.status.building?.panels[id.toUpperCase()] : undefined);
   async function changePlace(p: Parameters<typeof changeAbout>[0], role: PanelRole) {
@@ -870,7 +870,8 @@
             <p class="muted small">{@render installLine(b.device)}
               {#if b.kind === "2.8-inch panel"}{t("remote.garbled")} <button class="quiet" onclick={() => install(b.device, true, "cyd28-ili9341")}>{t("remote.otherChip")}</button>
                 {t("remote.is24")} <button class="quiet" onclick={() => install(b.device, true, "cyd24")}>{t("remote.install24")}</button>
-              {:else if known === null || known === undefined}{t("hubs.orHub", { section: t("hubs.title") })}{/if}
+              {/if}
+              {#if known === null || known === undefined}<button class="quiet" onclick={() => { features.set("building", true); app.tab = "Building"; }}>{t("hubs.orHub")}</button>{/if}
             </p>
           {/if}
           {#if panelNotes[b.device]}<p role="status" class={{ failed: panelNotes[b.device].failed }}>{panelNotes[b.device].text} <button class="quiet" onclick={() => delete panelNotes[b.device]}>{t("remote.dismiss")}</button></p>{/if}
@@ -929,8 +930,8 @@
                       <option value="">{t("remote.aRoom")}</option>
                       {#each [...new Set([...rooms, roomOf(p.id) ?? ""])].filter(Boolean) as room (room)}<option value={room}>{room}</option>{/each}
                     </select>
-                  {:else if p.id}
-                    <button onclick={() => app.say(t("remote.noRooms", { rooms: t("rooms.title") }))}>{t("remote.aRoom")}</button>
+                  {:else if p.id && features.on("building")}
+                    <button onclick={() => app.say(t("remote.noRooms", { rooms: t("tabs.building") }))}>{t("remote.aRoom")}</button>
                   {/if}
                   <span class="muted">{roomOf(p.id) ? t("remote.showsRoom") : p.role === "booth" ? t("remote.showsBooth") : t("remote.showsHouse")}</span>
                 </div>
@@ -1052,7 +1053,6 @@
         {/each}
     </details>
 
-    <HubsSection />
 
     <ProPresenterSection bind:open={proPresenterOpen} />
 

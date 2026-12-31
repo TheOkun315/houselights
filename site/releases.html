@@ -141,6 +141,7 @@
   <a class="lang" href="releases-es.html" lang="es" hreflang="es">Español</a>
   <a href="index.html">Back to the main page</a>
   <h4>Releases</h4>
+  <a href="#v0.93.0">0.93.0</a>
   <a href="#v0.92.0">0.92.0</a>
   <a href="#v0.91.1">0.91.1</a>
   <a href="#v0.91.0">0.91.0 Beta</a>
@@ -321,6 +322,8 @@
 
 <p>LightUsher was called HouseLights until version 0.73.1, and the notes of those versions say so.</p>
 <p>Version numbers: <b>1.0.1, 1.0.2</b> fix things and add nothing new to learn. <b>1.1, 1.2</b> add features. <b>2.0</b> only if show files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with each release.</p>
+<h3 id="v0.93.0">0.93.0</h3>
+<ul><li><b>LightUsher › Settings…</b> (⌘,): the language, what quitting does and opening at login are there now, instead of in the menu itself. New: <b>Show these tools</b>, where a part that this Mac does not need is switched off. Off only hides it; nothing is deleted, and what it does goes on.</li><li><b>Building lights (Zigbee)</b> is the first such switch, off on a new Mac. A Mac that has hubs or room lights already keeps them on. When a hub is plugged in and nobody has chosen yet, LightUsher offers it.</li><li><b>Building</b> is a tab of its own: every room as a big button, the lamps and their names, set times, and the hubs, which were on Remote. Rooms are off Live; only a set time in the next half hour still shows there, with <b>Skip</b>, as people may be in the room.</li><li>A new hub that gets its program while the main one is connected becomes its repeater by itself.</li></ul>
 <h3 id="v0.92.0">0.92.0</h3>
 <ul><li><b>A hub of two boards takes updates over Wi-Fi, both of them,</b> with the one <b>Update hub</b> button: the Wi-Fi board first, then the hub. A new program that nobody can reach gives way to the old one by itself, on either board.</li><li><b>LightUsher puts the program on a hub's Wi-Fi board:</b> plug an ordinary ESP32 or an ESP32-C3 into the Mac by itself, and press <b>Install the Wi-Fi program</b> under <b>Remote › Zigbee hubs</b>. UNTESTED on a real board; the C3 also in use.</li><li><b>Hub program 12 and Wi-Fi board program 2:</b> what the two boards say to each other is numbered, checked and sent again when it got lost, so an order arrives once and in order. When either one restarts, both begin anew, and nothing from before is done twice. A stranger on the network cannot take all of a hub's eight places. When the Wi-Fi board fails, the hub does its own Wi-Fi after a minute. Tried with both real programs on a Mac joined by a wire that loses and garbles; on real boards only the hub's half has run so far. <b>The two programs go together: put both on.</b></li><li>The printed booth card said that a click on a cue jumps to it. A click selects it, and a double-click starts it.</li></ul>
 <h3 id="v0.91.1">0.91.1</h3>

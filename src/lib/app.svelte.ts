@@ -5,13 +5,14 @@ import { cubicInOut } from "svelte/easing";
 import { Tween } from "svelte/motion";
 import { difference } from "./changes";
 import { knownPanels } from "./knownPanels.svelte";
+import { features } from "./features.svelte";
 import { listen } from "@tauri-apps/api/event";
 import { tick } from "svelte";
 import * as api from "./api";
 import { message, t } from "./i18n.svelte";
 import type { Channel, Fixture, Landing, Library, Live, Look, Part, Profile, Role, Scene, Shape, Show, Status } from "./api";
 
-export const TABS = ["Live", "Stage", "Patch", "Devices", "Remote", "Monitor"] as const;
+export const TABS = ["Live", "Stage", "Building", "Patch", "Devices", "Remote", "Monitor"] as const;
 export type Tab = (typeof TABS)[number];
 
 const LOCKED_KEY = "houselights.locked";
@@ -20,6 +21,8 @@ const SERVICE_KEY = "houselights.service";
 class App {
   ready = $state(false);
   tab = $state<Tab>("Live");
+  /** LightUsher › Settings… is open. */
+  settings = $state(false);
   /** Opens a section of the Remote screen without changing its settings. */
   async openRemoteSection(section: "propresenter" | "clock" | "midi") {
     this.tab = "Remote";
@@ -164,6 +167,7 @@ class App {
     this.virtualDimmer = start.virtualDimmer;
     this.status = start.status;
     knownPanels.record(start.status);
+    features.start(start.status);
     this.problem = message(start.notice ?? "");
     this.accept(start.show);
     started = true;
@@ -378,7 +382,9 @@ class App {
       this.refuse();
       return;
     }
-    if (id === "versions") {
+    if (id === "settings") {
+      this.settings = true;
+    } else if (id === "versions") {
       await this.commitTyping();
       this.showVersions = true;
     } else if (id === "service") {

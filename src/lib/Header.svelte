@@ -6,6 +6,7 @@
   import CheckDialog from "./CheckDialog.svelte";
   import VersionsDialog from "./VersionsDialog.svelte";
   import * as api from "./api";
+  import { features } from "./features.svelte";
   import { TABS, app, numberOf, percent, stream } from "./app.svelte";
   import { message, t, tn } from "./i18n.svelte";
   import { ready } from "./ready.svelte";
@@ -93,7 +94,7 @@
 <header class={{ service: app.service }}>
   <div class="lead">
   {#if app.service}<b class="view">{t("service.title")}</b>{:else}<nav>
-    {#each TABS as tab (tab)}
+    {#each TABS.filter((tab) => tab !== "Building" || features.on("building")) as tab (tab)}
       <button class={{ current: app.tab === tab }} aria-current={app.tab === tab ? "page" : undefined} onclick={() => (app.tab = tab)}>{t(`tabs.${tab.toLowerCase()}`)}</button>
     {/each}
   </nav>{/if}

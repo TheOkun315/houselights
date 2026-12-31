@@ -39,15 +39,15 @@ The name on top. Then a full dot for what is there and a ring for what is missin
 
 A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, and nothing is plugged into the Mac.
 
-1. Plug the new board into the Mac with LightUsher open. Under **Remote › Zigbee hubs**, press **Install the hub program**. It asks the board
+1. Plug the new board into the Mac with LightUsher open. LightUsher offers the **Building** tab when it sees a hub; for a new board turn on **Building lights (Zigbee)** under **LightUsher › Settings…**. There, press **Install the hub program**. It asks the board
    what it is first, and writes only to an ESP32-C5 with 8 MB. (UNTESTED on a board straight from the bag.)
-2. **Set up hubs and rooms…** in the same place (also on **Live**, under **Rooms**), under **Hubs**: give it a name, then **Same Wi-Fi as the panels** or **Set up Wi-Fi…**.
+2. In the same place give it a name, then **Same Wi-Fi as the panels** or **Set up Wi-Fi…**.
 3. When it says **ready on** your network, unplug it and hang it up. LightUsher finds it again within seconds, also when its
    address changes. **Not answering** means that it has no power or no Wi-Fi.
 
 - **Updates** come over Wi-Fi, or over USB while it is plugged into the Mac: **Update hub** in the same place. A hub that nobody can reach within three minutes of an update goes
   back to its old program by itself, and so does one whose new program cannot start Zigbee.
-- **The first hub is the main one.** Press **Make it a repeater** on every other one: it joins the main hub and carries its signal
+- **The first hub is the main one.** A board that gets its program while the main hub is connected becomes a repeater by itself; on another one press **Make it a repeater**. It joins the main hub and carries its signal
   further. A repeater needs no Wi-Fi: unplug it and hang it between the main hub and the lights that answer slowly.
 - **Only this LightUsher can use it.** Both prove a key to each other, which goes to the hub over the cable and never over Wi-Fi.
   For another Mac, or another network, plug the hub in there once.
@@ -68,10 +68,10 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
 5. Press the switch by hand. The hub should say so within 20 seconds, or at once if the switch reports by itself.
 6. Unplug the hub and plug it in again: `LIGHTS` should still list the switch, and `SET` should still work.
 
-7. Set times: in **Set up hubs and rooms… › Set times**, let the switch go on two minutes from now, close LightUsher and wait. Then once more
+7. Set times: under **Building › Set times**, let the switch go on two minutes from now, close LightUsher and wait. Then once more
    with the hub's plug pulled for a few seconds first: with internet it finds the time again by itself.
 
-With LightUsher open instead: the hub shows up on **Live** under **Rooms**, and **Set up hubs and rooms… › Add a switch or plug** does step 2.
+With LightUsher open instead: the hub shows up on **Building**, and **Add a switch or plug** does step 2.
 
 **Without a board:** `bash hub/firmware/host/run.sh` runs the same program on a Mac with a made-up plug, and
 `python3 hub/firmware/host/test_hub.py` checks what it lets in, what it refuses and how it takes an update. Only that Mac reaches it;
@@ -107,7 +107,7 @@ ESP32-C3 comes next.
 
 - The two data wires may be swapped: the Wi-Fi board looks which one speaks.
 - One USB cable for both, in the hub. **Never a cable in each while the 5V wire is in.**
-- Load the Wi-Fi board first, by itself on the Mac's USB: **Remote › Zigbee hubs › Install the Wi-Fi program** (or `pio run -d hub/front -e esp32 -t upload
+- Load the Wi-Fi board first, by itself on the Mac's USB: **Building › Install the Wi-Fi program** (or `pio run -d hub/front -e esp32 -t upload
   --upload-port <port>`). It stores nothing else: the hub tells it the network after each start, and checks everybody who calls.
 - What goes over the wires is at the top of `front/src/main.cpp`; how it arrives once and in order, in `link/link.h`. Both boards need programs from
   the same LightUsher: hub 12 and Wi-Fi board 2 do not understand the ones before.

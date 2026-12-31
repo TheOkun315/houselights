@@ -117,10 +117,6 @@ impl Languages {
         mac_languages().iter().find_map(|wanted| closest(wanted, &codes)).map_or_else(|| "en".into(), |i| built_in[i].id.clone())
     }
 
-    pub fn packs(&self) -> &[Pack] {
-        &self.packs
-    }
-
     pub fn chosen(&self) -> String {
         self.chosen.read().unwrap_or_else(|e| e.into_inner()).clone()
     }

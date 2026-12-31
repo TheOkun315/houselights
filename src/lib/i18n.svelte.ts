@@ -1,4 +1,4 @@
-// The window's words, in the language chosen in LightUsher › Language. See src/lib/i18n/pack.ts for the rules.
+// The window's words, in the language chosen in LightUsher › Settings…. See src/lib/i18n/pack.ts for the rules.
 //
 // en.json is the source of truth and is built in. The app sends the other packs (the built-in ones and any in the
 // Languages folder), already checked, and says which one this Mac uses; this window checks them again.
@@ -16,10 +16,14 @@ export type Pack = { id: string; code: string; name: string; folder: boolean; st
 
 const english: Record<string, string> = englishFile.strings;
 
-const state = $state<{ code: string; chain: Record<string, string>[] }>({ code: "en", chain: [] });
+const state = $state<{ code: string; chain: Record<string, string>[]; chosen: string; packs: Pack[] }>({ code: "en", chain: [], chosen: "en", packs: [] });
 
 /** The chosen pack's language code, such as "es". */
 export const language = () => state.code;
+
+/** Every language there is, and the chosen one's id, for Settings. */
+export const packs = () => state.packs;
+export const chosenPack = () => state.chosen;
 
 /** For dates and numbers: the chosen language, or the Mac's own format in English (as before there were packs). */
 export const locale = () => (state.code === "en" ? undefined : state.code);
@@ -111,6 +115,7 @@ function explain(text: string, depth: number): { text: string; score: number } |
 
 function use(packs: Pack[], chosen: string) {
   saidBefore.clear();
+  [state.packs, state.chosen] = [packs, chosen];
   const pack = packs.find((p) => p.id === chosen);
   if (!pack || pack.code === "en" && !pack.folder) {
     state.code = "en";
@@ -125,7 +130,7 @@ function use(packs: Pack[], chosen: string) {
   document.documentElement.lang = state.code;
 }
 
-/** Takes the packs and the choice from the app, and follows LightUsher › Language from then on. Stays in English if
+/** Takes the packs and the choice from the app, and follows LightUsher › Settings… from then on. Stays in English if
  * the app cannot say. */
 export async function loadLanguages() {
   try {

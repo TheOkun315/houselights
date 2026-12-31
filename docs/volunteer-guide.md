@@ -74,7 +74,7 @@ Open **Remote › ProPresenter and MIDI** before the service to see which note s
 
 The lighting lead can have a scene start by the Mac's clock, such as the walk-in look at 9:00, under **Remote › Set times**. If so, **Live** has a line with what comes next and when. It does not know that a service runs long: if the scene would come at the wrong moment, press **Skip**, and it is left out that one time. LightUsher has to be open for it, and a missed time is not made up for later. For a prayer or talk that runs long, turn on **Only by hand** on **Live** or on the phone remote: set times, ProPresenter and cues that follow then leave the stage lights alone, and what you press still works. Turn it off afterwards.
 
-If the building's own lights are set up too, a **Rooms** line on **Live** says when they next go on or off by themselves, such as the whole building at 10:00 PM or at sunset. If people will still be around, press **Skip** beside it. The switch on the wall always works.
+If the building's own lights are set up too, **Live** says half an hour ahead when they go on or off by themselves, such as the whole building at 10:00 PM or at sunset; the **Building** tab always does. If people will still be around, press **Skip** beside it. The switch on the wall always works.
 
 ## Making a new scene
 

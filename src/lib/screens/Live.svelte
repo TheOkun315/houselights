@@ -11,7 +11,8 @@
   import MacroDialog from "../MacroDialog.svelte";
   import LiveFaders from "../LiveFaders.svelte";
   import PanelMessages from "../PanelMessages.svelte";
-  import Rooms from "../Rooms.svelte";
+  import { features } from "../features.svelte";
+  import RoomsNext from "../RoomsNext.svelte";
   import ClockBar from "../ClockBar.svelte";
   import HandBar from "../HandBar.svelte";
   import HandoverNote from "../HandoverNote.svelte";
@@ -389,7 +390,7 @@
     {#if !app.apart}<ClockBar />{/if}
     <LiveFaders />
     <PanelMessages />
-    {#if !app.apart}<Rooms />{/if}
+    {#if !app.apart && features.on("building")}<RoomsNext within={30} />{/if}
     <div class="row head">
       <h2 class="grow">{t("live.scenes")}</h2>
       {#if !editing}

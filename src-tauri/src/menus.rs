@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use houselights_engine::Engine;
 use houselights_engine::show::Action;
-use tauri::menu::{AboutMetadata, CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::TrayIconBuilder;
 use tauri::{ActivationPolicy, App, AppHandle, Emitter, Manager, Wry};
 
@@ -93,8 +93,9 @@ fn quiet_edit_menu() {
 }
 
 /// What quitting does to the lights. Kept for this Mac in its user defaults, not in the show.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum OnQuit {
+#[derive(Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum OnQuit {
     /// Ask each time whether to black out first (the default).
     Ask,
     /// Black out, then quit.
@@ -106,14 +107,7 @@ enum OnQuit {
 const ON_QUIT_KEY: &str = "HouseLightsOnQuit";
 
 impl OnQuit {
-    /// Each choice, its menu id and the key of its words.
-    const ALL: [(Self, &'static str, &'static str); 3] = [
-        (Self::Ask, "onQuitAsk", "menu.onQuitAsk"),
-        (Self::Blackout, "onQuitBlackout", "menu.onQuitBlackout"),
-        (Self::LeaveOn, "onQuitLeaveOn", "menu.onQuitLeaveOn"),
-    ];
-
-    fn saved() -> Self {
+    pub fn saved() -> Self {
         use objc2_foundation::{NSString, NSUserDefaults};
         match NSUserDefaults::standardUserDefaults().integerForKey(&NSString::from_str(ON_QUIT_KEY)) {
             1 => Self::Blackout,
@@ -122,51 +116,33 @@ impl OnQuit {
         }
     }
 
-    fn save(self) {
+    pub fn save(self) {
         use objc2_foundation::{NSString, NSUserDefaults};
         let value = match self { Self::Ask => 0, Self::Blackout => 1, Self::LeaveOn => 2 };
         NSUserDefaults::standardUserDefaults().setInteger_forKey(value, &NSString::from_str(ON_QUIT_KEY));
     }
 }
 
-/// LightUsher > When Quitting, ticked to match the saved choice.
-struct OnQuitMenu(Vec<(OnQuit, CheckMenuItem<Wry>)>);
-
-fn tick_on_quit(app: &AppHandle) {
-    let chosen = OnQuit::saved();
-    for (choice, item) in &app.state::<OnQuitMenu>().0 {
-        let _ = item.set_checked(*choice == chosen);
-    }
-}
-
-/// LightUsher > Open at Login.
-struct AtLogin(CheckMenuItem<Wry>);
-
-/// Turns opening at login on or off. macOS decides, and may have been told otherwise in System Settings meanwhile, so the
-/// tick always shows what it says.
-fn toggle_at_login(app: &AppHandle) {
+/// Turns opening at login on or off (LightUsher > Settings…). macOS decides, and may have been told otherwise in System Settings meanwhile.
+/// What to tell the user, if anything.
+pub fn open_at_login(app: &AppHandle, on: bool) -> Result<(), String> {
     use crate::login::{self, Login};
-    let answer = login::set(login::state() != Some(Login::On));
-    let _ = app.state::<AtLogin>().0.set_checked(answer == Ok(Login::On) || login::state() == Some(Login::On));
-    let words = |key: &str| app.state::<Languages>().t(key);
-    let say = |text: String| {
-        show_window(app);
-        let _ = app.emit("notice", text);
-    };
-    match answer {
+    match login::set(on) {
         Ok(Login::NeedsApproval) => {
-            say(words("menu.loginNeedsApproval"));
             login::open_settings();
+            Err(app.state::<Languages>().t("menu.loginNeedsApproval"))
         }
-        Ok(now) => houselights_engine::journal::note(format!("Open at login: {}", if now == Login::On { "on" } else { "off" })),
-        Err(reason) => say(app.state::<Languages>().tf("menu.loginFailed", &[("reason", &reason)])),
+        Ok(now) => {
+            houselights_engine::journal::note(format!("Open at login: {}", if now == Login::On { "on" } else { "off" }));
+            Ok(())
+        }
+        Err(reason) => Err(app.state::<Languages>().tf("menu.loginFailed", &[("reason", &reason)])),
     }
 }
 
 /// A menu item with words, so that choosing another language can change them.
 enum Labelled {
     Item(MenuItem<Wry>),
-    Check(CheckMenuItem<Wry>),
     Sub(Submenu<Wry>),
     Predefined(PredefinedMenuItem<Wry>),
 }
@@ -175,7 +151,6 @@ impl Labelled {
     fn set_text(&self, text: &str) {
         let _ = match self {
             Self::Item(item) => item.set_text(text),
-            Self::Check(item) => item.set_text(text),
             Self::Sub(item) => item.set_text(text),
             Self::Predefined(item) => item.set_text(text),
         };
@@ -184,15 +159,6 @@ impl Labelled {
 
 /// Every menu item with words, and the key of its words.
 struct MenuTexts(Vec<(&'static str, Labelled)>);
-
-/// LightUsher > Language: each pack's id and its item, ticked for the chosen one.
-struct LanguageMenu(Vec<(String, CheckMenuItem<Wry>)>);
-
-/// A pack's name in the Language menu: in its own language, and marked when it comes from the Languages folder.
-fn pack_label(app: &AppHandle, pack: &crate::i18n::Pack) -> String {
-    let name = if pack.folder { app.state::<Languages>().tf("menu.languageFromFolder", &[("name", &pack.name)]) } else { pack.name.clone() };
-    name.replace('&', "&&")
-}
 
 pub fn build(app: &App) -> tauri::Result<()> {
     let handle = app.handle();
@@ -203,34 +169,7 @@ pub fn build(app: &App) -> tauri::Result<()> {
         texts.borrow_mut().push((key, Labelled::Item(made.clone())));
         Ok(made)
     };
-    let chosen = OnQuit::saved();
-    let on_quit_items = OnQuit::ALL
-        .iter()
-        .map(|(choice, id, key)| Ok((*choice, CheckMenuItem::with_id(app, *id, label(handle, key), true, *choice == chosen, None::<&str>)?)))
-        .collect::<tauri::Result<Vec<_>>>()?;
-    let when_quitting = Submenu::new(app, label(handle, "menu.whenQuitting"), true)?;
-    for ((_, check), (_, _, key)) in on_quit_items.iter().zip(OnQuit::ALL) {
-        when_quitting.append(check)?;
-        texts.borrow_mut().push((key, Labelled::Check(check.clone())));
-    }
-    app.manage(OnQuitMenu(on_quit_items));
-
     let languages = app.state::<Languages>();
-    let chosen_language = languages.chosen();
-    let language_items = languages
-        .packs()
-        .iter()
-        .map(|pack| {
-            let check = CheckMenuItem::with_id(app, format!("language:{}", pack.id), pack_label(handle, pack), true, pack.id == chosen_language, None::<&str>)?;
-            Ok((pack.id.clone(), check))
-        })
-        .collect::<tauri::Result<Vec<_>>>()?;
-    let language = Submenu::new(app, label(handle, "menu.language"), true)?;
-    for (_, check) in &language_items {
-        language.append(check)?;
-    }
-    app.manage(LanguageMenu(language_items));
-
     let about = PredefinedMenuItem::about(app, Some(&label(handle, "menu.about")), Some(AboutMetadata {
         name: Some("LightUsher".into()),
         // "Beta" until version 1.0.
@@ -247,8 +186,6 @@ pub fn build(app: &App) -> tauri::Result<()> {
     }))?;
     let hide = PredefinedMenuItem::hide(app, Some(&label(handle, "menu.hide")))?;
     let hide_others = PredefinedMenuItem::hide_others(app, Some(&label(handle, "menu.hideOthers")))?;
-    let at_login = CheckMenuItem::with_id(app, "openAtLogin", label(handle, "menu.openAtLogin"), crate::login::state().is_some(), crate::login::state() == Some(crate::login::Login::On), None::<&str>)?;
-    texts.borrow_mut().push(("menu.openAtLogin", Labelled::Check(at_login.clone())));
     let main = Submenu::with_items(
         app,
         "LightUsher",
@@ -258,12 +195,11 @@ pub fn build(app: &App) -> tauri::Result<()> {
             &item("checkUpdates", "menu.checkUpdates", None)?,
             &item("saveReport", "menu.saveReport", None)?,
             &line()?,
+            &item("settings", "menu.settings", Some("Cmd+,"))?,
+            &line()?,
             &hide,
             &hide_others,
             &line()?,
-            &at_login,
-            &when_quitting,
-            &language,
             // Our own item: the standard one would quit without asking.
             &item("quit", "menu.quit", Some("Cmd+Q"))?,
         ],
@@ -342,8 +278,6 @@ pub fn build(app: &App) -> tauri::Result<()> {
         ("menu.about", Labelled::Predefined(about)),
         ("menu.hide", Labelled::Predefined(hide)),
         ("menu.hideOthers", Labelled::Predefined(hide_others)),
-        ("menu.whenQuitting", Labelled::Sub(when_quitting)),
-        ("menu.language", Labelled::Sub(language)),
         ("menu.openRecent", Labelled::Sub(recent)),
         ("menu.file", Labelled::Sub(file)),
         ("menu.closeWindow", Labelled::Predefined(close)),
@@ -357,7 +291,6 @@ pub fn build(app: &App) -> tauri::Result<()> {
         ("menu.window", Labelled::Sub(window)),
         ("menu.help", Labelled::Sub(help)),
     ]);
-    app.manage(AtLogin(at_login));
     app.manage(MenuTexts(texts.into_inner()));
     refresh_recent(handle);
     TrayIconBuilder::with_id("status")
@@ -375,8 +308,8 @@ pub fn beside_icon(app: &AppHandle, words: &str) {
     }
 }
 
-/// LightUsher > Language: uses the pack at once, in the menus, the window, the phone remote and the Mac's dialogs.
-fn choose_language(app: &AppHandle, id: &str) {
+/// LightUsher > Settings… > Language: uses the pack at once, in the menus, the window, the phone remote and the Mac's dialogs.
+pub fn choose_language(app: &AppHandle, id: &str) {
     let languages = app.state::<Languages>();
     if !languages.choose(id) {
         return;
@@ -386,11 +319,6 @@ fn choose_language(app: &AppHandle, id: &str) {
         let text = label(app, key);
         // The word joiner keeps macOS from filling the Edit menu, see `build`.
         item.set_text(&if *key == "menu.edit" { format!("{text}\u{2060}") } else { text });
-    }
-    let chosen = languages.chosen();
-    for ((pack_id, check), pack) in app.state::<LanguageMenu>().0.iter().zip(languages.packs()) {
-        let _ = check.set_checked(*pack_id == chosen);
-        let _ = check.set_text(pack_label(app, pack));
     }
     refresh_recent(app);
     houselights_engine::web::set_phone_texts(languages.for_phone());
@@ -416,15 +344,7 @@ pub fn handle(app: &AppHandle, id: &str) {
                 let _ = app.emit("notice", error);
             }
         }
-        _ if id.starts_with("language:") => choose_language(app, &id["language:".len()..]),
-        _ if OnQuit::ALL.iter().any(|(_, menu_id, _)| *menu_id == id) => {
-            if let Some((choice, _, _)) = OnQuit::ALL.iter().find(|(_, menu_id, _)| *menu_id == id) {
-                choice.save();
-            }
-            tick_on_quit(app);
-        }
         "checkUpdates" => check_updates(app),
-        "openAtLogin" => toggle_at_login(app),
         // Without the window's help: a report matters most when something is wrong.
         "saveReport" => {
             let app = app.clone();
@@ -438,6 +358,10 @@ pub fn handle(app: &AppHandle, id: &str) {
         "clearRecent" => {
             app.state::<ShowFiles>().clear_recent();
             refresh_recent(app);
+        }
+        "settings" => {
+            show_window(app);
+            let _ = app.emit("menu", id);
         }
         // The UI handles these, because it may have a text field to undo in or unsaved input.
         "new" | "example" | "practice" | "open" | "save" | "saveAs" | "versions" | "cueSheet" | "handover" | "service" | "undo" | "redo" => {
@@ -523,7 +447,7 @@ pub fn show_window(app: &AppHandle) {
 }
 
 /// Asks before quitting, on the Mac's own alert, which works even while the window is hidden. Unless this Mac has a
-/// saved choice (LightUsher > When Quitting), it asks whether to black out first, with an "Always do this" box.
+/// saved choice (LightUsher > Settings…), it asks whether to black out first, with an "Always do this" box.
 /// Return keeps LightUsher running, so a stray Cmd+Q and Return mid-service changes nothing.
 fn ask_to_quit(app: &AppHandle) {
     let handle = app.clone();
@@ -568,7 +492,6 @@ fn ask_to_quit(app: &AppHandle) {
                 };
                 if alert.suppressionButton().is_some_and(|always| always.state() == NSControlStateValueOn) {
                     choice.save();
-                    tick_on_quit(&handle);
                 }
                 choice
             }

@@ -125,6 +125,9 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         hub_forget,
         hub_update,
         hub_install,
+        choose_language,
+        mac_settings,
+        set_mac_settings,
         panel_room,
         panels_new_pin,
         install_panel,
@@ -264,10 +267,47 @@ fn start(app: AppHandle, document: State<Document>) -> Start {
     }
 }
 
-/// Every language pack, checked, and the one this Mac uses (LightUsher › Language).
+/// Every language pack, checked, and the one this Mac uses (LightUsher › Settings…).
 #[tauri::command]
 fn languages(languages: State<Languages>) -> serde_json::Value {
     languages.for_window()
+}
+
+#[tauri::command]
+fn choose_language(app: AppHandle, id: String) {
+    crate::menus::choose_language(&app, &id);
+}
+
+/// What LightUsher does on this Mac, whatever show is open (LightUsher › Settings…).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MacSettings {
+    on_quit: crate::menus::OnQuit,
+    /// None where macOS cannot do that.
+    at_login: Option<bool>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MacSettingsChange {
+    on_quit: Option<crate::menus::OnQuit>,
+    at_login: Option<bool>,
+}
+
+#[tauri::command]
+fn mac_settings() -> MacSettings {
+    MacSettings { on_quit: crate::menus::OnQuit::saved(), at_login: crate::login::state().map(|state| state == crate::login::Login::On) }
+}
+
+#[tauri::command]
+fn set_mac_settings(app: AppHandle, to: MacSettingsChange) -> Result<MacSettings, String> {
+    if let Some(choice) = to.on_quit {
+        choice.save();
+    }
+    if let Some(on) = to.at_login {
+        crate::menus::open_at_login(&app, on)?;
+    }
+    Ok(mac_settings())
 }
 
 /// Words for the Mac's own dialogs, in the chosen language.

@@ -453,6 +453,12 @@ export const hubName = (id: string, name: string) => invoke<void>("hub_name", { 
 export const hubMain = (id: string, main: boolean) => invoke<void>("hub_main", { id, main });
 export const hubForget = (id: string) => invoke<void>("hub_forget", { id });
 /** Puts the hub program on a new board on USB. */
+/** What LightUsher does on this Mac, whatever show is open. `atLogin` is null where macOS cannot say. */
+export type MacSettings = { onQuit: "ask" | "blackout" | "leaveOn"; atLogin: boolean | null };
+export const macSettings = () => invoke<MacSettings>("mac_settings");
+/** Changes what is given, and says how things are now. */
+export const setMacSettings = (to: Partial<MacSettings>) => invoke<MacSettings>("set_mac_settings", { to });
+export const chooseLanguage = (id: string) => invoke<void>("choose_language", { id });
 /** `wifi`: the program of the board that does a hub's Wi-Fi. */
 export const hubInstall = (device: string, wifi = false) => invoke<void>("hub_install", { device, wifi });
 export const hubUpdate = (id: string) => invoke<void>("hub_update", { id });

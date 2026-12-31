@@ -6,6 +6,16 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.93.0
+
+- **LightUsher › Settings…** (⌘,): the language, what quitting does and opening at login are there now, instead of in the menu itself. New: **Show these
+  tools**, where a part that this Mac does not need is switched off. Off only hides it; nothing is deleted, and what it does goes on.
+- **Building lights (Zigbee)** is the first such switch, off on a new Mac. A Mac that has hubs or room lights already keeps them on. When a hub is plugged in
+  and nobody has chosen yet, LightUsher offers it.
+- **Building** is a tab of its own: every room as a big button, the lamps and their names, set times, and the hubs, which were on Remote. Rooms are off Live;
+  only a set time in the next half hour still shows there, with **Skip**, as people may be in the room.
+- A new hub that gets its program while the main one is connected becomes its repeater by itself.
+
 ## 0.92.0
 
 - **A hub of two boards takes updates over Wi-Fi, both of them,** with the one **Update hub** button: the Wi-Fi board first, then the hub.

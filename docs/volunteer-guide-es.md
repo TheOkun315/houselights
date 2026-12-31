@@ -4,7 +4,7 @@
 
 LightUsher es la app de iluminación de la iglesia, en la MacBook que está junto a ProPresenter. Envía instrucciones de iluminación a las luces del escenario a través de la interfaz USB DMXking. La iglesia también puede enviar las mismas instrucciones a las luces de la sala a través de una caja de red. LightUsher puede seguir funcionando mientras ProPresenter está al frente. Un panel táctil en la pared o en la cabina de sonido puede iniciar escenas, y un teléfono conectado al Wi-Fi de la iglesia puede servir de control remoto. El show abierto contiene las escenas y el orden de los cues de un servicio. Esta guía es para llevar un show que ya existe. Pregunta al encargado de iluminación antes de cambiar el show durante un servicio.
 
-**LightUsher está en español** cuando la Mac está en español, o al elegir **LightUsher › Idioma › Español**. Los nombres de botones, menús y pantallas aparecen aquí tal como los verás en la app, por ejemplo **En vivo**, **GO** o **Archivo › Abrir show…**. Con el programa 37, los paneles táctiles también muestran sus palabras en español; con un programa anterior siguen en inglés.
+**LightUsher está en español** cuando la Mac está en español, o al elegir **LightUsher › Ajustes… › Idioma › Español**. Los nombres de botones, menús y pantallas aparecen aquí tal como los verás en la app, por ejemplo **En vivo**, **GO** o **Archivo › Abrir show…**. Con el programa 37, los paneles táctiles también muestran sus palabras en español; con un programa anterior siguen en inglés.
 
 Si LightUsher se detiene, el DMXking normalmente mantiene el último ambiente. Cerrar la ventana de la app no la detiene: LightUsher sigue en la barra de menús de la Mac. Al salir, pregunta primero. La Mac no entra en reposo sola mientras LightUsher está abierta. Aun así, mira el escenario cada vez que presiones un control de luces. La primera vez que presionas, LightUsher toma el control de todas las luces; las luces que el show no ha ajustado pueden apagarse. No uses la prueba de canales de **Monitor** mientras el público necesite el ambiente actual.
 
@@ -76,7 +76,7 @@ Abre **Remotos › ProPresenter y MIDI** antes del servicio para ver qué nota i
 
 El encargado de iluminación puede hacer que una escena empiece según el reloj de la Mac, como la de entrada a las 9:00, en **Remotos › Horas fijas**. En ese caso, la pantalla **En vivo** tiene una línea con lo que sigue y a qué hora. No sabe si el servicio se alarga: si la escena fuera a empezar en mal momento, presiona **Omitir** y se omite solo esa vez. LightUsher tiene que estar abierto, y una hora perdida no se recupera después. Si una oración o un mensaje se alarga, activa **Solo a mano** en **En vivo** o en el control del teléfono: las horas fijas, ProPresenter y los cues que avanzan solos no tocan las luces del escenario, y lo que presiones sigue funcionando. Desactívalo después.
 
-Si también están configuradas las luces del edificio, la línea **Salas del edificio** en **En vivo** dice cuándo se encienden o apagan solas, por ejemplo todo el edificio a las 10:00 p. m. o al atardecer. Si todavía habrá gente, presiona **Omitir** al lado. El interruptor de la pared siempre funciona.
+Si también están configuradas las luces del edificio, **En vivo** avisa media hora antes de que se enciendan o apaguen solas, por ejemplo todo el edificio a las 10:00 p. m. o al atardecer; la pestaña **Edificio** lo dice siempre. Si todavía habrá gente, presiona **Omitir** al lado. El interruptor de la pared siempre funciona.
 
 ## Hacer una escena nueva
 

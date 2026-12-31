@@ -7,7 +7,11 @@
   import MessagesHere from "$lib/MessagesHere.svelte";
   import ReadyNotice from "$lib/ReadyNotice.svelte";
   import Splash from "$lib/Splash.svelte";
+  import Building from "$lib/screens/Building.svelte";
   import Devices from "$lib/screens/Devices.svelte";
+  import { features } from "$lib/features.svelte";
+  import FeatureOffer from "$lib/FeatureOffer.svelte";
+  import SettingsDialog from "$lib/SettingsDialog.svelte";
   import Live from "$lib/screens/Live.svelte";
   import Monitor from "$lib/screens/Monitor.svelte";
   import Patch from "$lib/screens/Patch.svelte";
@@ -16,8 +20,10 @@
   import ServiceDialog from "$lib/ServiceDialog.svelte";
   import Stage from "$lib/screens/Stage.svelte";
 
-  const screens = { Live, Stage, Patch, Devices, Remote, Monitor };
-  const Screen = $derived(screens[app.tab]);
+  const screens = { Live, Stage, Building, Patch, Devices, Remote, Monitor };
+  const Screen = $derived(screens[app.tab === "Building" && !features.on("building") ? "Live" : app.tab]);
+  /** These two stay in use while editing is locked, and hide their editing instead. */
+  const open = $derived(app.tab === "Live" || app.tab === "Building");
   let failure = $state("");
 
   onMount(() => {
@@ -31,7 +37,7 @@
 
 {#if app.ready}
   <div class="app">
-    <div><Header /><MessagesHere />
+    <div><Header /><MessagesHere /><FeatureOffer />
       {#if app.status.example}
         <div class="practice" role="status"><b>{t("menu.example")}</b><span>{t("practice.example")}</span></div>
       {:else if app.status.practising}
@@ -39,17 +45,18 @@
       {/if}
     </div>
     {#if app.service}<main><Service /></main>{:else}
-    <main class={{ told: app.locked && app.tab !== "Live" }}>
-      {#if app.locked && app.tab !== "Live"}
+    <main class={{ told: app.locked && !open }}>
+      {#if app.locked && !open}
         <div class="locked" role="status"><span>{t("lock.banner")}</span><button onclick={() => (app.askingLock = true)}>{t("lock.unlock")}</button></div>
       {/if}
-      <!-- Switches all the screen's controls off together; it can still be read and scrolled. Live hides its editing
-           instead, and Monitor's checks stay in use. -->
-      <fieldset disabled={app.locked && app.tab !== "Live" && app.tab !== "Monitor"}><Screen /></fieldset>
+      <!-- Switches all the screen's controls off together; it can still be read and scrolled. Live and Building
+           hide their editing instead, and Monitor's checks stay in use. -->
+      <fieldset disabled={app.locked && !open && app.tab !== "Monitor"}><Screen /></fieldset>
     </main>
     {/if}
   </div>
   <ReadyNotice />
+  {#if app.settings}<SettingsDialog onclose={() => (app.settings = false)} />{/if}
   {#if app.askingService}<ServiceDialog />{/if}
   <div class="said" role="status">{#if app.said}<span>{app.said}</span>{/if}</div>
   <Splash />

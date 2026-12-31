@@ -1,4 +1,4 @@
-//! Opening LightUsher when the Mac starts (LightUsher > Open at Login), so that a Mac that restarted after a power cut
+//! Opening LightUsher when the Mac starts (LightUsher > Settings…), so that a Mac that restarted after a power cut
 //! has its lights again without anybody at it. Through Apple's SMAppService, as System Settings › General › Login Items
 //! shows it, where it can be turned off too. macOS keeps the choice; LightUsher only asks and tells.
 
