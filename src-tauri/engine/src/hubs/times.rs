@@ -213,6 +213,11 @@ pub(super) fn hear(state: &mut State, device: &str, said: &str) {
         let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
         connected.out.push(format!("CLOCK:{now}:{}\n", zone()));
     }
+    // It was away when somebody left out what comes next, or took that back. What is over is nobody's business.
+    let moment = kept.skip.abs();
+    if moment > SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64) && (kept.skip > 0) != (clock.skipped == moment) {
+        connected.out.push(format!("SKIP:{}\n", kept.skip.max(0)));
+    }
     // A hub that was never set up here may have its times from another Mac. No times here must not take those away.
     let known = !lines.is_empty() || !kept.times.is_empty() || kept.hubs.contains_key(&connected.hub.id);
     let just_told = connected.told.times.as_ref().is_some_and(|(label, at)| *label == ours && at.elapsed() < TELL_AGAIN);
@@ -276,11 +281,16 @@ pub fn set_times(times: Vec<RoomTime>) -> Result<(), String> {
 
 /// Leaves out what is set for this one moment, or not after all.
 pub fn skip(at: i64, skip: bool) -> Result<(), String> {
-    let mut state = state();
     // An extra hub that may have to stand in then leaves it out too.
-    let mut keep_times = state.hubs.iter_mut().filter(|c| c.hub.main || c.hub.stands_in.is_some()).peekable();
-    keep_times.peek().ok_or(NO_HUB)?;
-    for connected in keep_times {
+    let keeps_times = |c: &Connected| c.hub.main || c.hub.stands_in.is_some();
+    let mut state = state();
+    if !state.hubs.iter().any(keeps_times) {
+        return Err(NO_HUB.into());
+    }
+    let wanted = if skip { at } else { -at };
+    let old = std::mem::replace(&mut state.kept.skip, wanted);
+    save_or(state, |kept| if kept.skip == wanted { kept.skip = old })?;
+    for connected in super::state().hubs.iter_mut().filter(|c| keeps_times(c)) {
         connected.out.push(format!("SKIP:{}\n", if skip { at } else { 0 }));
         // Asks at once whether it has it, so the window does not wait for the next round.
         connected.out.push("HELLO\n".into());
@@ -368,6 +378,23 @@ mod tests {
         assert_eq!(test_hub(), ["SKIP:1800000000\n", "HELLO\n"]);
         skip(1_800_000_000, false).unwrap();
         assert_eq!(test_hub()[0], "SKIP:0\n");
+        // A hub that was away hears of it when it is back, until it has it. Also after a restart of LightUsher.
+        let far = 4_000_000_000_i64;
+        let back = |skipped: i64| says(&format!("TIMES:{first}:1:{far}:{skipped}:0:0:0"));
+        skip(far, true).unwrap();
+        test_hub();
+        use_folder(&folder);
+        test_hub();
+        back(0);
+        assert_eq!(back(0), [format!("SKIP:{far}\n")]);
+        assert!(back(far).is_empty());
+        skip(far, false).unwrap();
+        test_hub();
+        assert_eq!(back(far), ["SKIP:0\n"]);
+        assert!(back(0).is_empty() && back(1_700_000_000).is_empty(), "nor is another one taken back");
+        skip(1_700_000_000, true).unwrap();
+        test_hub();
+        assert!(back(0).is_empty(), "long over");
         // They survive a restart; none at all is told too, by the Mac that set them.
         let times = building().times;
         assert_eq!(times[0].days, [1, 7]);

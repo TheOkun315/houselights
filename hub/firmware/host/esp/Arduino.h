@@ -71,6 +71,9 @@ __attribute__((no_sanitize("address"))) inline void rtcKeep(bool save) {
     for (size_t i = 0; i < count; i++) (&rtcFrom)[i] = bytes[i];
   }
 }
+// The hub's own clock: setting it leaves this Mac's alone. It begins at 0, and goes on through a restart but not through a power cut.
+inline time_t (*const realTime)(time_t *) = ::time;
+RTC_NOINIT_ATTR inline time_t clockOffset = -realTime(nullptr);
 struct FakeEsp {
   FakeEsp() { rtcKeep(false); }
   unsigned getFreeHeap() { return 160000; }
@@ -106,8 +109,6 @@ inline void delayMicroseconds(int) {}
 inline uint32_t esp_random() { return arc4random(); }
 inline void configTime(int, int, const char *) {}
 
-// The hub's own clock: setting it leaves this Mac's alone.
-inline time_t clockOffset;
 inline time_t hubTime(time_t *) { return time(nullptr) + clockOffset; }
 inline int setHubTime(const timeval *to, void *) { return clockOffset = to->tv_sec - time(nullptr), 0; }
 #define time(where) hubTime(where)

@@ -3,7 +3,7 @@
 An ESP32-C5 that speaks Zigbee to wall switches and bulbs around the building, for LightUsher. **First run on a real
 XIAO ESP32-C5 on 29 Dec 2026,** and since then with four real plugs (ThirdReality's Zigbee Smart Plug Gen2) in three rooms, day and night:
 they join, switch, and say what they do. It has also run on a Mac with a made-up plug (below). UNTESTED: a wall switch, a plug's own button,
-set times on a real board, an update over Wi-Fi, and what a repeater adds.
+and what a repeater adds to the reach.
 
 ## Parts
 
@@ -53,14 +53,15 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
   For another Mac, or another network, plug the hub in there once.
 - It has to be on the same network as the Mac, and a guest network usually keeps devices apart.
 - **Keep the key to the church's own panels and Mac.** Any device that has the building's key can switch every light.
-- **After a power cut** with no internet and the Mac off, set times wait until the hub learns the time.
+- **After a power cut** with no internet and the Mac off, set times wait until the hub learns the time. A restart without a power cut keeps the clock (hub program 18).
 - **Sunrise and sunset:** a set time can follow the sun, up to 120 minutes before or after. The main hub works out each day's
   times itself from the building's coordinates, also with the Mac off; it needs hub program 7. UNTESTED on a real board.
 - **When the main hub fails, a repeater takes over** (hub program 13). LightUsher tells it which lights there are, and the set times. It asks the main hub
   every 15 seconds whether it is there; after 50 seconds of silence it does the set times by itself, also with the Mac off. With Wi-Fi of its
   own it also does what LightUsher asks. When the main hub is back it steps back. Tried on real plugs (31 Dec 2026): with the main hub's radio off,
   14 of 14 orders were confirmed, most within 0.12 s. Meanwhile nothing new can join, and a press on a wall switch shows up to 20 seconds
-  later. UNTESTED: a set time on a real board, hours without the main hub, room panels (they only know the main one).
+  later. A set time that comes before it is sure that the main hub is gone is done as soon as it is (hub program 18; real boards: 23 seconds late).
+  UNTESTED: hours without the main hub, and room panels, which look for whichever hub is the main one.
 - **A hub that hears nobody starts again by itself** (hub program 17). After 2 of some 190 restarts the first real hub was deaf: it sent, but Zigbee threw away all that
   came in, and nobody took what it sent. The next start put it right. So a hub that has asked its lights in vain for a minute starts again; if that does not help (every
   light may be off at the wall), after ten minutes, an hour, and every six hours. The cause is not found yet.

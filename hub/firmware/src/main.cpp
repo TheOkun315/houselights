@@ -84,9 +84,9 @@
 #define HUB_BOARD "c5"
 #endif
 
-static const char *VERSION = "17";
+static const char *VERSION = "18";
 static const uint16_t WIFI_PORT = 7703;
-static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SEARCH_MS = 300000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000, MAIN_ASK_MS = 15000, MAIN_GONE_MS = 50000, DEAF_MS = 60000, FRONT_GONE_MS = 60000;
+static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SEARCH_MS = 300000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000, MAIN_ASK_MS = 15000, MAIN_GONE_MS = 50000, DEAF_MS = 60000, TAKING_MS = 60000, FRONT_GONE_MS = 60000;
 static const int SCREEN_SDA = SCREEN_SDA_PIN, SCREEN_SCL = SCREEN_SCL_PIN, SCREEN_ADDRESS = 0x3C;
 static const uint32_t HELLO_MS = 1000, WIFI_HELLO_MS = 4000, PANEL_HELLO_MS = 1500, HOST_MS = 5000, ASK_MS = 20000;
 static const int PAIR_MOST = 180;
@@ -384,17 +384,27 @@ static void askState(const Light &light) {
 static volatile uint32_t airAt;  // when anything last arrived over Zigbee: at the main hub, an answer of a light
 RTC_NOINIT_ATTR static uint32_t deafStarts, deafCheck;  // how many starts have not helped
 static const uint32_t DEAF_MARK = 0x4C55D3AF;
+RTC_NOINIT_ATTR static uint32_t doneMinute, doneCheck;  // the last minute whose set times are done (serviceTimes)
+static const uint32_t DONE_MARK = 0x4C55A5C3;
+static time_t dueSince;   // the first set time since anything last arrived, 0 for none
+static uint32_t takingAt;  // when the last part of another hub's place came in
+
+static void rememberMinute(uint32_t minute) { doneMinute = minute, doneCheck = minute ^ DONE_MARK; }
 
 static void serviceDeaf() {
   static uint32_t seen, since;
   if ((deafStarts ^ DEAF_MARK) != deafCheck) deafStarts = 0, deafCheck = DEAF_MARK;
   if (seen != airAt) {
-    seen = airAt, since = millis(), askedInVain = 0;
+    seen = airAt, since = millis(), askedInVain = 0, dueSince = 0;
     if (deafStarts) deafStarts = 0, deafCheck = DEAF_MARK;
   }
   static const uint32_t TIMES[] = {1, 10, 60, 360};
   bool adding = joinUntil && (int32_t)(joinUntil - millis()) > 0;
   if (askedInVain < 3 || !trialOver || adding || !jobs.empty() || millis() - since < DEAF_MS * TIMES[std::min<uint32_t>(deafStarts, 3)]) return;
+  // Not with a change of the list that could not be saved yet, nor while it is given another hub's place: that one has stepped down for it.
+  if (listChanged || (takingAt && millis() - takingAt < TAKING_MS)) return;
+  // What was due meanwhile has reached nobody: the next start does it. Not when that is long ago.
+  if (dueSince && time(nullptr) - dueSince < 480) rememberMinute(dueSince / 60 - 1);
   deafStarts++, deafCheck = deafStarts ^ DEAF_MARK;
   Serial.println("LOG:hears nobody, starts again");
   Serial.flush();
@@ -451,12 +461,13 @@ static void heard(bool on, uint8_t endpoint, esp_zb_zcl_addr_t from) {
 // silent. It is no other main hub: nobody can join the network meanwhile, and what somebody does on the wall it only learns by asking.
 
 static volatile uint32_t mainAt;  // when the main hub last said anything here
+static volatile bool mainSpoke;   // and has it, since this start
 static bool mainThere() { return mainAt && millis() - mainAt < MAIN_GONE_MS; }
 
 /** Everything that arrives for an extra hub, before the library sees it. (On the main one the library itself needs this place.) Runs in Zigbee's own task. */
 static bool arrived(esp_zb_apsde_data_ind_t in) {
   if (!in.status) airAt = millis() | 1;
-  if (!in.status && in.src_short_addr == 0) mainAt = millis() | 1;
+  if (!in.status && in.src_short_addr == 0) mainSpoke = true, mainAt = millis() | 1;
   if (in.status || in.profile_id != ESP_ZB_AF_HA_PROFILE_ID || in.cluster_id != ESP_ZB_ZCL_CLUSTER_ID_ON_OFF || in.dst_endpoint != OWN_ENDPOINT) return false;
   // An answer to a read (01): control, number, 01, attribute 0000, status 0, type 10 (yes or no), value. A report (0A) has no status.
   const uint8_t *d = in.asdu;
@@ -661,6 +672,7 @@ static void takeCopy(const std::string &rest) {
   int used = 0;
   if (sscanf(rest.c_str(), "%4u/%4u:%n", &part, &parts, &used) != 2 || !used || !part || part > parts || parts > 40) return answer("ERR:which part?");
   if (part == 1) placeComing.clear();
+  takingAt = millis() | 1;
   size_t digits = rest.size() - used;
   if (placeComing.size() != (part - 1) * PART || digits > 2 * PART || digits % 2 || !isHex(rest.substr(used), digits)) return answer("ERR:which part?");
   for (size_t i = used; i < rest.size(); i += 2) placeComing += (char)strtoul(rest.substr(i, 2).c_str(), nullptr, 16);
@@ -945,6 +957,7 @@ static std::string timesLine() {
 
 /** One after another, so that a whole building does not talk at once. What is asked for last counts. */
 static void ask(const Light &light, bool on, bool sure) {
+  if (!sure) dueSince = 0;  // somebody wants something else since
   jobs.erase(std::remove_if(jobs.begin(), jobs.end(), [&](Job &j) { return sameLight(j.light, light); }), jobs.end());
   jobs.push_back({light, on, sure});
 }
@@ -995,6 +1008,7 @@ static void runTimes(time_t moment) {
   for (auto &t : times) {
     if (moment == skipped || !isDue(t, moment)) continue;
     if (!any) any = true, ranAt = moment, ranOf = ranMissed = 0;
+    if (!dueSince) dueSince = moment;
     std::vector<Light> now;
     {
       std::lock_guard<std::mutex> hold(listLock);
@@ -1008,18 +1022,22 @@ static void runTimes(time_t moment) {
 
 /** Every minute once, in order. One that was missed, because the power was out or the time not known, is not made up for.
  *  One that passed during a restart is: the last minute done stays in memory that only a power cut clears. */
-RTC_NOINIT_ATTR static uint32_t doneMinute, doneCheck;
-static const uint32_t DONE_MARK = 0x4C55A5C3;
+static time_t minute;
 static void serviceTimes() {
-  static time_t minute;
   if (!clockKnown) return;
+  if (!isMain && !mainSpoke && mainThere()) return;  // just started: first it hears whether the main one is there to do them
   time_t now = time(nullptr) / 60;
   if (!minute && (doneMinute ^ DONE_MARK) == doneCheck) minute = doneMinute;
   // Set back an hour or less: it waits, rather than do the same again. Anything more was a wrong clock.
   if (!minute || now > minute + 10 || now < minute - 60) minute = now;
   // An extra hub only does them when the main one is silent; twice the same order would do no harm.
+  // The main one has just fallen silent for good, which takes most of a minute to be sure of: what came due in it may not have been done.
+  static bool wasThere;
+  bool there = !isMain && mainThere();
+  if (wasThere && !there) minute = std::min(minute, now - 1);
+  wasThere = there;
   while (minute < now) ++minute, isMain || !mainThere() ? runTimes(minute * 60) : void();
-  if (doneMinute != uint32_t(minute)) doneMinute = minute, doneCheck = doneMinute ^ DONE_MARK;
+  if (doneMinute != uint32_t(minute)) rememberMinute(minute);
 }
 
 static bool readLights(const std::string &text, std::vector<Light> &to);
@@ -1075,6 +1093,7 @@ static bool keepTimes(const std::string &packed) {
 /** All of them have arrived. */
 static void takeTimes() {
   bool kept = keepTimes(packTimes(comingLabel, coming));
+  if (kept && comingLabel != timesLabel) minute = 0, doneCheck = 0, dueSince = 0;  // what is new counts from now, not for a minute that is made up for
   if (kept) times = std::move(coming), timesLabel = comingLabel;
   coming.clear(), comingCount = 0;
   answer(kept ? "OK:times" : "ERR:no room for those times, so the old ones stay");
@@ -1607,6 +1626,10 @@ void setup() {
   loadList("gone", gone);
   loadTimes();
   useZone(memory.getString("zone", "UTC0").c_str());
+  // The chip's clock goes on through a restart, though not through a power cut. Right when it fits the last minute done, which is kept the same way:
+  // without a Mac or the internet nobody else would tell the time, and no set time would come any more.
+  int64_t since = int64_t(time(nullptr)) / 60 - doneMinute;
+  if ((doneMinute ^ DONE_MARK) == doneCheck && since >= -60 && since <= 10) clockKnown = true;
   startScreen();
   serviceScreen();
 

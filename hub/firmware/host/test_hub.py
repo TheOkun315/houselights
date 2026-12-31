@@ -451,6 +451,22 @@ class TheHub(unittest.TestCase):
             self.assertEqual(bool(self.usb.until(f"LIGHT:{light}:on", 3)), not cut, "after a power cut it is not")
             self.stop()
 
+    def test_new_set_times_are_not_for_a_minute_that_is_over(self):
+        self.on_wifi(HUB_KEEP="1")
+        self.type("PAIR:60")
+        light = self.usb.until("LIGHT:")[6:].rsplit(":", 1)[0]
+        time.sleep(0.6)
+        self.type("TIMES:abc:1\nAT:0300:7:on:*")
+        self.assertTrue(self.usb.until("OK:times"))
+        now = self.clock("2026-12-27 21:59:50")
+        time.sleep(0.2)
+        # In one breath, so that the hub sees the new minute and the new times at once, as after a restart.
+        self.type(f"CLOCK:{now + 130}:UTC0\nTIMES:def:2\nAT:2200:7:on:*\nAT:2203:7:on:*")
+        self.assertTrue(self.usb.until("OK:times"))
+        self.assertIsNone(self.usb.until(f"LIGHT:{light}:on", 3))
+        self.type(f"CLOCK:{now + 188}:UTC0")  # and the next one is
+        self.assertTrue(self.usb.until(f"LIGHT:{light}:on", 5))
+
     def test_a_hub_that_hears_nobody_starts_again(self):
         """As the real one did on 31 Dec 2026: it sent, but heard nothing until its next start."""
         self.start(HUB_KEEP="1", HUB_DEAF_MS="2500")
@@ -481,6 +497,72 @@ class TheHub(unittest.TestCase):
                 self.start(self.folder, HUB_KEEP="1", HUB_DEAF_MS="2500", HUB_STAYS_DEAF="1")
         with self.assertRaises(subprocess.TimeoutExpired):
             self.hub.wait(6)
+
+    def test_a_deaf_hub_does_what_was_due_after_its_restart(self):
+        """And nobody has to tell it the time again: with the Mac off and no internet nobody could."""
+        env = dict(HUB_KEEP="1", HUB_DEAF_MS="2500")
+        self.start(**env)
+        self.type("PAIR:1")
+        light = self.usb.until("LIGHT:")[6:].rsplit(":", 1)[0]
+        self.type("TIMES:abc:1\nAT:2200:7:on:*")
+        self.assertTrue(self.usb.until("OK:times"))
+        self.stop()
+        for wanted in ("on", "off"):  # the second time somebody asks for something else before it starts again
+            self.start(self.folder, **env)
+            self.type(f"SET:{light}:off")
+            self.assertTrue(self.usb.until(f"LIGHT:{light}:off"))
+            open(os.path.join(self.folder, "deaf"), "w").close()
+            self.clock("2026-12-27 21:59:58")
+            time.sleep(4)
+            if wanted == "off":
+                self.type(f"SET:{light}:off")
+            self.assertEqual(self.hub.wait(50), 7)
+            self.stop()
+            self.start(self.folder, **env)
+            self.assertEqual(self.times()[1], "1", "it knows the time")
+            self.assertEqual(bool(self.usb.until(f"LIGHT:{light}:on", 4)), wanted == "on")
+            self.stop()
+
+    def test_a_deaf_hub_waits_with_its_restart(self):
+        """For a list that is not saved yet, and while it is given the main hub's place."""
+        env = dict(HUB_KEEP="1", HUB_DEAF_MS="2500")
+        self.start(**env)
+        self.type(f"NET:Church\tlong enough\t{KEY}\nPAIR:1")
+        self.assertTrue(self.usb.until("LIGHT:"))
+        time.sleep(0.6)
+        parts = self.copy_of_the_main_hub()
+        self.stop()
+
+        self.start(HUB_KEEP="1", HUB_OTHER="1")
+        self.type(f"NET:Church\tlong enough\t{KEY}")
+        self.assertTrue(self.usb.until("OK:"))
+        self.type("MAIN:0")
+        self.hub.wait(3)
+        self.stop()
+        env["HUB_OTHER"] = "1"
+
+        def touch(*names):
+            for name in names:
+                open(os.path.join(self.folder, name), "w").close()
+
+        self.start(self.folder, **env)
+        touch("deaf", "silent", "full")
+        self.type("KNOW:00158D0001A2B3C4:1")
+        self.assertTrue(self.usb.until("OK:knows"))
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.hub.wait(9)
+        os.remove(os.path.join(self.folder, "full"))
+        self.assertEqual(self.hub.wait(40), 7)
+        self.stop()
+        self.start(self.folder, **env)
+        touch("deaf")
+        self.type("HELLO")
+        self.assertTrue(self.usb.until("STANDBY:").startswith("STANDBY:1:"), "nothing is lost")
+        self.assertEqual(self.take(parts, now=False), "OK:ready")
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.hub.wait(28)
+        self.type("TAKE:now")
+        self.assertEqual(self.usb.until("OK:"), "OK:restarting")
 
     def test_set_times_that_cannot_be_saved_leave_the_old_ones(self):
         self.start(HUB_KEEP="1")
@@ -606,6 +688,18 @@ class TheHub(unittest.TestCase):
         self.assertTrue(self.usb.until(f"LIGHT:{light}:on", 5), "it does what is set, and what is asked")
         self.type(f"SET:{light}:off")
         self.assertTrue(self.usb.until(f"LIGHT:{light}:off"))
+        # The main one falls silent just before a set time: that takes a while to be sure of, and then it is still done.
+        os.remove(silent)
+        time.sleep(1)
+        self.type("HELLO")
+        self.assertEqual(self.usb.until("STANDBY:"), "STANDBY:1:1")
+        two_minutes_before(22)
+        time.sleep(1.1)  # not a time it would do twice for anything else
+        self.assertIsNone(self.usb.until(f"LIGHT:{light}:on", 2), "there it is the main hub's")
+        self.type(f"CLOCK:{calendar.timegm((2027, 1, 5, 22, 59, 59))}:UTC0")
+        self.assertTrue(self.usb.until("OK:clock"))
+        open(silent, "w").close()
+        self.assertTrue(self.usb.until(f"LIGHT:{light}:on", 5))
         # Kept over a restart, and gone when it is told so.
         self.stop()
         self.start(self.folder, HUB_KEEP="1")

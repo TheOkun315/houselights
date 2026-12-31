@@ -38,7 +38,7 @@ pub const NAME_LENGTH: usize = 40;
 const WIFI_PORT: u16 = 7703;
 /// The hub program LightUsher carries. Must match VERSION in the hub's main.cpp (a test checks), and
 /// hub/prebuilt/xiao-update.bin must be that build.
-pub const HUB_PROGRAM: u32 = 17;
+pub const HUB_PROGRAM: u32 = 18;
 /// The first program that proves the key over Wi-Fi as it is done here.
 const WIFI_PROGRAM: u32 = 4;
 pub(crate) static UPDATE_XIAO: &[u8] = include_bytes!("../../../hub/prebuilt/xiao-update.bin");
@@ -57,6 +57,7 @@ const JOIN_GRACE: Duration = Duration::from_secs(15);
 /// The first program that gives a copy of its place, and takes one.
 const PLACE_PROGRAM: u32 = 16;
 /// A copy older than this is made anew.
+const HUB_SAID: &str = "The hub said: ";
 const COPY_AGAIN: u64 = 24 * 60 * 60;
 
 /// What a church gave a light, kept in `building.json`.
@@ -94,6 +95,8 @@ struct Kept {
     place: Option<Place>,
     /// Main hubs whose place another one has. One that comes back is made a repeater: two with one address are one too many.
     replaced: BTreeSet<String>,
+    /// The moment (Unix seconds) whose set times were left out last, below zero when they come after all: for a hub that was away when it was said.
+    skip: i64,
 }
 
 /// The main hub's place on its network, for the day it breaks: with it another hub becomes the main one, and no light has to be added again.
@@ -568,7 +571,7 @@ fn tell(id: &str, line: String, done: &str) -> Result<(), String> {
             return Ok(());
         }
         if let Some(why) = hub.answers.iter().find_map(|answer| answer.strip_prefix("ERR:")) {
-            return Err(format!("The hub said: {why}"));
+            return Err(format!("{HUB_SAID}{why}"));
         }
     }
     Err("The hub did not answer".into())
@@ -604,10 +607,25 @@ pub fn take_place(id: &str) -> Result<(), String> {
     if state().hubs.iter().any(|c| c.hub.id == old && c.hub.main) {
         tell(&old, "RETIRE\n".into(), "OK:restarting")?;
     }
-    tell(id, "TAKE:now\n".into(), "OK:restarting")?;
+    // Saved before it happens: if this Mac stops right after, the old one is still told when it comes back.
+    let before = {
+        let mut state = state();
+        let before = state.kept.replaced.clone();
+        state.kept.replaced.remove(id);
+        state.kept.replaced.insert(old.clone());
+        save(state)?;
+        before
+    };
+    if let Err(why) = tell(id, "TAKE:now\n".into(), "OK:restarting") {
+        // Only when the hub says no. One that does not answer may have done it.
+        if why.starts_with(HUB_SAID) {
+            let mut state = state();
+            state.kept.replaced = before;
+            save(state)?;
+        }
+        return Err(why);
+    }
     let mut state = state();
-    state.kept.replaced.remove(id);
-    state.kept.replaced.insert(old.clone());
     if let Some(known) = state.kept.hubs.get_mut(&old) {
         known.main = false;
     }
@@ -663,16 +681,21 @@ fn hear_copy(state: &mut State, device: &str, part: &str) {
         return;
     }
     let copy = PlaceCopy { hub: connected.hub.id.clone(), at: now(), lights, parts: connected.copy.clone() };
-    let file = state.file.as_ref().map(|file| file.with_file_name(COPY_FILE));
-    if let (Some(file), Ok(text)) = (file, serde_json::to_string(&copy)) {
-        // Not while the state is locked: a slow disk must hold up nobody.
-        std::thread::spawn(move || {
+    state.copy = Some(copy);
+    // Not while the state is locked: a slow disk must hold up nobody. One after another, and always the newest.
+    std::thread::spawn(|| {
+        static SAVING: Mutex<()> = Mutex::new(());
+        let _turn = SAVING.lock().unwrap_or_else(|e| e.into_inner());
+        let (file, copy) = {
+            let state = self::state();
+            (state.file.as_ref().map(|file| file.with_file_name(COPY_FILE)), state.copy.clone())
+        };
+        if let (Some(file), Some(Ok(text))) = (file, copy.map(|copy| serde_json::to_string(&copy))) {
             if let Err(e) = crate::store::write_private(&file, &text) {
                 crate::journal::note(format!("The copy of the main hub could not be saved: {e}"));
             }
-        });
-    }
-    state.copy = Some(copy);
+        }
+    });
 }
 
 /// Takes a hub that is not there any more off the list. It is found again only after USB.

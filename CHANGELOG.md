@@ -6,6 +6,20 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.97.1
+
+Nothing new to learn: two reviews of the hubs and of the Home Assistant connection, and what they found put right (hub program 18).
+
+- **Set times survive more.** A hub that starts again keeps its clock, so with the Mac off and no internet its set times still come (seen on a real board: right to the second).
+  One that was deaf at a set time does it after its restart, unless somebody asked for something else since. A time that comes in the 50 seconds before a repeater is sure that
+  the main hub is gone is now done by the repeater; before, nobody did it. New set times are never applied to minutes already past.
+- **Skipping what comes next** also reaches a hub that was away when you pressed it, also after a restart of LightUsher.
+- **"Make it the main hub" is safer.** The new hub no longer starts again by itself in the middle of it, LightUsher notes who steps down before it happens rather than after, and
+  an older copy of the main hub can no longer be saved over a newer one.
+- **Set times were tried on real hubs for the first time**, with one plug: about a second after the minute, also right after a restart; with the main hub gone silent 15 seconds before,
+  the second one did it 23 seconds late.
+- **Home Assistant:** an order given at the very moment you connect to another Home Assistant can no longer reach the new one.
+
 ## 0.97.0
 
 - **A second 4-inch touch panel** (panel program 54): the one with an ESP32-32E (LCDwiki E32R40T), about $2 dearer than the 2.8-inch. Under **Remote › Touch panels**, a blank one

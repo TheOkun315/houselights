@@ -32,6 +32,7 @@ enum Reply {
     Redirect(String),
     Gone,
     Hang,
+    Slow,
     Echo,
 }
 struct FakeState {
@@ -146,6 +147,11 @@ fn serve(socket: &mut TcpStream, shared: &Mutex<FakeState>, stop: &AtomicBool) {
         state.calls.remove(0);
     }
     let reply = state.reply.clone();
+    if matches!(reply, Reply::Slow) {
+        drop(state);
+        thread::sleep(Duration::from_millis(700));
+        state = shared.lock().unwrap();
+    }
     let (status, content) = match reply {
         Reply::Refused => (401, format!("{{\"message\":\"{TOKEN}\"}}")),
         Reply::Broken => (200, "[broken".into()),
@@ -168,11 +174,11 @@ fn serve(socket: &mut TcpStream, shared: &Mutex<FakeState>, stop: &AtomicBool) {
             return;
         }
         Reply::Echo => (200, serde_json::json!([{"entity_id":"light.test", "state":"on", "attributes":{"friendly_name":TOKEN}}]).to_string()),
-        Reply::Normal if first.starts_with("POST ") => {
+        Reply::Normal | Reply::Slow if first.starts_with("POST ") => {
             state.on = first.contains("/turn_on ");
             (200, "[]".into())
         }
-        Reply::Normal => {
+        Reply::Normal | Reply::Slow => {
             let mut list = vec![
                 serde_json::json!({"entity_id":"switch.porch", "state":"off", "attributes":{"friendly_name":"Porch"}}),
                 serde_json::json!({"entity_id":"lock.door", "state":"locked"}),
@@ -463,6 +469,39 @@ fn ha_worker_switches_hears_others_recovers_and_keeps_removed_lights_unknown() {
     disconnect().unwrap();
     wait(|| view().status == Status::NotConfigured);
     assert!(!temp.0.join("home-assistant").join(SECRET_FILE).exists());
+    crate::hubs::test_over();
+}
+
+/// Both have a light.hall. What is asked for just after the change was seen in the first one, and is not for the second.
+#[test]
+fn ha_an_order_never_reaches_the_next_connection() {
+    let _turn = crate::hubs::test_turn();
+    crate::hubs::test_over();
+    let (one, two) = (Fake::new(), Fake::new());
+    let temp = Temp::new();
+    crate::hubs::use_folder(&temp.0);
+    connect(&one.address, TOKEN).unwrap();
+    wait(|| view().status == Status::Connected);
+    let id = "ha:light.hall".to_owned();
+    add(std::slice::from_ref(&id)).unwrap();
+    one.reply(Reply::Slow);
+    let asked = |fake: &Fake| fake.state.lock().unwrap().calls.len();
+    let before = asked(&one);
+    wait(|| asked(&one) > before); // The worker is in the middle of asking the first one.
+    connect(&two.address, TOKEN).unwrap();
+    assert!(crate::hubs::set(std::slice::from_ref(&id), true).is_err());
+    assert!(lights().is_empty());
+    wait(|| view().status == Status::Connected);
+    assert_eq!(view().address, two.address);
+    thread::sleep(Duration::from_millis(300));
+    for fake in [&one, &two] {
+        assert!(!fake.state.lock().unwrap().calls.iter().any(|(path, _)| path.starts_with("POST ")));
+    }
+    crate::hubs::set(std::slice::from_ref(&id), true).unwrap();
+    wait(|| two.state.lock().unwrap().on);
+    crate::hubs::forget(&id).unwrap();
+    disconnect().unwrap();
+    wait(|| view().status == Status::NotConfigured);
     crate::hubs::test_over();
 }
 

@@ -83,6 +83,8 @@ struct Shared {
     view: View,
     lights: Vec<Light>,
     fresh: Option<Instant>,
+    /// Counts the changes of connection asked for. The worker, which does them in the same order, counts them too, and says nothing about an earlier one.
+    connection: u64,
 }
 
 struct Bridge {
@@ -122,14 +124,23 @@ fn bridge() -> Result<&'static Bridge, String> {
         .map_err(|_| NOT_REACHED.into())
 }
 
-fn enqueue(job: Job) -> Result<(), String> {
-    bridge()?.tx.try_send(job).map_err(|_| BUSY.into())
+/// Another connection, or none. From this moment the lights of the one before cannot be asked for, although the worker may still be busy with it.
+fn change(job: Job) -> Result<(), String> {
+    let bridge = bridge()?;
+    let mut shared = bridge.shared.lock().unwrap_or_else(|e| e.into_inner());
+    let status = if matches!(job, Job::Connect { .. }) { Status::Connecting } else { shared.view.status };
+    bridge.tx.try_send(job).map_err(|_| BUSY)?;
+    shared.view.status = status;
+    shared.connection += 1;
+    shared.fresh = None;
+    shared.lights.clear();
+    Ok(())
 }
 
 /// Called with the same application-data folder as hubs::use_folder, never a show.
 /// Disk and network I/O take place on the worker. inspect view() for the outcome.
 pub(crate) fn use_folder(folder: &Path) {
-    let _ = enqueue(Job::Folder(folder.to_owned()));
+    let _ = change(Job::Folder(folder.to_owned()));
 }
 
 /// Accept a user-entered origin (no URL path, password, query or fragment) and token.
@@ -137,7 +148,7 @@ pub(crate) fn use_folder(folder: &Path) {
 pub fn connect(address: &str, token: &str) -> Result<(), String> {
     let address = endpoint(address)?.to_string();
     check_token(token)?;
-    enqueue(Job::Connect {
+    change(Job::Connect {
         address,
         token: token.into(),
     })
@@ -146,7 +157,7 @@ pub fn connect(address: &str, token: &str) -> Result<(), String> {
 /// Delete the private credentials and stop controlling this connection. Selected
 /// building lights stay in their rooms, not reached, until removed with hubs::forget.
 pub fn disconnect() -> Result<(), String> {
-    enqueue(Job::Disconnect)
+    change(Job::Disconnect)
 }
 
 fn shared() -> Option<std::sync::MutexGuard<'static, Shared>> {
@@ -217,13 +228,15 @@ fn entity_domain(entity: &str) -> Option<&str> {
 
 /// Which of them it could ask for: one that is unplugged does not keep the rest of its room from switching.
 pub(crate) fn set(mut ids: Vec<String>, on: bool) -> Result<Vec<String>, String> {
-    let there = states(ids.iter());
-    ids.retain(|id| there.get(id).is_some_and(Option::is_some));
+    let bridge = bridge()?;
+    // Seen and sent under one lock: what follows a change of connection in the queue was seen through the new one.
+    let shared = bridge.shared.lock().unwrap_or_else(|e| e.into_inner());
+    ids.retain(|id| shared.status() == Status::Connected && shared.lights.iter().any(|l| l.id == *id && l.on.is_some()));
     ids.truncate(MAX_SELECTED);
     if ids.is_empty() {
         return Err(NOT_REACHED.into());
     }
-    enqueue(Job::Set { ids: ids.clone(), on, issued: Instant::now() })?;
+    bridge.tx.try_send(Job::Set { ids: ids.clone(), on, issued: Instant::now() }).map_err(|_| BUSY)?;
     Ok(ids)
 }
 
@@ -363,6 +376,7 @@ fn save(folder: &Path, kept: &Credentials) -> Result<(), String> {
 }
 
 fn client() -> Result<Client, Status> {
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();  // fails when the app has done so already
     Client::builder()
         .no_proxy()
@@ -464,8 +478,11 @@ fn list(client: &Client, kept: &Credentials) -> Result<Vec<Light>, Status> {
     Ok(lights.into_values().collect())
 }
 
-fn publish(shared: &Mutex<Shared>, status: Status, lights: Vec<Light>) {
+fn publish(shared: &Mutex<Shared>, connection: u64, status: Status, lights: Vec<Light>) {
     let mut shared = shared.lock().unwrap_or_else(|e| e.into_inner());
+    if shared.connection != connection {
+        return;  // somebody has asked for another one meanwhile, and that is next
+    }
     (shared.view.status, shared.lights) = (status, lights);
     shared.fresh = (status == Status::Connected).then(Instant::now);
 }
@@ -477,19 +494,25 @@ fn worker(rx: Receiver<Job>, shared: std::sync::Arc<Mutex<Shared>>) {
     let mut latest = Vec::<Light>::new();
     let mut next = Instant::now();
     let mut failures = 0u32;
+    let mut connection = 0;
     loop {
         let delay = if kept.is_some() {
             next.saturating_duration_since(Instant::now())
         } else {
             Duration::from_secs(3600)
         };
-        match rx.recv_timeout(delay) {
+        let job = rx.recv_timeout(delay);
+        if matches!(job, Ok(Job::Folder(_) | Job::Connect { .. } | Job::Disconnect)) {
+            connection += 1;
+        }
+        match job {
             Ok(Job::Folder(path)) => {
                 // No network while holding either the building lock or view lock.
                 kept = match load(&path) {
                     Ok(value) => {
                         publish(
                             &shared,
+                            connection,
                             if value.is_some() {
                                 Status::Connecting
                             } else {
@@ -500,7 +523,7 @@ fn worker(rx: Receiver<Job>, shared: std::sync::Arc<Mutex<Shared>>) {
                         value
                     }
                     Err(_) => {
-                        publish(&shared, Status::PrivateFileError, vec![]);
+                        publish(&shared, connection, Status::PrivateFileError, vec![]);
                         None
                     }
                 };
@@ -521,11 +544,11 @@ fn worker(rx: Receiver<Job>, shared: std::sync::Arc<Mutex<Shared>>) {
                 match result {
                     Ok(value) => {
                         kept = Some(value);
-                        publish(&shared, Status::Connecting, vec![]);
+                        publish(&shared, connection, Status::Connecting, vec![]);
                     }
                     Err(_) => {
                         kept = None;
-                        publish(&shared, Status::PrivateFileError, vec![]);
+                        publish(&shared, connection, Status::PrivateFileError, vec![]);
                     }
                 }
                 latest.clear();
@@ -545,6 +568,7 @@ fn worker(rx: Receiver<Job>, shared: std::sync::Arc<Mutex<Shared>>) {
                     });
                 publish(
                     &shared,
+                    connection,
                     if result.is_ok() {
                         Status::NotConfigured
                     } else {
@@ -586,7 +610,7 @@ fn worker(rx: Receiver<Job>, shared: std::sync::Arc<Mutex<Shared>>) {
                         );
                         if let Err(status) = request(client, kept, &path, Some(body)) {
                             latest.clear();
-                            publish(&shared, status, vec![]);
+                            publish(&shared, connection, status, vec![]);
                             break;
                         }
                     }
@@ -612,12 +636,12 @@ fn worker(rx: Receiver<Job>, shared: std::sync::Arc<Mutex<Shared>>) {
                 Ok(lights) => {
                     failures = 0;
                     latest = lights.clone();
-                    publish(&shared, Status::Connected, lights);
+                    publish(&shared, connection, Status::Connected, lights);
                     next = Instant::now() + POLL;
                 }
                 Err(status) => {
                     latest.clear();
-                    publish(&shared, status, vec![]);
+                    publish(&shared, connection, status, vec![]);
                     failures = failures.saturating_add(1);
                     next = Instant::now() + Duration::from_secs((1u64 << failures.min(5)).min(30));
                 }
