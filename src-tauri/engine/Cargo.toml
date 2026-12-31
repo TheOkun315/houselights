@@ -1,6 +1,6 @@
 [package]
 name = "houselights-engine"
-version = "0.94.0"
+version = "0.95.0"
 license = "GPL-3.0-or-later"
 description = "Headless lighting engine: owns the universe, renders at 40 Hz, drives the USB interface"
 edition = "2024"

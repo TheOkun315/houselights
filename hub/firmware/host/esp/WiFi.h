@@ -66,7 +66,7 @@ struct NetworkServer {
     setsockopt(at, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
     sockaddr_in a{};
     a.sin_family = AF_INET, a.sin_port = htons(port), a.sin_addr.s_addr = htonl(getenv("HUB_ADDRESS") ? INADDR_ANY : INADDR_LOOPBACK);
-    if (bind(at, (sockaddr *)&a, sizeof a) || listen(at, 4)) perror("port"), exit(1);
+    if (bind(at, (sockaddr *)&a, sizeof a) || listen(at, 4)) return close(at), void(at = -1);  // two hubs on one Mac: the program tries again
     fcntl(at, F_SETFL, O_NONBLOCK);
   }
   operator bool() { return at >= 0; }

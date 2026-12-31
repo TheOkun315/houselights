@@ -43,7 +43,7 @@
     return at ? app.attempt(() => api.roomsPlace(...at)) : undefined;
   }
   const hubSays = $derived.by(() => {
-    if (!main) return { bad: true, text: t("rooms.timesNoHub") };
+    if (!main && !clock) return { bad: true, text: t("rooms.timesNoHub") };
     if (!clock) return { bad: true, text: t("rooms.timesOld") };
     if (by && !clock.sun) return { bad: true, text: t("rooms.timesNoSun") };
     if (by && !place) return { bad: true, text: t("rooms.placeMissing") };
@@ -61,6 +61,14 @@
   let password = $state("");
   let remember = $state(true);
   let updating = $state<string | null>(null);
+  // The repeater that is to become the main hub: asked first, then under way.
+  let taking = $state<{ id: string; busy: boolean } | null>(null);
+
+  async function takePlace(id: string) {
+    taking = { id, busy: true };
+    await app.attempt(() => api.hubTakePlace(id));
+    taking = null;
+  }
 
   async function join(id: string) {
     if (!network.trim()) return;
@@ -211,8 +219,18 @@
           {/if}
           <!-- Two main hubs would be two networks. One with lights stays: as a helper it would forget them. -->
           {#if h.main && mains > 1 && h.lights === 0}<button type="button" class={h.usb && !h.wifi?.network ? "primary" : "quiet"} title={t("rooms.hubHelperHelp")} onclick={() => app.attempt(() => api.hubMain(h.id, false))}>{t("rooms.hubMakeHelper")}</button>{/if}
-          {#if !h.main && mains === 0}<button type="button" class="quiet" title={t("rooms.hubMainHelp")} onclick={() => app.attempt(() => api.hubMain(h.id, true))}>{t("rooms.hubMakeMain")}</button>{/if}
+          {#if h.canTakePlace && taking?.id !== h.id}<button type="button" class={mains === 0 ? "primary" : "quiet"} disabled={!!taking?.busy} onclick={() => (taking = { id: h.id, busy: false })}>{t("rooms.hubMakeMain")}</button>
+          {:else if !h.main && mains === 0 && !h.canTakePlace}<button type="button" class="quiet" title={t("rooms.hubMainHelp")} onclick={() => app.attempt(() => api.hubMain(h.id, true))}>{t("rooms.hubMakeMain")}</button>{/if}
         </div>
+        {#if taking?.id === h.id}
+          <div class="row">
+            <span class="small grow" role="status">{t(taking.busy ? "hubs.taking" : mains === 0 ? "hubs.takeGone" : "hubs.takeSwap")}</span>
+            {#if !taking.busy}
+              <button type="button" class="primary" onclick={() => takePlace(h.id)}>{t("rooms.hubMakeMain")}</button>
+              <button type="button" class="quiet" onclick={() => (taking = null)}>{t("modal.cancel")}</button>
+            {/if}
+          </div>
+        {/if}
         {#if joining === h.id}
           <!-- Not a form of its own: it stands inside the window's. -->
           <div class="row">

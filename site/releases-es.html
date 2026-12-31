@@ -141,6 +141,7 @@
   <a class="lang" href="releases.html" lang="en" hreflang="en">English</a>
   <a href="index-es.html">Volver a la página principal</a>
   <h4>Versiones</h4>
+  <a href="#v0.95.0">0.95.0</a>
   <a href="#v0.94.0">0.94.0</a>
   <a href="#v0.93.0">0.93.0</a>
   <a href="#v0.92.0">0.92.0</a>
@@ -323,6 +324,8 @@
 <p>Las notas de cada versión están en inglés.</p>
 <p>LightUsher was called HouseLights until version 0.73.1, and the notes of those versions say so.</p>
 <p>Version numbers: <b>1.0.1, 1.0.2</b> fix things and add nothing new to learn. <b>1.1, 1.2</b> add features. <b>2.0</b> only if show files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with each release.</p>
+<h3 id="v0.95.0">0.95.0</h3>
+<ul><li><b>A broken main hub can be replaced without adding any light again</b> (hub program 14). LightUsher keeps a sealed copy of the main hub's place on the network. <b>Building › Make it the main hub</b> gives that place to a repeater, or to a new board: about ten seconds, with every light and set time. The old hub becomes a repeater by itself if it ever comes back. While both are there, the same button changes their places. On real boards and plugs 12 of 12 orders were confirmed afterwards, also after a power cut. Both hubs need this program first.</li><li>A hub on USB took no line longer than 256 letters, such as a set time that names many lights. Now it does.</li><li><b>Building</b> shows what the second hub says of the set times while it stands in.</li></ul>
 <h3 id="v0.94.0">0.94.0</h3>
 <ul><li><b>A second hub takes over when the main one fails</b> (hub program 13). It knows the lights and the set times from LightUsher, notices within a minute that the main hub is silent, switches in its place, and steps back when that one returns. Nothing has to be paired again. On real plugs, with the main hub's radio off, 14 of 14 orders were confirmed. <b>Building</b> says which hub takes over, and when one is doing so. To be reached from the Mac meanwhile it needs Wi-Fi too; the set times it does without. Not yet: replacing a main hub that is broken for good.</li><li><b>Skip</b> reaches the second hub as well. Chinese uses one word for a hub everywhere.</li></ul>
 <h3 id="v0.93.0">0.93.0</h3>

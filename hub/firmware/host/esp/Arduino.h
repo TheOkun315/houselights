@@ -42,6 +42,7 @@ struct String : std::string {
 // "USB" is this terminal.
 struct FakeSerial {
   void setTxTimeoutMs(int) {}
+  void setRxBufferSize(size_t) {}
   void begin(int) { fcntl(0, F_SETFL, O_NONBLOCK); }
   int next = -1;
   int available() {

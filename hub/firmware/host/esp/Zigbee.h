@@ -1,5 +1,7 @@
 #pragma once
 #include "Arduino.h"
+#include "esp_mac.h"
+#include "esp_partition.h"
 #include <array>
 #include <list>
 typedef uint8_t esp_zb_ieee_addr_t[8];
@@ -67,6 +69,14 @@ struct FakeZigbee {
     asked.clear();
     for (auto &[endpoint, from] : now) own->getLightState(endpoint, from.data());
   }
+  // The network counter: every look at it is a frame sent, and it is saved, a step ahead, as it passes a multiple of 1024.
+  uint32_t counter = [] { uint32_t n; zigbeeFile().copy((char *)&n, 4, 1024); return n == UINT32_MAX ? 1024 : n; }();
+  void count() {
+    if (++counter % 1024) return;
+    std::string all = zigbeeFile();
+    uint32_t next = counter + 1024;
+    all.replace(1024, 4, (const char *)&next, 4), keepZigbee(all);
+  }
   bool connected() {
     if (own) deliver();
     auto now = std::move(plain);
@@ -83,10 +93,10 @@ struct FakeZigbee {
   void openNetwork(int) {
     if (keyNeeded || !own) return;
     join();
-    if (getenv("HUB_KEEP") && !getenv("HUB_NO_TABLE")) std::ofstream("table") << "bound";
+    if (getenv("HUB_KEEP") && !getenv("HUB_NO_TABLE")) if (std::string all = zigbeeFile(); all[0] != 'T') all[0] = 'T', keepZigbee(all);
   }
   void closeNetwork() {}
-  void factoryReset(bool) { ESP.restart(); }
+  void factoryReset(bool) { ::remove("zigbee"), ESP.restart(); }
   void addEndpoint(ZigbeeSwitch *s) { own = s; }
   void addEndpoint(ZigbeeRangeExtender *) {}
   /** HUB_KEEP=1: a double switch, and the stack's own table brings back after a restart whatever once joined, as the real one does. */
@@ -102,11 +112,14 @@ struct FakeZigbee {
     // As the real one: its list is what the stack's table holds, and empty when that holds nothing.
     if (!own) return true;  // a helper
     own->bound.clear();
-    if (std::ifstream("table")) join();
+    if (zigbeeFile()[0] == 'T') join();
     return !(zigbeeStill = getenv("HUB_NO_ZIGBEE"));
   }
 };
 inline FakeZigbee Zigbee;
+inline uint32_t esp_zb_nwk_get_frame_counter() { if (!zigbeeStill) abort(); return Zigbee.count(), Zigbee.counter; }
+inline int esp_zb_nwk_set_frame_counter(uint32_t to) { if (!zigbeeStill) abort(); return Zigbee.counter = to, 0; }
+inline void esp_zb_get_long_address(uint8_t *to) { for (int i = 0; i < 8; i++) to[i] = zigbeeMac[7 - i]; }
 
 // Speaking to one light by its address, with the lock held.
 enum { ESP_ZB_APS_ADDR_MODE_16_ENDP_PRESENT = 2, ESP_ZB_ZCL_CLUSTER_ID_BASIC = 0, ESP_ZB_ZCL_ATTR_BASIC_ZCL_VERSION_ID = 0 };

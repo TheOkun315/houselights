@@ -443,7 +443,7 @@ export const roomsForget = (id: string) => invoke<void>("rooms_forget", { id });
 export const signalWord = (dbm: number) => (dbm >= -67 ? "strong" : dbm >= -75 ? "fair" : "weak");
 /** A building hub. `wifi` is null for a program that knows none. */
 export type BuildingHub = {
-  id: string; name: string; main: boolean; program: string; usb: boolean; canUpdate: boolean; twoBoards: boolean; standsIn: boolean | null; lights: number | null;
+  id: string; name: string; main: boolean; program: string; usb: boolean; canUpdate: boolean; twoBoards: boolean; standsIn: boolean | null; canTakePlace: boolean; lights: number | null;
   wifi: { state: "off" | "joining" | "on" | "no-network" | "wrong-password"; address: string; signal: number | null; network: string } | null;
 };
 /** Over USB only; afterwards the hub needs no cable to this Mac. An empty network turns its Wi-Fi off. */
@@ -451,6 +451,8 @@ export const hubWifi = (id: string, network: string, password: string, remember:
 export const hubWifiSame = (id: string) => invoke<void>("hub_wifi_same", { id });
 export const hubName = (id: string, name: string) => invoke<void>("hub_name", { id, name });
 export const hubMain = (id: string, main: boolean) => invoke<void>("hub_main", { id, main });
+/** The main hub of the same network, with every light, in the place of the old one. */
+export const hubTakePlace = (id: string) => invoke<void>("hub_take_place", { id });
 export const hubForget = (id: string) => invoke<void>("hub_forget", { id });
 /** Puts the hub program on a new board on USB. */
 /** What LightUsher does on this Mac, whatever show is open. `atLogin` is null where macOS cannot say. */

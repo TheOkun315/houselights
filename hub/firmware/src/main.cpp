@@ -17,6 +17,10 @@
 //                      -> the light's own answer, LIGHT:...: never taken for granted
 //   KNOW:<address:endpoint,...>  the lights an extra hub is to stand in for, or nothing
 //                      -> OK:knows <count>. It then also takes SET and TIMES, and says STANDBY:<lights>:<1 while it hears the main hub>
+//   COPY               the main hub's place, for the day it breaks -> COPY:<part>/<parts>:<hex>, sealed with the key
+//   TAKE:<part>/<parts>:<hex>  that copy, for an extra hub -> OK:part <n>, at last OK:ready; then TAKE:now: it is the main hub of that network.
+//                      The old one must be off by then, or have been told
+//   RETIRE             another hub has the main hub's place: it forgets everything and joins that one
 //   TIMES:<label>:<count>[:<latitude>:<longitude>]  and then so many lines
 //   AT:<hhmm, or rise or set, with the minutes from it: set-15>:<days, 1 is Monday>:<on|off>:<* or address:endpoint,...>
 //                         what it does by itself at set times, also with every Mac off, in place of what it had; main hub only.
@@ -53,6 +57,7 @@
 #include <esp_ieee802154.h>
 #include <esp_mac.h>
 #include <esp_ota_ops.h>
+#include <esp_partition.h>
 #include <esp_sntp.h>
 #include <lwip/sockets.h>
 #include <mbedtls/md.h>
@@ -77,7 +82,7 @@
 #define HUB_BOARD "c5"
 #endif
 
-static const char *VERSION = "13";
+static const char *VERSION = "14";
 static const uint16_t WIFI_PORT = 7703;
 static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SEARCH_MS = 300000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000, MAIN_ASK_MS = 15000, MAIN_GONE_MS = 50000, FRONT_GONE_MS = 60000;
 static const int SCREEN_SDA = SCREEN_SDA_PIN, SCREEN_SCL = SCREEN_SCL_PIN, SCREEN_ADDRESS = 0x3C;
@@ -543,10 +548,141 @@ static bool same(const std::string &a, const std::string &b) {
   return !differ;
 }
 
+// ---- The main hub's place. A repeater that gets a copy of it is the main hub of the same network, and nothing has to be added again: tried on two
+// boards and two plugs, 31 Dec 2026. The copy is what Zigbee itself keeps, the network's key among it, so it is sealed with the hubs' own key.
+
+static const size_t BLOCK = 256, PART = 512;
+/** Lights turn away whatever counts lower than what they have heard, and the copy is older than that. This is more than the busiest building sends
+ *  in half a year, and the counter has room for sixty of them. */
+static const uint32_t JUMP = 0x4000000;
+static std::string placeCopy, placeComing;  // on its way out, on its way in
+static size_t copyAt;
+static Caller *copyFor;
+static uint8_t copyNumber;
+static bool jump;  // this start is the first one in another hub's place
+
+static const esp_partition_t *zigbeeMemory() { return esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_FAT, "zb_storage"); }
+
+static void keyed(const std::string &text, uint8_t *out) {
+  mbedtls_md_hmac(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), (const uint8_t *)key.data(), key.size(), (const uint8_t *)text.data(), text.size(), out);
+}
+
+/** Locks or unlocks what comes after the first 16 bytes, which are new for every copy. */
+static void turnCopy(std::string &copy) {
+  uint8_t pad[32];
+  for (size_t i = 16; i < copy.size(); i++) {
+    if (!((i - 16) % sizeof pad)) keyed("place:lock:" + copy.substr(0, 16) + std::to_string((i - 16) / sizeof pad), pad);
+    copy[i] ^= pad[(i - 16) % sizeof pad];
+  }
+}
+
+/** <16 at random> then, locked: 1, the Zigbee address, and every block that is not empty with its number; then the seal over all of it. */
+static bool makeCopy() {
+  const esp_partition_t *from = zigbeeMemory();
+  if (!from || from->size > 256 * BLOCK) return false;
+  std::string copy(16, 0);
+  esp_fill_random(&copy[0], 16);
+  copy += '\1';
+  copy.reserve(from->size + 128);
+  {
+    ZigbeeStill still;  // nothing is written meanwhile
+    esp_zb_ieee_addr_t own;
+    esp_zb_get_long_address(own);
+    copy.append((const char *)own, 8);
+    char block[BLOCK];
+    for (size_t i = 0; i * BLOCK < from->size; i++) {
+      if (esp_partition_read(from, i * BLOCK, block, BLOCK) != ESP_OK) return false;
+      if (std::all_of(block, block + BLOCK, [](char c) { return c == '\xFF'; })) continue;
+      copy += (char)i;
+      copy.append(block, BLOCK);
+    }
+  }
+  turnCopy(copy);
+  uint8_t seal[32];
+  keyed("place:seal:" + copy, seal);
+  placeCopy = copy.append((const char *)seal, sizeof seal);
+  return true;
+}
+
+/** COPY:<part>/<parts>:<hex>, one part at a turn, so that the lights do not wait for it. */
+static void serviceCopy() {
+  static uint32_t at;
+  if (placeCopy.empty() || millis() - at < 20) return;
+  at = millis();
+  if (copyFor && (!copyFor->there || copyFor->number != copyNumber)) return placeCopy.clear(), placeCopy.shrink_to_fit();
+  size_t parts = (placeCopy.size() + PART - 1) / PART, count = std::min(PART, placeCopy.size() - copyAt);
+  std::string line = "COPY:" + std::to_string(copyAt / PART + 1) + "/" + std::to_string(parts) + ":" + hexOf((const uint8_t *)&placeCopy[copyAt], count) + "\n";
+  copyFor ? sendTo(*copyFor, line) : (void)Serial.print(line.c_str());
+  copyAt += count;
+  if (copyAt >= placeCopy.size()) placeCopy.clear(), placeCopy.shrink_to_fit();
+}
+
+/** TAKE:<part>/<parts>:<hex>, in order. Whole and with the right seal, it waits here unlocked for TAKE:now. */
+static void takeCopy(const std::string &rest) {
+  unsigned part = 0, parts = 0;
+  int used = 0;
+  if (sscanf(rest.c_str(), "%4u/%4u:%n", &part, &parts, &used) != 2 || !used || !part || part > parts || parts > 40) return answer("ERR:which part?");
+  if (part == 1) placeComing.clear();
+  size_t digits = rest.size() - used;
+  if (placeComing.size() != (part - 1) * PART || digits > 2 * PART || digits % 2 || !isHex(rest.substr(used), digits)) return answer("ERR:which part?");
+  for (size_t i = used; i < rest.size(); i += 2) placeComing += (char)strtoul(rest.substr(i, 2).c_str(), nullptr, 16);
+  if (part < parts) return answer("OK:part %u", part);
+  std::string seal = placeComing.size() > 32 ? placeComing.substr(placeComing.size() - 32) : "";
+  placeComing.resize(placeComing.size() - seal.size());
+  uint8_t ours[32];
+  keyed("place:seal:" + placeComing, ours);
+  bool good = same(seal, std::string((const char *)ours, sizeof ours));
+  if (good) turnCopy(placeComing);
+  if (!good || placeComing.size() < 25 + 1 + BLOCK || placeComing[16] != 1 || (placeComing.size() - 25) % (1 + BLOCK))
+    return placeComing.clear(), answer("ERR:that copy is not from a hub with this key");
+  answer("OK:ready");
+}
+
+static void serviceFront();
+
+/** Becomes the hub that the copy is from. That one must be off, or told to be a repeater, before this. */
+static void takePlace() {
+  const esp_partition_t *to = zigbeeMemory();
+  if (placeComing.empty() || !to) return answer("ERR:TAKE first");
+  answer("OK:restarting");
+  for (uint32_t from = millis(); millis() - from < 300; delay(5)) serviceFront();
+  ZigbeeStill still;  // for good: what Zigbee would write now is of the network it leaves
+  bool whole = esp_partition_erase_range(to, 0, to->size) == ESP_OK;
+  for (size_t at = 25; whole && at < placeComing.size(); at += 1 + BLOCK) {
+    size_t where = (uint8_t)placeComing[at] * BLOCK;
+    char back[BLOCK];
+    whole = where + BLOCK <= to->size && esp_partition_write(to, where, &placeComing[at + 1], BLOCK) == ESP_OK &&
+            esp_partition_read(to, where, back, BLOCK) == ESP_OK && !memcmp(back, &placeComing[at + 1], BLOCK);
+  }
+  if (whole) {
+    memory.putBytes("as", &placeComing[17], 8), memory.putBool("jump", true), memory.remove("gone");
+    memory.putBool("main", true);  // last: before it, this is still a repeater
+  }
+  ESP.restart();
+}
+
+/** The first thing in the new place. Zigbee saves its counter only as it passes a multiple of 1024, so it is put just before one, and until it has
+ *  passed that, the next start does it once more: after a power cut the lights would turn this hub away. */
+static void serviceJump() {
+  static uint32_t past;
+  if (!jump || !Zigbee.connected()) return;
+  {
+    ZigbeeStill still;
+    uint32_t now = esp_zb_nwk_get_frame_counter();
+    if (!past) {
+      past = now < UINT32_MAX - 2 * JUMP ? ((now + JUMP) / 1024 + 1) * 1024 : 1;
+      if (past > 1) esp_zb_nwk_set_frame_counter(past - 4);
+      return;
+    }
+    if (now < past + 16) return;
+  }
+  jump = false;
+  memory.remove("jump");
+}
+
 // ---- A new program over Wi-Fi
 
 /** Takes over until the program is in or has failed; Zigbee runs on in its own task. `rest`: UPDATE's three parts. */
-static void serviceFront();
 static void takeProgram(Caller &c, const std::string &rest) {
   // It would be written over the old program, which is about to come back.
   if (!trialOver && !zigbeeRuns) return answer("ERR:the last update has no Zigbee, wait three minutes");
@@ -975,14 +1111,27 @@ static void onLine(const std::string &line) {
     memory.putString("name", name.c_str());
     return sayHello();
   }
-  if (kind == "MAIN" && (rest == "1" || rest == "0")) {
-    if (isMain == (rest == "1")) return sayHello();
-    {
+  if (kind == "COPY") {
+    if (!isMain || !Zigbee.connected() || jump) return answer("ERR:no Zigbee network of its own");
+    if (key.empty()) return answer("ERR:no key to seal it with");
+    if (!makeCopy()) return answer("ERR:its memory could not be read");
+    copyAt = 0, copyFor = asking, copyNumber = asking ? asking->number : 0;
+    return;
+  }
+  if (kind == "TAKE") {
+    if (isMain && !list.empty()) return answer("ERR:it is the main hub, and has lights");  // a new board may take it too
+    if (key.empty()) return answer("ERR:no key");
+    return rest == "now" ? takePlace() : takeCopy(rest);
+  }
+  if ((kind == "MAIN" && (rest == "1" || rest == "0")) || kind == "RETIRE") {
+    bool retires = kind == "RETIRE";  // another hub has its place, and its lights
+    if (isMain == (rest == "1" && !retires)) return sayHello();
+    if (!retires) {
       std::lock_guard<std::mutex> hold(listLock);
       if (isMain && !list.empty()) return answer("ERR:it has lights, which it would forget");
     }
-    memory.remove("gone");
-    memory.putBool("main", rest == "1");
+    memory.remove("gone"), memory.remove("as"), memory.remove("jump");
+    memory.putBool("main", rest == "1" && !retires);
     memory.remove("lights");
     for (auto *key : TIMES_KEYS) memory.remove(key);
     memory.remove("timesNow");
@@ -1357,6 +1506,7 @@ static void askOne() {
 
 void setup() {
   Serial.setTxTimeoutMs(5);
+  Serial.setRxBufferSize(2 * LINE_MOST);  // it comes with 256, and what is longer than that lost its end (real board, 31 Dec 2026)
   Serial.begin(115200);
 #ifdef FRONT_TX_PIN
   Serial1.setRxBufferSize(8192), Serial1.setTxBufferSize(4096);
@@ -1386,6 +1536,13 @@ void setup() {
     helper.setManufacturerAndModel("LightUsher", "Helper hub");
     Zigbee.addEndpoint(&helper);
   }
+  if (memory.getBytesLength("as") == 8) {
+    uint8_t as[8];
+    memory.getBytes("as", as, 8);
+    std::reverse(as, as + 8);
+    esp_iface_mac_addr_set(as, ESP_MAC_IEEE802154);
+  }
+  jump = memory.getBool("jump", false);
   // Without Zigbee it still answers and takes updates.
   zigbeeRuns = Zigbee.begin(isMain ? ZIGBEE_COORDINATOR : ZIGBEE_ROUTER);
   if (zigbeeRuns) {
@@ -1421,6 +1578,8 @@ void loop() {
   tellNews();
   saveList();
   serviceStandIn();
+  serviceJump();
+  serviceCopy();
   serviceTimes();
   doJobs();
   askOne();

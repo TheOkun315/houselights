@@ -477,7 +477,7 @@ class TheHub(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.folder, "memory")) and saved(), "not tried again at once")
         time.sleep(28)
         self.assertTrue(saved())
-        os.remove(os.path.join(self.folder, "table"))  # only the hub's own list is left
+        os.remove(os.path.join(self.folder, "zigbee"))  # only the hub's own list is left
         self.restart()
         self.assertEqual(self.lights(), [address + ":1", address + ":2"])
         # The last one forgotten: an empty list is kept too.
@@ -561,6 +561,106 @@ class TheHub(unittest.TestCase):
         self.assertTrue(self.usb.until(f"LIGHT:{light}:on"))
         self.type("KNOW:\nHELLO")
         self.assertEqual(self.usb.until("STANDBY:"), "STANDBY:0:0")
+
+    def copy_of_the_main_hub(self):
+        parts = []
+        self.type("COPY")
+        while not parts or parts[-1][0].split("/")[0] != parts[-1][0].split("/")[1]:
+            parts.append(self.usb.until("COPY:")[5:].split(":"))
+        return parts
+
+    def take(self, parts, now=True):
+        for number, part in parts:
+            self.type(f"TAKE:{number}:{part}")
+            said = self.usb.until(("OK:", "ERR:"))
+            if said.startswith("ERR"):
+                return said
+        if now:
+            self.type("TAKE:now")
+            self.assertEqual(self.usb.until("OK:"), "OK:restarting")
+            self.hub.wait(3)
+            self.stop()
+        return said
+
+    def saved_counter(self):
+        with open(os.path.join(self.folder, "zigbee"), "rb") as file:
+            return int.from_bytes(file.read()[1024:1028], "little")
+
+    def test_another_hub_takes_the_main_hubs_place(self):
+        first, light = "00158D0001A2B3C4:1", "LIGHT:00158D0001A2B3C4"
+        self.start(HUB_KEEP="1")
+        self.type("COPY")
+        self.assertEqual(self.usb.until("ERR:"), "ERR:no key to seal it with")
+        self.type(f"NET:Church\tlong enough\t{KEY}\nPAIR:60")
+        self.assertTrue(self.usb.until(light + ":2"))
+        time.sleep(0.3)
+        with open(os.path.join(self.folder, "zigbee"), "r+b") as file:  # as much as a real one has
+            file.seek(4096)
+            file.write(os.urandom(6000))
+        parts = self.copy_of_the_main_hub()
+        self.assertNotIn(KEY.encode().hex(), "".join(p for _, p in parts))
+        self.type(f"TAKE:{parts[0][0]}:{parts[0][1]}")
+        self.assertEqual(self.usb.until("ERR:"), "ERR:it is the main hub, and has lights")
+        self.stop()
+
+        # The repeater, a board of its own. It takes no copy that is garbled, short or from a hub with another key.
+        self.start(HUB_KEEP="1", HUB_OTHER="1")
+        repeater = self.folder
+        self.type("MAIN:0")
+        self.hub.wait(3)
+        self.stop()
+        self.start(repeater, HUB_KEEP="1", HUB_OTHER="1")
+        self.type("COPY")
+        self.assertEqual(self.usb.until("ERR:"), "ERR:no Zigbee network of its own")
+        self.type(f"NET:Church\tlong enough\t{'0' * 32}")
+        self.assertTrue(self.usb.until("OK:"))
+        self.assertEqual(self.take(parts), "ERR:that copy is not from a hub with this key")
+        self.type(f"NET:Church\tlong enough\t{KEY}")
+        self.assertTrue(self.usb.until("OK:"))
+        garbled = [list(p) for p in parts]
+        garbled[1][1] = ("0" if garbled[1][1][0] != "0" else "1") + garbled[1][1][1:]
+        self.assertEqual(self.take(garbled), "ERR:that copy is not from a hub with this key")
+        self.assertEqual(self.take(parts[1:]), "ERR:which part?")
+        self.type("TAKE:now")
+        self.assertEqual(self.usb.until("ERR:"), "ERR:TAKE first")
+        self.type(f"KNOW:{first}\nTIMES:abc:1\nAT:2200:7:on:*")
+        self.assertTrue(self.usb.until("OK:knows"))
+        self.assertTrue(self.usb.until("OK:"))
+        self.take(parts)
+
+        # It is the main hub now, with the lights and the times, and its counter is far ahead, also after a power cut.
+        self.start(repeater, HUB_KEEP="1", HUB_OTHER="1")
+        self.type("HELLO")
+        self.assertIn(":A1B2C3D4E5F7:main:", self.usb.until("HELLO:"))
+        self.assertTrue(self.usb.until("TIMES:abc:"))
+        self.type("COPY")
+        self.assertTrue(self.usb.until(("ERR:no Zigbee", "COPY:")))
+        time.sleep(1)
+        self.assertGreater(self.saved_counter(), 0x4000000)
+        self.type("LIGHTS")
+        self.assertEqual(self.usb.until("LIGHTS:"), "LIGHTS:2")
+        self.type(f"SET:{first}:on")
+        self.assertTrue(self.usb.until(light + ":1:on"))
+        copied = self.copy_of_the_main_hub()
+        self.stop()
+        self.start(repeater, HUB_KEEP="1", HUB_OTHER="1")
+        time.sleep(1)
+        self.assertLess(self.saved_counter(), 0x5000000, "only once")
+
+        # The old one comes back, is told, and can take its place again.
+        self.type("RETIRE")
+        self.hub.wait(3)
+        self.stop()
+        self.start(repeater, HUB_KEEP="1", HUB_OTHER="1")
+        self.type("LIGHTS\nHELLO")
+        self.assertEqual(self.usb.until("LIGHTS:"), "LIGHTS:0")
+        self.assertIn(":extra:", self.usb.until("HELLO:"))
+        self.take(copied)
+        self.start(repeater, HUB_KEEP="1", HUB_OTHER="1")
+        time.sleep(1)
+        self.type("LIGHTS")
+        self.assertEqual(self.usb.until("LIGHTS:"), "LIGHTS:2")
+        self.assertGreater(self.saved_counter(), 0x8000000)
 
     def update(self, caller, program, claimed=None, key=KEY, send=None):
         total = hashlib.sha256(claimed or program).hexdigest()

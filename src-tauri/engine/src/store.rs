@@ -3,6 +3,7 @@
 
 use std::fs::{self, File};
 use std::io::{self, Write};
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -127,11 +128,20 @@ fn read_show(path: &Path) -> Result<Show, ReadError> {
 
 /// Replaces a file in one step.
 pub fn write(path: &Path, contents: impl AsRef<[u8]>) -> io::Result<()> {
+    write_as(path, contents, 0o666)
+}
+
+/// The same, for this user's eyes only.
+pub fn write_private(path: &Path, contents: impl AsRef<[u8]>) -> io::Result<()> {
+    write_as(path, contents, 0o600)
+}
+
+fn write_as(path: &Path, contents: impl AsRef<[u8]>, mode: u32) -> io::Result<()> {
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
     }
     let temporary = path.with_extension("tmp");
-    let mut file = File::create(&temporary)?;
+    let mut file = File::options().write(true).create(true).truncate(true).mode(mode).open(&temporary)?;
     file.write_all(contents.as_ref())?;
     file.sync_all()?;
     fs::rename(&temporary, path)

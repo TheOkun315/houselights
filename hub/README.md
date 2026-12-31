@@ -61,8 +61,15 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
   own it also does what LightUsher asks. When the main hub is back it steps back. Tried on real plugs (31 Dec 2026): with the main hub's radio off,
   14 of 14 orders were confirmed, most within 0.12 s. Meanwhile nothing new can join, and a press on a wall switch shows up to 20 seconds
   later. UNTESTED: a set time on a real board, hours without the main hub, room panels (they only know the main one).
-- **A main hub that is broken for good** still means pairing everything again with a new one. Keeping its network's identity for a new board is
-  next, and not proven.
+- **A main hub that is broken for good can be replaced without adding a single light again** (hub program 14). Once a day, and when lights have come or gone,
+  the main hub gives LightUsher a copy of its place on the network: its Zigbee address, the network's key and the list of who is there. The
+  hub seals it with the hubs' own key; LightUsher keeps it in `main-hub-copy.json`, which only this user of the Mac can read. **Building › Make it the
+  main hub** puts it on a repeater, or on a new board without lights that has been given the Wi-Fi. It does not matter how old the copy is: lights turn away
+  a hub whose counter is behind what they heard last, so the new one sets it 67 million ahead. When the old hub is plugged in again it is told to be a
+  repeater, and until then the lights ignore it for the same reason. While both are there, the button changes their places.
+  Tried on real boards and plugs (31 Dec 2026) with a copy that was hours and 50 restarts old: the first light answered 7 seconds after the order, then 6 of 6,
+  6 of 6 again after a power cut, and the same on the way back. UNTESTED: the button itself with two real boards (the trial spoke to them directly), a
+  copy from a C5 on a C6, a copy that is months old, wall switches.
 
 ## Trying the first one with a wall switch
 

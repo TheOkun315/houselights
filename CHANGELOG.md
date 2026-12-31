@@ -6,6 +6,15 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.95.0
+
+- **A broken main hub can be replaced without adding any light again** (hub program 14). LightUsher keeps a sealed copy of the main hub's place on the network. **Building ›
+  Make it the main hub** gives that place to a repeater, or to a new board: about ten seconds, with every light and set time. The old hub becomes a repeater by itself if it ever
+  comes back. While both are there, the same button changes their places. On real boards and plugs 12 of 12 orders were confirmed afterwards, also after a
+  power cut. Both hubs need this program first.
+- A hub on USB took no line longer than 256 letters, such as a set time that names many lights. Now it does.
+- **Building** shows what the second hub says of the set times while it stands in.
+
 ## 0.94.0
 
 - **A second hub takes over when the main one fails** (hub program 13). It knows the lights and the set times from LightUsher, notices within a minute that the main hub

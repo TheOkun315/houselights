@@ -122,6 +122,7 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         hub_wifi_same,
         hub_name,
         hub_main,
+        hub_take_place,
         hub_forget,
         hub_update,
         hub_install,
@@ -1406,6 +1407,12 @@ async fn hub_name(id: String, name: String) -> Result<(), String> {
 #[tauri::command]
 fn hub_main(id: String, main: bool) -> Result<(), String> {
     houselights_engine::hubs::set_main(&id, main)
+}
+
+/// Makes this hub the main one of the network as it is, in the place of the old main hub.
+#[tauri::command]
+async fn hub_take_place(id: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || houselights_engine::hubs::take_place(&id)).await.map_err(|e| e.to_string())?
 }
 
 #[tauri::command]

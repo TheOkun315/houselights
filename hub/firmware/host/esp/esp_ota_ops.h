@@ -1,7 +1,7 @@
 #pragma once
 #include "Arduino.h"
 /** HUB_NEW=1 in the environment: this program has just arrived and is on trial. */
-typedef int esp_partition_t;
+#include "esp_partition.h"
 typedef int esp_ota_img_states_t;
 enum { ESP_OTA_IMG_VALID, ESP_OTA_IMG_PENDING_VERIFY };
 inline const esp_partition_t *esp_ota_get_running_partition() { return nullptr; }
