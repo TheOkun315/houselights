@@ -56,7 +56,6 @@ struct FakeSerial {
 };
 inline FakeSerial Serial;
 struct FakeEsp {
-  uint64_t getEfuseMac() { return 0xF6E5D4C3B2A1ULL; }
   unsigned getFreeHeap() { return 160000; }
   unsigned getMinFreeHeap() { return 150000; }
   unsigned getMaxAllocHeap() { return 140000; }

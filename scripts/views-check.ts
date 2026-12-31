@@ -1,6 +1,6 @@
 // The stage from above and from the front (src/lib/views.ts). Run by `npm run check`.
 import assert from "node:assert/strict";
-import { between, counterpart, lay, onlyThere, putBack, restack, seenFrom, share, UNSAID } from "../src/lib/views.ts";
+import { between, counterpart, lay, layAll, onlyThere, putBack, restack, seenFrom, share, UNSAID } from "../src/lib/views.ts";
 import type { Show } from "../src/lib/api.ts";
 
 const show = { name: "S", stage: [{ id: "p", label: "Platform", x: 0, y: 0, width: 1, height: 1 }], front: [{ id: "f", label: "Drums", x: 0, y: 0.5, width: 0.1, height: 0.1 }],
@@ -79,6 +79,9 @@ assert.equal(front.stage[0].label, "Drums");
   const fresh = [box("guitar", 0.1, 0.1), box("far", 0.9, 0.05)];
   lay(fresh, box("platform", 0, 0.6)); lay(fresh, box("pulpit", 0.2, 0.03));
   assert.equal(ids(fresh), "platform guitar far pulpit");
+  const some = [box("pulpit", 0.45, 0.06)];
+  layAll(some, [box("person", 0.2, 0.05), box("stage", 0, 0.9)]);
+  assert.equal(ids(some), "stage pulpit person", "what is brought over goes under what is smaller, whichever comes first");
 }
 { // Where a light lands stays, whichever view things are moved in, and is not touched by looking.
   const s = structuredClone(show); s.fixtures[0].lands = { x: 0.4, y: 0.6, size: 0.1 };

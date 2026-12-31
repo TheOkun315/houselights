@@ -1,5 +1,6 @@
 #pragma once
 #include "Arduino.h"
+#include <array>
 #include <list>
 typedef uint8_t esp_zb_ieee_addr_t[8];
 enum { ESP_ZB_ZCL_ADDR_TYPE_IEEE, ESP_OK = 0, ZIGBEE_COORDINATOR = 0, ZIGBEE_ROUTER };
@@ -28,28 +29,43 @@ struct ZigbeeSwitch {
   void set(uint8_t e, bool on) {
     if (e != 2 || deaf-- <= 0) state[e] = on;
   }
-  void lightOn(uint8_t e, uint8_t *) { set(e, true); }
-  void lightOff(uint8_t e, uint8_t *) { set(e, false); }
   void getLightState(uint8_t e, uint8_t *a) {
     esp_zb_zcl_addr_t from{};
     memcpy(from.u.ieee_addr, a, 8);
     if (said && !(e == 2 && std::ifstream("unplugged"))) said(state[e], e, from);  // a file of that name: the second light is dead
   }
 };
+struct ZigbeeRangeExtender {
+  ZigbeeRangeExtender(int) {}
+  void setManufacturerAndModel(const char *, const char *) {}
+};
 struct FakeZigbee {
   ZigbeeSwitch *own = nullptr;
+  bool keyNeeded = true;  // the plug has no key of its own to swap, as the real ones: a hub that insists on it sends it away again
+  // HUB_LOST=<n>: so many orders never arrive.
+  int lost = getenv("HUB_LOST") ? atoi(getenv("HUB_LOST")) : 0;
+  std::list<std::pair<uint8_t, std::array<uint8_t, 8>>> asked;
+  void deliver() {
+    auto now = std::move(asked);
+    asked.clear();
+    for (auto &[endpoint, from] : now) own->getLightState(endpoint, from.data());
+  }
   bool connected() {
+    if (own) deliver();
+    static esp_zb_ieee_addr_t plug = {0xC4, 0xB3, 0xA2, 0x01, 0x00, 0x8D, 0x15, 0x00};
     // A file "wall" is a hand on the first light's switch: it goes on, and says so by itself.
-    if (own && !::remove("wall")) own->state[1] = true, own->getLightState(1, own->bound.front()->ieee_addr);
+    if (own && !::remove("wall")) own->state[1] = true, own->getLightState(1, plug);
     return !getenv("HUB_NO_ZIGBEE");
   }
   void openNetwork(int) {
+    if (keyNeeded || !own) return;
     join();
-    if (getenv("HUB_KEEP")) std::ofstream("table") << "bound";
+    if (getenv("HUB_KEEP") && !getenv("HUB_NO_TABLE")) std::ofstream("table") << "bound";
   }
   void closeNetwork() {}
   void factoryReset(bool) { ESP.restart(); }
   void addEndpoint(ZigbeeSwitch *s) { own = s; }
+  void addEndpoint(ZigbeeRangeExtender *) {}
   /** HUB_KEEP=1: a double switch, and the stack's own table brings back after a restart whatever once joined, as the real one does. */
   void join() {
     static zb_device_params_t plugs[2] = {{{0xC4, 0xB3, 0xA2, 0x01, 0x00, 0x8D, 0x15, 0x00}, 1, 1}, {{0xC4, 0xB3, 0xA2, 0x01, 0x00, 0x8D, 0x15, 0x00}, 2, 1}};
@@ -60,8 +76,35 @@ struct FakeZigbee {
   }
   /** HUB_NO_ZIGBEE=1: it does not start, and its lock does not exist. */
   bool begin(int) {
+    // As the real one: its list is what the stack's table holds, and empty when that holds nothing.
+    if (!own) return true;  // a helper
+    own->bound.clear();
     if (std::ifstream("table")) join();
     return !(zigbeeStill = getenv("HUB_NO_ZIGBEE"));
   }
 };
 inline FakeZigbee Zigbee;
+
+// Speaking to one light by its address, with the lock held.
+enum { ESP_ZB_APS_ADDR_MODE_64_ENDP_PRESENT = 3, ESP_ZB_ZCL_CMD_ON_OFF_OFF_ID = 0, ESP_ZB_ZCL_CMD_ON_OFF_ON_ID, ESP_ZB_ZCL_ATTR_ON_OFF_ON_OFF_ID = 0,
+       ESP_ZB_ZCL_CLUSTER_ID_ON_OFF = 6 };
+struct esp_zb_zcl_basic_cmd_t { union { uint16_t addr_short; esp_zb_ieee_addr_t addr_long; } dst_addr_u; uint8_t dst_endpoint, src_endpoint; };
+struct esp_zb_zcl_read_attr_cmd_t { esp_zb_zcl_basic_cmd_t zcl_basic_cmd; int address_mode; uint16_t clusterID; uint8_t attr_number; uint16_t *attr_field; };
+inline void esp_zb_zcl_read_attr_cmd_req(esp_zb_zcl_read_attr_cmd_t *c) {
+  if (!zigbeeStill) abort();
+  Zigbee.asked.push_back({c->zcl_basic_cmd.dst_endpoint, {}});
+  memcpy(Zigbee.asked.back().second.data(), c->zcl_basic_cmd.dst_addr_u.addr_long, 8);
+}
+enum { ESP_ZB_AF_HA_PROFILE_ID = 0x0104 };
+struct esp_zb_apsde_data_req_t {
+  uint8_t dst_addr_mode;
+  union { uint16_t addr_short; esp_zb_ieee_addr_t addr_long; } dst_addr;
+  uint8_t dst_endpoint; uint16_t profile_id, cluster_id; uint8_t src_endpoint; uint32_t asdu_length; uint8_t *asdu; uint8_t tx_options, radius;
+};
+inline int esp_zb_aps_data_request(esp_zb_apsde_data_req_t *c) {
+  // With a receipt asked for, the stack would repeat it seconds later, after what was sent meanwhile.
+  if (!zigbeeStill || c->tx_options || c->profile_id != 0x0104 || c->cluster_id != 6 || c->asdu_length != 3 || c->asdu[0] != 0x11 || c->asdu[2] > 1) abort();
+  if (Zigbee.lost-- <= 0) Zigbee.own->set(c->dst_endpoint, c->asdu[2]);
+  return ESP_OK;
+}
+inline void esp_zb_secur_link_key_exchange_required_set(bool on) { Zigbee.keyNeeded = on; }

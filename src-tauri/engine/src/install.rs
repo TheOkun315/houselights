@@ -26,6 +26,11 @@ const LAYOUT_CYD28: &[u8] = include_bytes!("../../../panel/prebuilt/cyd28-partit
 const LAYOUT_CYD28_ILI9341: &[u8] = include_bytes!("../../../panel/prebuilt/cyd28-ili9341-partitions.bin");
 const LAYOUT_CYD24: &[u8] = include_bytes!("../../../panel/prebuilt/cyd24-partitions.bin");
 
+/// What a hub needs before its program (`hub/`, the XIAO ESP32-C5), from 0x2000 to 0x10000: the loader, the memory layout and the start note.
+/// The hub's own memory lies after its programs, and is never written here: a hub whose program is put on again keeps its lights.
+const START_HUB: &[u8] = include_bytes!("../../../hub/prebuilt/xiao-start.bin");
+const HUB_FLASH: u32 = 8 * 1024 * 1024;
+
 /// The boards LightUsher has a panel program for, by the name each panel reports.
 const BOARDS: [&str; 4] = ["es3c40p", "cyd28", "cyd28-ili9341", "cyd24"];
 
@@ -48,6 +53,8 @@ pub enum Program {
     Fresh { board: &'static str },
     /// A board that already runs the panel program: the program alone, keeping its settings.
     Update { board: &'static str },
+    /// The program of a building hub, on a new board or over an older one.
+    Hub,
 }
 
 impl Program {
@@ -92,8 +99,14 @@ impl Program {
 
     fn parts(self, chip: Chip) -> Result<Vec<(u32, &'static [u8])>, String> {
         let s3 = chip == Chip::Esp32s3;
-        let wrong = || Err(format!("This board has an {chip} chip, which is not what that program is for"));
+        // All boards with their own USB look alike until they are asked: each is sent to where it belongs.
+        let wrong = || match (self, chip) {
+            (Program::Hub, _) => Err("This is not a hub's board: a hub needs a XIAO ESP32-C5. If it is a touch panel, set it up under Touch panels".into()),
+            (_, Chip::Esp32c5) => Err("This is a hub's board, not a touch panel. Set it up under Zigbee hubs".into()),
+            _ => Err(format!("This board has an {chip} chip, which is not what that program is for")),
+        };
         Ok(match self {
+            Program::Hub if chip == Chip::Esp32c5 => vec![(0x2000, START_HUB), (0x10000, crate::hubs::UPDATE_XIAO)],
             Program::Fresh { .. } if s3 => vec![(0, FULL_ES3C40P)],
             Program::Fresh { board } if chip == Chip::Esp32 => vec![(0, match board {
                 "cyd28-ili9341" => FULL_CYD28_ILI9341,
@@ -144,6 +157,9 @@ pub fn install(device: &str, program: Program, report: &mut dyn FnMut(u8)) -> Re
     let mut flasher = connect(device)?;
     let chip = flasher.chip();
     let pieces = program.pieces(chip)?;
+    if program == Program::Hub && flasher.flash_detect().ok().flatten().is_some_and(|room| room.size() < HUB_FLASH) {
+        return Err("This board has too little memory: a hub needs a XIAO ESP32-C5, which has 8 MB".into());
+    }
     let total = pieces.iter().map(|(_, data)| data.len()).sum();
     let mut done = 0;
     for (n, (address, data)) in pieces.iter().enumerate() {
@@ -222,6 +238,14 @@ mod tests {
         assert_eq!(pieces.iter().map(|(a, _)| *a).collect::<Vec<_>>(), [0x8000, 0xe000]);
         assert_eq!(Program::Update { board: "es3c40p" }.pieces(Chip::Esp32s3).unwrap().len(), 1);
         assert_eq!(Program::fresh("cyd28").pieces(Chip::Esp32).unwrap().len(), 1);
+        // A hub's board gets the hub's program and nothing else does; its loader starts at 0x2000.
+        let (address, image) = Program::Hub.image(Chip::Esp32c5).unwrap();
+        assert_eq!((address, image[0], image[0x10000 - 0x2000]), (0x2000, 0xE9, 0xE9));
+        assert_eq!(image.len(), 0x10000 - 0x2000 + crate::hubs::UPDATE_XIAO.len());
+        assert!(address as usize + image.len() < 0x610000, "it stays clear of the hub's memory");
+        assert_eq!(&image[0x8000 - 0x2000..][..2], &[0xAA, 0x50], "the memory layout");
+        assert!(Program::Hub.pieces(Chip::Esp32s3).unwrap_err().contains("Touch panels"));
+        assert!(Program::fresh("cyd28").pieces(Chip::Esp32c5).unwrap_err().contains("Zigbee hubs"));
         // Every image is a real ESP32 one. The original ESP32 starts at 0x1000, the S3 at 0.
         for data in [FULL_ES3C40P, UPDATE_ES3C40P, UPDATE_CYD28, UPDATE_CYD28_ILI9341] {
             assert_eq!(data[0], 0xE9);

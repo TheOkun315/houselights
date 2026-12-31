@@ -90,8 +90,7 @@ export function share(before: Show, show: Show, view: View) {
 /** Those that only the other view has, in the shape for this one. */
 export function onlyThere(show: Show, view: View): StageObject[] {
   const [here, there] = view === "above" ? [show.stage, show.front ?? []] : [show.front ?? [], show.stage];
-  // The biggest first, which is lowest: else a platform covers whoever stands on it.
-  return there.filter((o) => !here.some((x) => x.id === o.id)).map((o) => counterpart(o, view)).sort((a, b) => area(b) - area(a));
+  return there.filter((o) => !here.some((x) => x.id === o.id)).map((o) => counterpart(o, view));
 }
 
 const area = (o: StageObject) => o.width * o.height;
@@ -102,6 +101,9 @@ export function lay(list: StageObject[], o: StageObject) {
   const at = list.findIndex((x) => overlap(x, o) && area(x) < area(o));
   list.splice(at < 0 ? list.length : at, 0, o);
 }
+
+/** Several at once: the biggest first, so that the smaller ones end up on it. */
+export const layAll = (list: StageObject[], all: StageObject[]) => [...all].sort((a, b) => area(b) - area(a)).forEach((o) => lay(list, o));
 
 /** The list with a drawing one step further up or down: past the next one that it overlaps, as steps past the others show nothing. The
  * same list when there is none. */

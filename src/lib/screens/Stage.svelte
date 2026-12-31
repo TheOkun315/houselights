@@ -6,13 +6,15 @@
   import PresetEditor from "../PresetEditor.svelte";
   import Landing from "../Landing.svelte";
   import LandingPicture from "../LandingPicture.svelte";
+  import { LEAST_SIZE, MOST_SIZE, USUAL_SIZE } from "../landing";
   import ViewSwitch from "../ViewSwitch.svelte";
   import LightsPicture, { looksOf, spaceOf, type Place } from "../LightsPicture.svelte";
   import { app, newId, numberOf, percent, putFader, typing } from "../app.svelte";
   import Inspector from "../Inspector.svelte";
   import { t, tn } from "../i18n.svelte";
   import { beside, moved, MOST_PLACES } from "../again";
-  import { appearing, lay, onlyThere, restack } from "../views";
+  import { appearing, lay, layAll, onlyThere, restack, seenFrom } from "../views";
+  import { between, lines, middle, mirrored, placed, resized, shifted, sized, together } from "../arrange";
   import { fade } from "svelte/transition";
 
   type Point = { x: number; y: number };
@@ -21,7 +23,8 @@
     | { kind: "box"; from: Point; to: Point; keep: string[]; whole: Set<string> }
     /** `only`: what a press on one among several picks when it is let go without moving. */
     | { kind: "lights"; spots: Set<string>; from: Point; by: Point; only?: string[] }
-    | { kind: "object" | "resize"; id: string; from: Point; by: Point };
+    /** `alone`: with Option only the side that is pulled moves. */
+    | { kind: "object" | "resize"; id: string; from: Point; by: Point; alone?: boolean };
 
   const show = $derived(app.seen);
   const looks = $derived(new Map(show.fixtures.map((f) => [f.id, looksOf(f)])));
@@ -69,9 +72,13 @@
   let landed = $state<string[]>([]);
   let over = $state<Landing>();
   const spotsPicked = $derived(show.fixtures.filter((f) => f.lands && landed.includes(f.id)));
+  /** How wide the picked spots are, in percent of the plan, following the slider. */
+  let sizing = $state<number>();
+  const spotSize = $derived(Math.round((sizing ?? (spotsPicked[0]?.lands?.size ?? USUAL_SIZE) * 200) * 10) / 10);
   let drag = $state<Drag>();
   const editingPreset = $derived(app.editingPreset !== null);
   let boxHeight = $state(0);
+  let toolsHeight = $state(0);
   /** The selected lights' controls are under the plan: not while arranging, which needs all of it. They come and go only when
    *  the mouse is up, so that the plan never moves under a press or a box being drawn. */
   let adjusting = $state(false);
@@ -100,7 +107,6 @@
   /** Drawn in the other view only. */
   const elsewhere = $derived(arranging ? $state.snapshot(onlyThere(app.show, app.view)) : []);
   const within = (v: number, max = 1) => Math.min(max, Math.max(0, v));
-  const snap = (v: number) => Math.round(v * 100) / 100;
 
   function point(e: PointerEvent): Point {
     const box = plan.getBoundingClientRect();
@@ -154,8 +160,10 @@
   /** Where a light itself is drawn, with all that is known of that place in either view. */
   const ownPlace = (f: Fixture) => { const { x, y, high, depth } = f as Fixture & { depth?: number }; return { x, y, high, ...(depth === undefined ? {} : { depth }) }; };
 
+  /** Where everything is in this view, also while it still slides there: drawing again goes by this. */
+  const there = $derived(app.show && seenFrom(app.show, app.view));
   /** The picked drawings while arranging, each with its light. */
-  const marked = $derived(arranging ? show.fixtures.flatMap((f) => [f, ...(f.copies ?? [])].flatMap((_, at) => (chosen.has(spotOf(f.id, at)) ? [{ id: f.id, ...(at ? f.copies![at - 1] : ownPlace(f)) }] : []))) : []);
+  const marked = $derived(arranging ? there.fixtures.flatMap((f) => [f, ...(f.copies ?? [])].flatMap((_, at) => (chosen.has(spotOf(f.id, at)) ? [{ id: f.id, ...(at ? f.copies![at - 1] : ownPlace(f)) }] : []))) : []);
   const placesOf = (f: Fixture) => 1 + (f.copies?.length ?? 0);
   const markedOf = $derived(show.fixtures.filter((f) => marked.some((p) => p.id === f.id)).map((f) => ({ places: placesOf(f), marked: marked.filter((p) => p.id === f.id).length })));
 
@@ -171,13 +179,13 @@
   }
 
   /** The picked drawings once more, in the same arrangement. The new ones are picked, ready to be moved together. */
-  function drawAgain() {
+  function drawAgain(mirror = false) {
     settle();
     if (drag || redrawing || !marked.length || markedOf.some((f) => f.places + f.marked > MOST_PLACES)) return;
     const set = marked;
     const space = [...new Set(set.map((p) => p.id))].map((id) => sizes.get(id)!);
     const room = { x: Math.max(...space.map((s) => s.w)) / plan.clientWidth + 0.01, y: Math.max(...space.map((s) => s.h)) / plan.clientHeight + 0.05 };
-    const by = beside(set, show.fixtures.flatMap((f) => [f, ...(f.copies ?? [])]), room);
+    const by = beside(set, there.fixtures.flatMap((f) => [f, ...(f.copies ?? [])]), room);
     let made: string[] = [];
     void redraw((s) => {
       made = [];
@@ -186,7 +194,7 @@
         if (!f) continue;
         // What the other view knows of it goes along: the new one hangs as far back, or as high.
         const { id: _, ...place } = p;
-        f.copies = [...(f.copies ?? []), { ...place, ...moved(p, by) }];
+        f.copies = [...(f.copies ?? []), { ...place, ...(mirror ? { x: mirrored(p).x } : moved(p, by)) }];
         made.push(spotOf(f.id, f.copies.length));
       }
     }, () => made);
@@ -279,15 +287,42 @@
       const caught = (f: Fixture) => (within(f) && !whole.has(f.id) ? spotsOf(f) : places(f).flatMap((p, at) => (within(p) ? [spotOf(f.id, at)] : [])));
       if (arranging) pick([...keep, ...show.fixtures.flatMap(caught)]);
       else pickLights([...new Set([...keep, ...show.fixtures.filter((f) => places(f).some(within)).map((f) => f.id)])]);
-    } else drag.by = inside(drag, { x: to.x - drag.from.x, y: to.y - drag.from.y });
+    } else {
+      if (drag.kind === "resize") drag.alone = e.altKey;
+      drag.by = inside(drag, { x: to.x - drag.from.x, y: to.y - drag.from.y });
+    }
   }
 
-  /** As far as this move can go before the first of the lights is at the plan's edge: they keep their distances. */
-  function inside(d: Drag, by: Point): Point {
-    if (d.kind !== "lights") return by;
-    const all = show.fixtures.flatMap((f) => [f, ...(f.copies ?? [])].filter((_, at) => d.spots.has(spotOf(f.id, at))));
-    const most = (v: number, of: number[]) => Math.min(1 - Math.max(...of), Math.max(-Math.min(...of), v));
-    return all.length ? { x: most(by.x, all.map((p) => p.x)), y: most(by.y, all.map((p) => p.y)) } : by;
+  const placesIn = (spots: Set<string>) => show.fixtures.flatMap((f) => [f, ...(f.copies ?? [])].filter((_, at) => spots.has(spotOf(f.id, at))));
+  /** Lights keep their distances and stop together at the plan's edge. */
+  const inside = (d: Drag, by: Point): Point => (d.kind === "lights" ? together(placesIn(d.spots), by) : by);
+
+  /** What the thing being moved is in line with: the middle of the plan before anything else. */
+  const inLine = $derived.by(() => {
+    if (!arranging || !drag || drag.kind === "box" || !(drag.by.x || drag.by.y)) return {};
+    const d = drag, boxes = show.stage.filter((o) => !("id" in d) || o.id !== d.id).map(middle);
+    if (d.kind === "lights") {
+      const of = placesIn(d.spots).map((p) => ({ x: p.x + d.by.x, y: p.y + d.by.y }));
+      return of.length ? lines(between(of), [...boxes, ...show.fixtures.flatMap((f) => [f, ...(f.copies ?? [])].filter((_, at) => !d.spots.has(spotOf(f.id, at))))]) : {};
+    }
+    const o = show.stage.find((o) => o.id === d.id);
+    return o ? lines(middle(objectAt(o)), boxes) : {};
+  });
+
+  /** Puts what is picked in the middle, left to right or up and down. */
+  function centre(down: boolean) {
+    settle();
+    if (drag) return;
+    if (object) return editObject(object.id, (o) => { const at = middle(o); return placed(o, down ? { x: at.x, y: 0.5 } : { x: 0.5, y: at.y }); });
+    const spots = new Set(chosen), of = placesIn(spots);
+    if (!of.length) return;
+    const mid = between(of), by = down ? { x: 0, y: 0.5 - mid.y } : { x: 0.5 - mid.x, y: 0 };
+    drag = { kind: "lights", spots, from: { x: 0, y: 0 }, by };
+    void drop();
+  }
+  async function mirrorObject(o: StageObject) {
+    const id = newId(o.label);
+    if (await app.editSeen((s) => { const own = s.stage.find((x) => x.id === o.id); if (own) lay(s.stage, { ...mirrored(own), id }); })) picked = id;
   }
 
   async function drop() {
@@ -312,14 +347,14 @@
   function placeAt(f: Fixture, at: number, d = drag): Point {
     const { x, y } = at ? (f.copies?.[at - 1] ?? f) : f;
     if (d?.kind !== "lights" || !d.spots.has(spotOf(f.id, at))) return { x, y };
-    return { x: snap(within(x + d.by.x)), y: snap(within(y + d.by.y)) };
+    const clean = (v: number) => Math.round(within(v) * 1e5) / 1e5;
+    return { x: clean(x + d.by.x), y: clean(y + d.by.y) };
   }
 
   function objectAt(o: StageObject, d = drag) {
-    const { x, y, width, height } = o;
-    if (!d || !("id" in d) || d.id !== o.id) return { x, y, width, height };
-    if (d.kind === "resize") return { x, y, width: snap(within(width + d.by.x, 1 - x)) || 0.02, height: snap(within(height + d.by.y, 1 - y)) || 0.02 };
-    return { x: snap(within(x + d.by.x, 1 - width)), y: snap(within(y + d.by.y, 1 - height)), width, height };
+    const box = { x: o.x, y: o.y, width: o.width, height: o.height };
+    if (!d || !("id" in d) || d.id !== o.id) return box;
+    return d.kind === "resize" ? resized(box, d.by, d.alone) : shifted(box, d.by);
   }
 
   async function addObject(label: string, width: number, height: number) {
@@ -370,6 +405,33 @@
       {/if}
 {/snippet}
 
+<!-- Where the picked drawing is and how big, in numbers. In the column beside the plan: there it moves nothing. -->
+{#snippet shape()}
+  {#if object}
+    {const box = $derived(objectAt(object))}
+    {const mid = $derived(middle(box))}
+    {const percent = (v: number) => Math.round(v * 1000) / 10}
+    {const typed = (text: string, now: number) => (text.trim() && Number.isFinite(Number(text)) ? Number(text) / 100 : now)}
+    <div class="shape">
+      <b>{object.label}</b>
+      <label>{t("stage.width")} <span><DraftInput type="number" min="2" max="100" step="any" owner={object.id} value={percent(box.width)}
+        save={(id, text) => editObject(id, (o) => sized(o, { width: typed(text, o.width) }))} /> %</span></label>
+      <label>{t("stage.depth")} <span><DraftInput type="number" min="2" max="100" step="any" owner={object.id} value={percent(box.height)}
+        save={(id, text) => editObject(id, (o) => sized(o, { height: typed(text, o.height) }))} /> %</span></label>
+      <label title={t("stage.placeHint")}>{t("stage.across")} <span><DraftInput type="number" min="-50" max="50" step="any" owner={object.id} value={percent(mid.x - 0.5)}
+        save={(id, text) => editObject(id, (o) => placed(o, { x: 0.5 + typed(text, middle(o).x - 0.5), y: middle(o).y }))} /> %</span></label>
+      <label title={t("stage.placeHint")}>{t("stage.down")} <span><DraftInput type="number" min="-50" max="50" step="any" owner={object.id} value={percent(mid.y - 0.5)}
+        save={(id, text) => editObject(id, (o) => placed(o, { x: middle(o).x, y: 0.5 + typed(text, middle(o).y - 0.5) }))} /> %</span></label>
+      <p class="muted small">{t("stage.placeHint")} {t("stage.resizeHint")}</p>
+      <div class="row">
+        <button disabled={mid.x === 0.5} onclick={() => centre(false)}>{t("stage.centre")}</button>
+        <button disabled={mid.y === 0.5} onclick={() => centre(true)}>{t("stage.centreDown")}</button>
+        <button title={t("stage.mirrorHint")} disabled={mid.x === 0.5} onclick={() => object && mirrorObject(object)}>{t("stage.mirror")}</button>
+      </div>
+    </div>
+  {/if}
+{/snippet}
+
 <div class="layout">
   <div class="left">
     <div class="row">
@@ -412,6 +474,16 @@
     <div class="planbox" bind:clientHeight={boxHeight}>
     <div class={["plan", { arranging, offstage: app.offStage }]} bind:this={plan} role="application" aria-label={t("stage.plan")} style:height={docked ? `${fullHeight}px` : null}
       onpointerdown={pressPlan} onpointermove={move} onpointerup={drop} onpointercancel={() => (drag = undefined)}>
+      {#if arranging || landing}
+        <!-- Drawn, not a background: one made of tiles need not have a line exactly in the middle. -->
+        <svg class="grid" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 100 100">
+          {#each Array.from({ length: 19 }, (_, i) => (i + 1) * 5) as at (at)}
+            <path class={{ middle: at === 50, strong: at % 10 === 0 }} d="M{at} 0V100M0 {at}H100" />
+          {/each}
+          {#if inLine.x !== undefined}<path class="line" d="M{inLine.x * 100} 0V100" />{/if}
+          {#if inLine.y !== undefined}<path class="line" d="M0 {inLine.y * 100}H100" />{/if}
+        </svg>
+      {/if}
       {#if app.view === "front"}<span class="floor">{t("stage.floor")}</span>{/if}
       {#each show.stage as o (o.id)}
         {const at = $derived(objectAt(o))}
@@ -461,19 +533,18 @@
       <div class="row">
         <span class="muted hint">{t("landing.hint")}</span>
         <!-- Always there: a row more or less would move the plan under the pointer. -->
-        <label class="size muted">{t("landing.size")} <input type="range" min="0.02" max="0.3" step="0.005" disabled={!spotsPicked.length} value={spotsPicked[0]?.lands?.size ?? 0.07} onchange={(e) => over?.resize(e.currentTarget.valueAsNumber)} /></label>
+        <label class="size muted">{t("landing.size")} <input type="range" min={LEAST_SIZE * 200} max="60" step="1" disabled={!spotsPicked.length} value={spotSize} oninput={(e) => (sizing = e.currentTarget.valueAsNumber)} onchange={(e) => { sizing = undefined; over?.resize(e.currentTarget.valueAsNumber / 200); }} />
+          <input type="number" min={LEAST_SIZE * 200} max={MOST_SIZE * 200} step="any" aria-label={t("landing.sizeNumber")} title={t("landing.sizeNumber")} disabled={!spotsPicked.length} value={spotsPicked.length ? spotSize : ""}
+            onchange={(e) => { if (e.currentTarget.valueAsNumber > 0) over?.resize(e.currentTarget.valueAsNumber / 200); else e.currentTarget.value = String(spotSize); }} /> %</label>
         <button class="delete" disabled={!spotsPicked.length} onclick={() => over?.takeAway()}>{tn("landing.takeAway", spotsPicked.length || 1)}</button>
       </div>
     {/if}
 
     {#if arranging}
-      <div class="row">
+      <!-- As high with a drawing picked as without: else the plan would jump under the pointer that picks it. -->
+      <div class="row" bind:clientHeight={null, (h) => { if (!object && h) toolsHeight = h; }} style:min-height={object ? `${toolsHeight}px` : null}>
         {#if object}
           <DraftInput aria-label={t("stage.label")} owner={object.id} value={object.label} save={(id, label) => editObject(id, () => ({ label }))} />
-          <label class="row muted">{t("stage.width")} <DraftInput type="number" min="2" max="100" owner={object.id} value={Math.round(object.width * 100)}
-            save={(id, text) => editObject(id, (o) => ({ width: within((Number(text) || 10) / 100, 1 - o.x) }))} />%</label>
-          <label class="row muted">{t("stage.depth")} <DraftInput type="number" min="2" max="100" owner={object.id} value={Math.round(object.height * 100)}
-            save={(id, text) => editObject(id, (o) => ({ height: within((Number(text) || 10) / 100, 1 - o.y) }))} />%</label>
           <button title={t("stage.forwardHint")} disabled={restack(show.stage, object.id, true) === show.stage} onclick={() => order(object.id, true)}>{t("stage.forward")}</button>
           <button title={t("stage.backwardHint")} disabled={restack(show.stage, object.id, false) === show.stage} onclick={() => order(object.id, false)}>{t("stage.backward")}</button>
           <button class="delete" onclick={() => app.editSeen((s) => (s.stage = s.stage.filter((o) => o.id !== picked)))}>{t("stage.delete")}</button>
@@ -483,15 +554,16 @@
           <button onclick={() => addObject(t("stage.screen"), 0.25, 0.05)}>{t("stage.screen")}</button>
           <button onclick={() => addObject(t("stage.pulpit"), 0.06, 0.08)}>{t("stage.pulpit")}</button>
           <button onclick={() => addObject(t("stage.seating"), 0.35, 0.25)}>{t("stage.seating")}</button>
-          {#if elsewhere.length}<button title={t("stage.bringOverHint")} onclick={() => app.editSeen((s) => s.stage.push(...elsewhere))}>{tn("stage.bringOver", elsewhere.length)}</button>{/if}
+          {#if elsewhere.length}<button title={t("stage.bringOverHint")} onclick={() => app.editSeen((s) => layAll(s.stage, elsewhere))}>{tn("stage.bringOver", elsewhere.length)}</button>{/if}
           <!-- Last, where it fits beside the others: a row more or less would move the plan under the pointer. -->
           {@render grouping()}
         {/if}
       </div>
     {/if}
   </div>
-  <Inspector {arranging} drawings={marked.length ? { count: marked.length, removable: markedOf.reduce((sum, f) => sum + Math.min(f.marked, f.places - 1), 0),
-    full: markedOf.some((f) => f.places + f.marked > MOST_PLACES), again: drawAgain, remove: removeDrawings } : undefined} />
+  <Inspector {arranging} extra={arranging && object ? shape : undefined} drawings={marked.length ? { count: marked.length, removable: markedOf.reduce((sum, f) => sum + Math.min(f.marked, f.places - 1), 0),
+    full: markedOf.some((f) => f.places + f.marked > MOST_PLACES), again: () => drawAgain(), remove: removeDrawings,
+    mirror: between(marked).x === 0.5 ? undefined : () => drawAgain(true), centre } : undefined} />
 </div>
 
 <style>
@@ -511,7 +583,15 @@
   .aside { padding: 8px 10px; border: 1px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .aside b { color: var(--accent); }
   .aside select { max-width: 200px; }
-  .arranging { background-image: radial-gradient(#33383f 1px, #0000 1.5px); background-size: 5% 5%; border-color: var(--accent); }
+  .arranging { border-color: var(--accent); }
+  .grid { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .grid path { fill: none; stroke: #ffffff0d; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+  .grid .strong { stroke: #ffffff17; }
+  .grid .middle { stroke: #8fa3bd99; }
+  .grid .line { stroke: var(--accent); stroke-width: 1.5px; }
+  .shape { display: grid; gap: 6px; }
+  .shape label { display: flex; align-items: center; justify-content: space-between; color: var(--muted); }
+  .shape :global(input) { width: 70px; }
   .object { position: absolute; border: 1px solid #454b54; border-radius: 5px; background: #23272c99; color: #8c939c; font-size: 12px; display: grid; place-items: end center; padding: 4px; }
   .arranging .object { cursor: move; }
   .picked { border-color: var(--accent); }

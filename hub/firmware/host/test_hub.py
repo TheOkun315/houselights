@@ -216,6 +216,60 @@ class TheHub(unittest.TestCase):
         time.sleep(1)
         self.assertEqual(self.lights(), [address + ":1", address + ":2"])
 
+    def test_saved_light_works_though_zigbee_kept_no_table(self):
+        """The first real plug, 29 Dec 2026: after a restart nothing was sent to it any more."""
+        self.start(HUB_KEEP="1", HUB_NO_TABLE="1")
+        self.type("PAIR:60")
+        light = self.usb.until("LIGHT:")[6:24]
+        time.sleep(1)
+        self.stop()
+        self.start(self.folder, HUB_KEEP="1", HUB_NO_TABLE="1")
+        self.usb.until("HELLO:")
+        self.type(f"SET:{light}:on")
+        self.assertTrue(self.usb.until(f"LIGHT:{light}:on"))
+
+    def test_saved_place_of_the_network(self):
+        """Searching every channel keeps the radio from the lights: a hub that knows where its network was goes straight there."""
+        def tries():
+            with open(os.path.join(self.folder, "tries")) as kept:
+                return kept.read().split()
+
+        self.on_wifi(HUB_KEEP="1")
+        time.sleep(0.3)
+        self.assertEqual(tries(), ["search"])
+        self.stop()
+        self.start(self.folder, HUB_KEEP="1")
+        time.sleep(0.5)
+        self.assertEqual(tries(), ["search", "look", "join"])
+        self.stop()
+        self.start(self.folder, HUB_KEEP="1", HUB_MOVED="1")  # not there any more: no search after search
+        time.sleep(1)
+        self.type("HELLO")
+        self.assertEqual(self.usb.until("WIFI:").split("\t")[1], "no-network")
+        time.sleep(2)
+        self.assertEqual(tries(), ["search", "look", "join", "look"])
+        time.sleep(29)  # then everywhere, once
+        self.assertEqual(tries(), ["search", "look", "join", "look", "search"])
+
+    def test_saved_order_that_got_lost_is_sent_again(self):
+        self.start(HUB_LOST="3")
+        self.type("PAIR:60")
+        light = self.usb.until("LIGHT:")[6:24]
+        self.type("PAIR:0")
+        time.sleep(1)
+        self.type(f"SET:{light}:on")
+        self.assertTrue(self.usb.until(f"LIGHT:{light}:on", 3))
+        time.sleep(1)
+        with open(os.path.join(self.folder, "turns")) as kept:  # the radio is the lights' while something is on its way, and Wi-Fi's again after it
+            self.assertEqual(kept.read().split()[-2:], ["321", "432"])
+        for state in ("off", "on", "off"):  # quicker than one a light answers in: the last one counts
+            self.type(f"SET:{light}:{state}")
+        time.sleep(1)
+        self.type("LIGHTS")
+        self.assertTrue(self.usb.until("LIGHTS:"))
+        self.type("LIGHTS")
+        self.assertEqual(self.usb.until("LIGHT:"), f"LIGHT:{light}:off")
+
     def test_without_zigbee_it_still_answers(self):
         self.on_wifi(HUB_NO_ZIGBEE="1")
         caller = Caller()
@@ -259,7 +313,7 @@ class TheHub(unittest.TestCase):
         self.assertEqual(self.usb.until("OK:times"), "OK:times")
         self.assertEqual(self.times()[:3], ["abc", "0", "0"], "it does not know the time yet, so it does nothing")
         self.stop()
-        self.start(self.folder, HUB_KEEP="1", HUB_DEAF="1")  # kept over a power cut
+        self.start(self.folder, HUB_KEEP="1", HUB_DEAF="6")  # kept over a power cut
         time.sleep(0.5)
         now = self.clock("2026-12-28 04:59:57", "MST7")  # 21:59:57 on Sunday there
         self.assertEqual(self.times(), ["abc", "1", str(now + 3), "0", "0", "0", "0"])
@@ -451,9 +505,8 @@ class TheHub(unittest.TestCase):
         one.say("AT:0600:1:off:*\nHELLO")
         self.assertEqual(one.until("ERR:"), "ERR:TIMES first")
         self.assertTrue(one.until("TIMES:").startswith("TIMES:two:"))
-        for i in range(200):
-            one.say(f"SET:{i:016X}:1:on")
-        self.assertEqual(one.until("ERR:"), "ERR:too much at once")
+        one.say("SET:0000000000000001:1:on")  # nobody it knows
+        self.assertEqual(one.until("ERR:"), "ERR:which light?")
 
     def test_a_helper_keeps_no_times(self):
         self.start(HUB_KEEP="1")
@@ -535,7 +588,7 @@ if __name__ == "__main__":
     subprocess.run(["bash", os.path.join(HERE, "run.sh"), "--build"], check=True)
     # Those that need the port take turns; the others, over "USB" only, run beside them.
     names = [n for n in dir(TheHub) if n.startswith("test_")]
-    alone = [n for n in names if any(word in n for word in ("set_times", "forgotten", "helper", "saved"))]
+    alone = [n for n in names if any(word in n for word in ("set_times", "forgotten", "helper", "saved_l", "saved_o", "saved"))]
     groups = [[n for n in names if n not in alone]] + [[n] for n in alone]
     runs = [subprocess.Popen([sys.executable, __file__, *(f"TheHub.{n}" for n in group)]) for group in groups]
     sys.exit(max(run.wait() for run in runs))

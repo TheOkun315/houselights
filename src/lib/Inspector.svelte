@@ -21,7 +21,8 @@
   let { under = false, arranging = false, extra, drawings }: {
     under?: boolean; arranging?: boolean; extra?: Snippet;
     /** While arranging: the drawings picked on the plan, which are drawn again or taken away together. `full`: too many of one light. */
-    drawings?: { count: number; removable: number; full: boolean; again: () => void; remove: () => void };
+    drawings?: { count: number; removable: number; full: boolean; again: () => void; remove: () => void;
+      /** Undefined when they are in the middle already. */ mirror?: () => void; centre: (down: boolean) => void };
   } = $props();
   /** The controls open where the plan was: the second click of a double click on a light must not land on one of them. */
   let settled = $state(false);
@@ -234,6 +235,9 @@
         {#if drawings}
           <button class="quiet" title="⌘D" disabled={drawings.full} onclick={drawings.again}>{drawings.count > 1 ? t("inspector.drawSetAgain", { count: drawings.count }) : t("inspector.drawAgain")}</button>
           {#if drawings.removable}<button class="quiet" onclick={drawings.remove}>{drawings.removable > 1 ? t("inspector.removeSet", { count: drawings.removable }) : t("inspector.removeCopy")}</button>{/if}
+          <button class="quiet" onclick={() => drawings.centre(false)}>{t("stage.centre")}</button>
+          <button class="quiet" onclick={() => drawings.centre(true)}>{t("stage.centreDown")}</button>
+          {#if drawings.mirror}<button class="quiet" title={t("stage.mirrorHint")} disabled={drawings.full} onclick={drawings.mirror}>{t("stage.mirror")}</button>{/if}
           <span>{drawings.full ? t("inspector.drawLimit", { count: MOST_PLACES }) : drawings.count > 1 ? t("inspector.drawSetHint") : copyCount ? t("inspector.drawnIn", { count: copyCount + 1 }) : t("inspector.drawSame")}</span>
         {:else}
         <button class="quiet" onclick={addCopy}>{t("inspector.drawAgain")}</button>
@@ -332,6 +336,8 @@
     {@render colour()}
     {@render position()}
     {@render every()}
+  {:else if extra}
+    {@render extra()}
   {:else}
     <!-- Always the same words, so that the presets below stay where they are whatever is selected. -->
     <p class="muted small">{app.editingPreset !== null ? t("inspector.presetMode") : t("inspector.empty")}</p>

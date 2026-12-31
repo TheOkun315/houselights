@@ -38,10 +38,10 @@ pub const NAME_LENGTH: usize = 40;
 const WIFI_PORT: u16 = 7703;
 /// The hub program LightUsher carries. Must match VERSION in the hub's main.cpp (a test checks), and
 /// hub/prebuilt/xiao-update.bin must be that build.
-pub const HUB_PROGRAM: u32 = 9;
+pub const HUB_PROGRAM: u32 = 11;
 /// The first program that proves the key over Wi-Fi as it is done here.
 const WIFI_PROGRAM: u32 = 4;
-static UPDATE_XIAO: &[u8] = include_bytes!("../../../hub/prebuilt/xiao-update.bin");
+pub(crate) static UPDATE_XIAO: &[u8] = include_bytes!("../../../hub/prebuilt/xiao-update.bin");
 /// In bytes.
 const HUB_NAME_LENGTH: usize = 20;
 /// A hub that did not answer is tried again after this.
@@ -427,7 +427,7 @@ pub fn set_main(id: &str, main: bool) -> Result<(), String> {
     }
     // Not known yet counts as yes.
     if !main && hub_here(&mut state, id)?.hub.lights != Some(0) {
-        return Err("This hub has lights, which it would forget. Remove them first, or make the other hub the helper.".into());
+        return Err("This hub has lights, which it would forget. Remove them first, or make the other hub the repeater.".into());
     }
     // Unplugged for a moment is not gone: it would come back to a building split in two.
     let gone = |hub: &str| hub != id && !state.hubs.iter().any(|c| c.hub.id == hub);
@@ -437,7 +437,7 @@ pub fn set_main(id: &str, main: bool) -> Result<(), String> {
     let other = state.hubs.iter_mut().find(|c| c.hub.main && c.hub.id != id);
     match (main, other) {
         (true, Some(other)) => return Err(format!("{} is the main hub already, and a building has one", other.hub.name)),
-        (false, None) => return Err("A helper needs a main hub to join: connect that one first".into()),
+        (false, None) => return Err("A repeater needs a main hub to join: connect that one first".into()),
         (false, Some(other)) => {
             other.out.push(format!("PAIR:{PAIR_SECONDS}\n"));
             state.pairing_until = Some(Instant::now() + Duration::from_secs(PAIR_SECONDS));
@@ -672,9 +672,20 @@ fn read_hello(line: &str) -> Option<Hub> {
     Some(Hub { id: id.into(), name, main: role == "main", program: program.into(), ..Hub::default() })
 }
 
+/// Over USB (a repeater has no Wi-Fi), or over Wi-Fi.
 fn can_update(hub: &Hub) -> bool {
     let older = hub.program.parse::<u32>().is_ok_and(|p| (WIFI_PROGRAM..HUB_PROGRAM).contains(&p));
-    older && program_for(&hub.board).is_some() && hub.wifi.as_ref().is_some_and(|w| w.state == "on")
+    older && program_for(&hub.board).is_some() && (hub.usb || hub.wifi.as_ref().is_some_and(|w| w.state == "on"))
+}
+
+/// The port of a hub that is on USB and has an older program: it is updated there.
+pub fn update_port(id: &str) -> Option<String> {
+    state().hubs.iter().find(|c| c.hub.id == id && c.hub.usb && c.hub.can_update).map(|c| c.device.clone())
+}
+
+/// What a hub's board is called when it is known here, by the number it has on USB.
+pub(crate) fn known_board(chip: &str) -> Option<String> {
+    state().kept.hubs.get(chip).map(|known| known.name.clone())
 }
 
 /// `00158D0001A2B3C4:1`, and nothing else: it goes into a file and back to the hub.

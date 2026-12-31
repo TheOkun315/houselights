@@ -1,9 +1,9 @@
 # Building hub
 
 An ESP32-C5 that speaks Zigbee to wall switches and bulbs around the building, for LightUsher. **First run on a real
-XIAO ESP32-C5 on 29 Dec 2026:** it starts, starts its Zigbee network, opens pairing, keeps its name over restarts, shows its
-screen, and gets its Wi-Fi from LightUsher over the cable; unplugged and on a charger it was back within 40 seconds. UNTESTED: a real switch or
-plug, an update over Wi-Fi, and a second hub. It has run on a Mac with a made-up plug (below).
+XIAO ESP32-C5 on 29 Dec 2026,** and since then with four real plugs (ThirdReality's Zigbee Smart Plug Gen2) in three rooms, day and night:
+they join, switch, and say what they do. It has also run on a Mac with a made-up plug (below). UNTESTED: a wall switch, a plug's own button,
+set times on a real board, an update over Wi-Fi, and what a repeater adds.
 
 ## Parts
 
@@ -39,15 +39,16 @@ The name on top. Then a full dot for what is there and a ring for what is missin
 
 A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, and nothing is plugged into the Mac.
 
-1. Put the program on it (step 1 below), and leave it plugged in with LightUsher open.
-2. **Remote › Zigbee hubs › Set up hubs and rooms…** (also on **Live**, under **Rooms**), under **Hubs**: give it a name, then **Same Wi-Fi as the panels** or **Set up Wi-Fi…**.
+1. Plug the new board into the Mac with LightUsher open. Under **Remote › Zigbee hubs**, press **Install the hub program**. It asks the board
+   what it is first, and writes only to an ESP32-C5 with 8 MB. (UNTESTED on a board straight from the bag.)
+2. **Set up hubs and rooms…** in the same place (also on **Live**, under **Rooms**), under **Hubs**: give it a name, then **Same Wi-Fi as the panels** or **Set up Wi-Fi…**.
 3. When it says **ready on** your network, unplug it and hang it up. LightUsher finds it again within seconds, also when its
    address changes. **Not answering** means that it has no power or no Wi-Fi.
 
-- **Updates** come over Wi-Fi: **Update hub** in the same place. A hub that nobody can reach within three minutes of an update goes
+- **Updates** come over Wi-Fi, or over USB while it is plugged into the Mac: **Update hub** in the same place. A hub that nobody can reach within three minutes of an update goes
   back to its old program by itself, and so does one whose new program cannot start Zigbee.
-- **The first hub is the main one.** Press **Make it a helper** on every other one: it joins the main hub and carries its signal
-  further.
+- **The first hub is the main one.** Press **Make it a repeater** on every other one: it joins the main hub and carries its signal
+  further. A repeater needs no Wi-Fi: unplug it and hang it between the main hub and the lights that answer slowly.
 - **Only this LightUsher can use it.** Both prove a key to each other, which goes to the hub over the cable and never over Wi-Fi.
   For another Mac, or another network, plug the hub in there once.
 - It has to be on the same network as the Mac, and a guest network usually keeps devices apart.
@@ -55,7 +56,7 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
 - **After a power cut** with no internet and the Mac off, set times wait until the hub learns the time.
 - **Sunrise and sunset:** a set time can follow the sun, up to 120 minutes before or after. The main hub works out each day's
   times itself from the building's coordinates, also with the Mac off; it needs hub program 7. UNTESTED on a real board.
-- **A helper does not replace the main hub.** That a helper can take over for a missing one is not proven (UNTESTED).
+- **A repeater does not replace the main hub.** That a repeater can take over for a missing one is not proven (UNTESTED).
 
 ## Trying the first one with a wall switch
 
@@ -76,8 +77,44 @@ With LightUsher open instead: the hub shows up on **Live** under **Rooms**, and 
 `python3 hub/firmware/host/test_hub.py` checks what it lets in, what it refuses and how it takes an update. Only that Mac reaches it;
 with `HUB_ADDRESS=<the Mac's address>` in front, real panels on the Wi-Fi do too.
 
-**After changing the program:** raise `VERSION` in `main.cpp` and `HUB_PROGRAM` in `src-tauri/engine/src/hubs.rs`, build `xiao`, and copy
-`.pio/build/xiao/firmware.bin` to `hub/prebuilt/xiao-update.bin`. LightUsher carries that file. Other boards are updated over USB.
+**After changing the program:** raise `VERSION` in `main.cpp` and `HUB_PROGRAM` in `src-tauri/engine/src/hubs.rs`, then `bash hub/build.sh`,
+which builds it and puts both files LightUsher carries into `hub/prebuilt`: the program, and what a new board needs before it. Other boards
+than the XIAO are updated with PlatformIO.
+
+## One radio for Wi-Fi and Zigbee
+
+The ESP32-C5 has one radio that takes turns. As it comes, Wi-Fi goes first, and on real plugs about one order in five came late or not at
+all; with Wi-Fi off, 6 of 1648 did (a night of clicks, 30 Dec 2026). With Zigbee first all the time, lights had their orders in 20 ms, but the hub
+missed a third of what Wi-Fi brought; with Zigbee before everything, Wi-Fi dropped out for good. So Zigbee goes first only while something
+is on its way to a light (`lightsFirst()`), an order that got lost is sent again, the hub says less over Wi-Fi, and it does not search for a lost
+network while a light waits. A repeater has its Wi-Fi off and does not have this trouble.
+
+**That is still not enough:** with Wi-Fi in use, 16 of 166 orders were not confirmed within five seconds. Espressif [says the
+same](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c5/api-guides/coexist.html) and advises two chips.
+
+## Two boards: one for Zigbee, one for Wi-Fi
+
+A second, ordinary board does the Wi-Fi, and the hub's own radio is all for the lights. **240 of 240 orders to two plugs were confirmed within a second**
+(31 Dec 2026: 120 over the Mac's USB power, 120 on a charger). Tried with a XIAO ESP32-C5 and a 30-pin ESP32 (WROOM-32); an ESP32-C6 with an
+ESP32-C3 comes next.
+
+| Hub (XIAO ESP32-C5) | Wi-Fi board (ESP32, 30 pins) |
+|---|---|
+| 5V | VIN |
+| GND | GND |
+| D6 | D27 |
+| D7 | D26 |
+
+- The two data wires may be swapped: the Wi-Fi board looks which one speaks.
+- One USB cable for both, in the hub. **Never a cable in each while the 5V wire is in.**
+- Load the Wi-Fi board first, by itself: `pio run -d hub/front -e esp32 -t upload --upload-port <port>`. It stores nothing: the hub tells it the network
+  after each start, and checks everybody who calls. What goes over the wires is at the top of `front/src/main.cpp`.
+- The hub finds the board by itself and then leaves its own Wi-Fi off. Without one it does both, as before.
+- Its Wi-Fi sends with less power (8.5 dBm): right beside the hub, full power drowned the lights' answers.
+- Not yet: updates over Wi-Fi with two boards. The hub says so, and takes them over USB.
+
+New switches may join without swapping a key of their own with the hub: many plugs never do, and were sent away again after 15 seconds.
+What they say is still locked with the network's key.
 
 `HEALTH` says how long a hub has been on, why it last started and how much memory it has left. All commands are at the top of `firmware/src/main.cpp`. Pictures of the screen: build `firmware/preview/main.cpp`.
 

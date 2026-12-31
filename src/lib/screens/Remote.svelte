@@ -171,7 +171,8 @@
   });
   let groupsLoaded = $state(false);
   const groupKey = "houselights.remote.groups";
-  const blankBoards = $derived(app.status.blankBoards ?? []);
+  // A hub whose USB is stuck shows under Zigbee hubs.
+  const blankBoards = $derived((app.status.blankBoards ?? []).filter((b) => b.hub == null));
   const installs = $derived(app.status.installs ?? {});
   const installingOn = (device?: string) => (device ? installs[device] && !installs[device].done : false);
   /** The new board whose install waits for a second click. */
@@ -868,7 +869,8 @@
             <!-- b.kind is the engine's own English name for the board, so this test stays on it in every language. -->
             <p class="muted small">{@render installLine(b.device)}
               {#if b.kind === "2.8-inch panel"}{t("remote.garbled")} <button class="quiet" onclick={() => install(b.device, true, "cyd28-ili9341")}>{t("remote.otherChip")}</button>
-                {t("remote.is24")} <button class="quiet" onclick={() => install(b.device, true, "cyd24")}>{t("remote.install24")}</button>{/if}
+                {t("remote.is24")} <button class="quiet" onclick={() => install(b.device, true, "cyd24")}>{t("remote.install24")}</button>
+              {:else if known === null || known === undefined}{t("hubs.orHub", { section: t("hubs.title") })}{/if}
             </p>
           {/if}
           {#if panelNotes[b.device]}<p role="status" class={{ failed: panelNotes[b.device].failed }}>{panelNotes[b.device].text} <button class="quiet" onclick={() => delete panelNotes[b.device]}>{t("remote.dismiss")}</button></p>{/if}

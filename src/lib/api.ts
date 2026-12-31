@@ -276,7 +276,7 @@ export type Status = {
   /** The panel program version LightUsher carries, for updates over Wi-Fi. */
   panelProgram?: number;
   /** Boards on USB with a panel's chip but no panel program; program installs over USB by device. */
-  blankBoards?: { device: string; kind: string; id: string; known: string | null }[];
+  blankBoards?: { device: string; kind: string; id: string; known: string | null; hub: string | null }[];
   installs?: Record<string, { percent: number; done: boolean; error: string | null; silent: boolean }>;
   /** The show's file: its name, whether it has unsaved changes, and the recent ones. */
   file: { path: string | null; name: string; edited: boolean; recent: { path: string; name: string }[] };
@@ -450,6 +450,8 @@ export const hubWifiSame = (id: string) => invoke<void>("hub_wifi_same", { id })
 export const hubName = (id: string, name: string) => invoke<void>("hub_name", { id, name });
 export const hubMain = (id: string, main: boolean) => invoke<void>("hub_main", { id, main });
 export const hubForget = (id: string) => invoke<void>("hub_forget", { id });
+/** Puts the hub program on a new board on USB. */
+export const hubInstall = (device: string) => invoke<void>("hub_install", { device });
 export const hubUpdate = (id: string) => invoke<void>("hub_update", { id });
 /** Makes a touch panel control one room, or the show again (null). */
 export const panelRoom = (id: string, room: string | null) => invoke<void>("panel_room", { id, room });

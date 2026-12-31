@@ -6,6 +6,29 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.91.1
+
+- **A new Zigbee hub needs no other program any more:** plug a XIAO ESP32-C5 into the Mac, and press **Install the hub program** under **Remote ›
+  Zigbee hubs**. LightUsher asks the board what it is before it writes. UNTESTED on a board straight from the bag.
+- **Arranging the stage evenly:** a line in the middle both ways, with the grid spreading out from it. Things stand by their middle, so whatever their
+  width they can be exactly in the center (an odd width used to stop half a step beside it). A corner makes a box bigger or smaller evenly on both
+  sides; with Option only the side you pull. A line lights up when something is in the middle or in line with another thing. Buttons put what is
+  picked in the center or draw it again mirrored on the other side, and its size and place are numbers you can type.
+- **Where lights land:** the size is a number too, to type the same for several lights. A new spot is as big as the last one.
+- The stage no longer jumps when a drawing is picked.
+- **Hub program 11** sends an order that got lost again within a third of a second, and searches for a lost Wi-Fi network seldom. **Not good enough
+  yet:** with Wi-Fi in use, about one order in ten on real plugs is not confirmed within five seconds. One radio cannot do both well.
+- **A hub of two boards:** an ordinary ESP32 beside the hub does the Wi-Fi, over two wires, and the hub's radio is all for the lights. On two real
+  plugs 240 of 240 orders were confirmed within a second. How to wire it: `hub/README.md`.
+- **Real plugs work with the hub:** some were sent away 15 seconds after joining, some did not switch after a restart, and an order could
+  arrive after the one that came later. All found on the first real plugs, and fixed.
+- **Every hub has a number of its own.** Two boards from one batch could have the same one. A hub from before shows up as a new one once: take the old
+  entry off the list.
+- **An extra hub is called a repeater,** in the app and on its own screen. It needs no Wi-Fi, and no longer shows up as a light. A hub on USB
+  is updated over the cable.
+- Stage: a drawing brought over from the other view goes under the smaller ones on it, copying lights while the views slide keeps their
+  places right, and importing a show keeps a drawing's two shapes together.
+
 ## 0.91.0 Beta (29 December 2026)
 
 - **Zigbee hubs have a place of their own on Remote,** below the touch panels, also before the first one is there. The button is now called **Set up hubs and rooms…**, here

@@ -81,7 +81,7 @@
   function where(h: api.BuildingHub): string {
     const wifi = h.wifi;
     if (!h.usb) return wifi?.signal == null ? t("rooms.hubOnWifi") : `${t("rooms.hubOnWifi")}, ${t(`remote.signal.${api.signalWord(wifi.signal)}`)}`;
-    if (!wifi || wifi.state === "off") return t("rooms.hubOnUsb");
+    if (!wifi || wifi.state === "off") return t(h.main ? "rooms.hubOnUsb" : "rooms.hubNoWifiNeeded");
     if (wifi.state === "on") return t("rooms.hubReady", { network: wifi.network });
     return t({ joining: "rooms.hubJoining", "no-network": "rooms.hubNoNetwork", "wrong-password": "rooms.hubWrongPassword" }[wifi.state], { network: wifi.network });
   }
@@ -172,11 +172,11 @@
         </span>
         {#if h.canUpdate}<button type="button" class="primary" disabled={!!updating} onclick={() => update(h.id)}>{t("rooms.hubUpdate")}</button>{/if}
         {#if h.usb && h.wifi && joining !== h.id}
-          {#if savedWifi && h.wifi.network !== savedWifi}<button type="button" onclick={() => app.attempt(() => api.hubWifiSame(h.id))}>{t("rooms.hubSameWifi", { network: savedWifi })}</button>{/if}
+          {#if savedWifi && h.main && h.wifi.network !== savedWifi}<button type="button" onclick={() => app.attempt(() => api.hubWifiSame(h.id))}>{t("rooms.hubSameWifi", { network: savedWifi })}</button>{/if}
           <button type="button" class="quiet" onclick={() => { joining = h.id; network = h.wifi?.network ?? ""; password = ""; }}>{t("remote.setUpWifi")}</button>
         {/if}
         <!-- Two main hubs would be two networks. One with lights stays: as a helper it would forget them. -->
-        {#if h.main && mains > 1 && h.lights === 0}<button type="button" class="quiet" title={t("rooms.hubHelperHelp")} onclick={() => app.attempt(() => api.hubMain(h.id, false))}>{t("rooms.hubMakeHelper")}</button>{/if}
+        {#if h.main && mains > 1 && h.lights === 0}<button type="button" class={h.usb && !h.wifi?.network ? "primary" : "quiet"} title={t("rooms.hubHelperHelp")} onclick={() => app.attempt(() => api.hubMain(h.id, false))}>{t("rooms.hubMakeHelper")}</button>{/if}
         {#if !h.main && mains === 0}<button type="button" class="quiet" title={t("rooms.hubMainHelp")} onclick={() => app.attempt(() => api.hubMain(h.id, true))}>{t("rooms.hubMakeMain")}</button>{/if}
       </div>
       {#if joining === h.id}

@@ -196,24 +196,38 @@ export function merge(current: Show, from: Incoming, way: MergeWay, random: () =
   }, false);
   bring(show.macros, from.macros ?? [], maps.macro, (m) => ({ ...m, steps: m.steps.map((s) => ({ ...s, action: action(s.action) })) }));
 
-  // What is drawn, from above and from the front: the same one by id, or by its label. Labels may repeat (three guitars).
-  const draw = (list: StageObject[], coming: StageObject[]) => {
-    const here = [...list], drawn = new Set<string>(), taken = new Set(list.map((o) => o.id));
-    for (const o of coming) {
-      const twin = here.find((x) => !drawn.has(x.id) && same({ ...x, id: "" }, { ...o, id: "" })) ?? here.find((x) => !drawn.has(x.id) && x.id === o.id)
-        ?? here.find((x) => !drawn.has(x.id) && !!o.label.trim() && plain(x.label) === plain(o.label));
-      if (twin && (way === "replace" || same({ ...twin, id: "" }, { ...o, id: "" }))) {
-        drawn.add(twin.id);
-        list[list.findIndex((x) => x.id === twin.id)] = { ...o, id: twin.id };
-        continue;
-      }
-      const id = freshId(o.id, taken);
-      taken.add(id);
-      list.push({ ...o, id });
-    }
+  // What is drawn. A drawing is one thing with a shape in either view or in both, held together by its id (views.ts): which one it is here is
+  // decided once for both its shapes. The same one, by id, or by its label; labels may repeat (three guitars).
+  type Drawing = { id: string; shapes: [above?: StageObject, front?: StageObject] };
+  const drawings = (...lists: StageObject[][]) => {
+    const all = new Map<string, Drawing>();
+    lists.forEach((list, view) => list.forEach((o) => {
+      if (!all.has(o.id)) all.set(o.id, { id: o.id, shapes: [] });
+      all.get(o.id)!.shapes[view] = o;
+    }));
+    return [...all.values()];
   };
-  draw(show.stage, from.stage ?? []);
-  if (from.front?.length) draw((show.front ??= []), from.front);
+  const labelOf = (d: Drawing) => plain((d.shapes[0] ?? d.shapes[1])!.label.trim());
+  /** Nothing here would change: each shape that both have is the same, and there is one, or else the label is. */
+  const fits = (x: Drawing, d: Drawing) => {
+    const both = [0, 1].filter((v) => x.shapes[v] && d.shapes[v]);
+    return both.length ? both.every((v) => same({ ...x.shapes[v], id: "" }, { ...d.shapes[v], id: "" })) : !!labelOf(d) && labelOf(x) === labelOf(d);
+  };
+  const drawnHere = drawings(show.stage, show.front ?? []), drawn = new Set<string>(), taken = new Set(drawnHere.map((d) => d.id));
+  for (const d of drawings(from.stage ?? [], from.front ?? [])) {
+    const free = drawnHere.filter((x) => !drawn.has(x.id));
+    const twin = free.find((x) => fits(x, d) && (x.shapes[0] || !d.shapes[0]) && (x.shapes[1] || !d.shapes[1])) ?? free.find((x) => x.id === d.id) ?? free.find((x) => labelOf(d) && labelOf(x) === labelOf(d));
+    const mine = twin && (way === "replace" || fits(twin, d));
+    const id = mine ? twin.id : freshId(d.id, taken);
+    drawn.add(id), taken.add(id);
+    d.shapes.forEach((o, view) => {
+      if (!o) return;
+      const list = view ? (show.front ??= []) : show.stage;
+      const spot = list.findIndex((x) => x.id === id);
+      if (spot < 0) list.push({ ...o, id });
+      else list[spot] = { ...o, id };
+    });
+  }
 
   // One note starts one thing: with two, whichever came last would win on stage.
   const notesHere = [...show.midi.mappings];

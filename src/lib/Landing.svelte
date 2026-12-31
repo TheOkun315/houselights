@@ -8,6 +8,9 @@
 
   let { picked = $bindable([]) }: { /** The lights whose spots are picked. */ picked: string[] } = $props();
 
+  /** A new spot is as big as the last one that was made or sized: a row of the same lights needs no numbers. */
+  let usual = $state(USUAL_SIZE);
+
   type Point = { x: number; y: number };
   type Drag = { ids: string[]; from: Point; at: Point; start: Point[]; edge: boolean; moved: boolean };
   let layer: HTMLElement;
@@ -22,7 +25,7 @@
     if (drag?.moved) {
       const d = drag;
       if (d.edge) for (const id of d.ids) out.set(id, { ...out.get(id)!, size: sizeTo(out.get(d.ids[0])!, d.at) });
-      else pulled(d.start, { x: d.at.x - d.from.x, y: d.at.y - d.from.y }).forEach((p, i) => out.set(d.ids[i], { size: USUAL_SIZE, ...out.get(d.ids[i]), ...p }));
+      else pulled(d.start, { x: d.at.x - d.from.x, y: d.at.y - d.from.y }).forEach((p, i) => out.set(d.ids[i], { size: usual, ...out.get(d.ids[i]), ...p }));
     }
     return out;
   });
@@ -58,6 +61,7 @@
 
   async function drop() {
     const d = drag;
+    if (d?.moved && d.edge) usual = spots.get(d.ids[0])!.size;
     if (d?.moved) await put(new Map(d.ids.map((id) => [id, spots.get(id)!])));
     if (drag === d) drag = undefined;
   }
@@ -77,7 +81,7 @@
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       picked = [f.id];
-      if (!f.lands) void put(new Map([[f.id, { x: f.x, y: Math.min(1, f.y + 0.15), size: USUAL_SIZE }]]));
+      if (!f.lands) void put(new Map([[f.id, { x: f.x, y: Math.min(1, f.y + 0.15), size: usual }]]));
     } else if (arrow && f.lands && !e.metaKey && !e.altKey && !e.ctrlKey) {
       e.preventDefault();
       const by = e.shiftKey ? 0.05 : 0.01, ids = (picked.includes(f.id) ? picked : [f.id]).filter((id) => lightOf(id)?.lands);
@@ -91,7 +95,10 @@
 
   const chosen = $derived(picked.map(lightOf).filter((f): f is Fixture => !!f?.lands));
   export const takeAway = () => void put(new Map(chosen.map((f) => [f.id, null])));
-  export const resize = (size: number) => void put(new Map(chosen.map((f) => [f.id, { ...f.lands!, size: Math.min(MOST_SIZE, Math.max(LEAST_SIZE, size)) }])));
+  export const resize = (size: number) => {
+    usual = Math.min(MOST_SIZE, Math.max(LEAST_SIZE, size));
+    void put(new Map(chosen.map((f) => [f.id, { ...f.lands!, size: usual }])));
+  };
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions (the lights and spots in it are buttons) -->

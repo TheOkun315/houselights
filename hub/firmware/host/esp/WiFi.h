@@ -1,7 +1,7 @@
 #pragma once
 #include "Arduino.h"
 enum { WIFI_REASON_NO_AP_FOUND = 201, WIFI_REASON_AUTH_FAIL = 202, WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT = 15, WIFI_REASON_HANDSHAKE_TIMEOUT = 204 };
-enum { WIFI_OFF, WIFI_STA, WIFI_PS_MIN_MODEM, WIFI_ALL_CHANNEL_SCAN, ARDUINO_EVENT_WIFI_STA_DISCONNECTED, ARDUINO_EVENT_WIFI_STA_GOT_IP };
+enum { WIFI_OFF, WIFI_STA, WIFI_PS_MIN_MODEM, WIFI_ALL_CHANNEL_SCAN, WIFI_FAST_SCAN, ARDUINO_EVENT_WIFI_STA_DISCONNECTED, ARDUINO_EVENT_WIFI_STA_GOT_IP, WIFI_SCAN_RUNNING = -1 };
 typedef int WiFiEvent_t;
 struct WiFiEventInfo_t { struct { uint8_t reason; } wifi_sta_disconnected; };
 struct IPAddress {
@@ -25,7 +25,22 @@ struct FakeWiFi {
   void setScanMethod(int) {}
   void setAutoReconnect(bool) {}
   void onEvent(std::function<void(WiFiEvent_t, WiFiEventInfo_t)> f, int event) { if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) lost = f; }
-  void begin(const char *name, const char *password) {
+  // HUB_MOVED: the network is no longer where the hub knew it, and not anywhere else. Each try is written to "tries", a line each.
+  uint8_t place[6] = {2, 1, 2, 3, 4, 5};
+  uint8_t *BSSID() { return on ? place : nullptr; }
+  int channel() { return on ? 6 : 0; }
+  // A look at one channel takes a moment.
+  uint32_t lookAt = 0;
+  int scanNetworks(bool, bool, bool, uint32_t, uint8_t, const char *, const uint8_t *) {
+    std::ofstream("tries", std::ios::app) << "look\n";
+    lookAt = millis();
+    return WIFI_SCAN_RUNNING;
+  }
+  int scanComplete() { return millis() - lookAt < 100 ? WIFI_SCAN_RUNNING : getenv("HUB_MOVED") ? 0 : 1; }
+  void scanDelete() {}
+  void begin(const char *name, const char *password, int channel = 0, const uint8_t * = nullptr) {
+    std::ofstream("tries", std::ios::app) << (channel ? "join\n" : "search\n");
+    if (getenv("HUB_MOVED")) return;
     int why = strcmp(name, "Church") ? WIFI_REASON_NO_AP_FOUND : strcmp(password, "long enough") ? WIFI_REASON_AUTH_FAIL : 0;
     on = !why;
     if (why && lost) lost(0, {{(uint8_t)why}});

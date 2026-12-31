@@ -133,6 +133,8 @@ pub struct BlankBoard {
     /// Set when this is a panel LightUsher has talked to before: its name, or "" if it had none. Then it is not new,
     /// its USB connection is stuck, and unplugging it fixes that.
     pub known: Option<String>,
+    /// Set when this is a building hub that was set up from here: its name.
+    pub hub: Option<String>,
 }
 
 /// A program install over USB: how far it is, and how it ended.
@@ -190,7 +192,8 @@ impl Panels {
             .map(|(device, kind)| {
                 let id = ids.get(device).cloned().unwrap_or_default();
                 let known = (!id.is_empty()).then(|| state.known.get(&id).cloned()).flatten();
-                BlankBoard { device: device.clone(), kind: (*kind).into(), id, known }
+                let hub = (!id.is_empty()).then(|| crate::hubs::known_board(&id)).flatten();
+                BlankBoard { device: device.clone(), kind: (*kind).into(), id, known, hub }
             })
             .collect();
         list.sort_by(|a, b| a.device.cmp(&b.device));

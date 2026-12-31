@@ -124,6 +124,7 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         hub_main,
         hub_forget,
         hub_update,
+        hub_install,
         panel_room,
         panels_new_pin,
         install_panel,
@@ -1370,9 +1371,18 @@ async fn hub_forget(id: String) -> Result<(), String> {
     houselights_engine::hubs::forget_hub(&id)
 }
 
-/// Puts the hub program LightUsher carries on a hub, over Wi-Fi.
+/// Puts the hub program on a new board on USB: a XIAO ESP32-C5, which is checked before anything is written.
 #[tauri::command]
-async fn hub_update(id: String) -> Result<(), String> {
+fn hub_install(panels: State<Panels>, device: String) -> Result<(), String> {
+    panels.install(&device, houselights_engine::install::Program::Hub)
+}
+
+/// Puts the hub program LightUsher carries on a hub, over the cable when it hangs on one, else over Wi-Fi.
+#[tauri::command]
+async fn hub_update(panels: State<'_, Panels>, id: String) -> Result<(), String> {
+    if let Some(device) = houselights_engine::hubs::update_port(&id) {
+        return panels.install(&device, houselights_engine::install::Program::Hub);
+    }
     tauri::async_runtime::spawn_blocking(move || houselights_engine::hubs::update(&id)).await.map_err(|e| e.to_string())?
 }
 

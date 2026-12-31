@@ -19,7 +19,7 @@ rely on it in a service.
 - **Where lights land**, with real lights.
 - **Make first scenes…**, on real lights.
 - More than one universe.
-- The building hub for Zigbee wall switches: no board has run it yet.
+- The building hub: one real board has switched four real Zigbee plugs at home, none in a church. A hub of two boards (Wi-Fi on its own board) switched two plugs 240 times without a miss; one board alone misses about one order in ten while its Wi-Fi is in use. A one-board hub took one update over Wi-Fi. Wall switches and set times on a real board are not tried.
 
 Tried one of these? Telling us how it went, good or bad, is one of the most useful things you can do. The
 [changelog](../CHANGELOG.md) marks each new part UNTESTED until somebody has.

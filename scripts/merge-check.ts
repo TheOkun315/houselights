@@ -107,6 +107,22 @@ const before = structuredClone(here);
   assert.equal(replace.midi.mappings.length, 1);
   assert.deepEqual([both.show.stage.length, both.show.midi.mappings.length, both.notesKept], [4, 1, [3]]);
 }
+{ // A drawing has one id for its shapes in both views, also after a merge.
+  const box = (id: string, label: string, x: number) => ({ id, label, x, y: 0.4, width: 0.2, height: 0.1 });
+  const ids = (s: Show) => [s.stage, s.front ?? []].map((l) => l.map((o) => `${o.id} ${o.label} ${o.x}`));
+  const file = (p: string, x: number) => ({ stage: [box("p", p, x)], front: [box("p", p, x)] }) as never;
+  const onlyAbove = { ...here, stage: [box("p", "Pulpit", 0.1)] } as Show;
+  const kept = merge(onlyAbove, file("Piano", 0.7), "both", random).show, id = kept.stage[1].id;
+  assert.notEqual(id, "p");
+  assert.deepEqual(ids(kept), [["p Pulpit 0.1", `${id} Piano 0.7`], [`${id} Piano 0.7`]], "its front shape does not go to another drawing");
+  const two = { ...onlyAbove, front: [box("p", "Pulpit", 0.1)] } as Show, other = merge(two, file("Piano", 0.7), "both", random).show;
+  assert.equal(other.stage[1].id, other.front![1].id);
+  assert.deepEqual(ids(merge(two, file("Piano", 0.7), "replace", random).show), [["p Piano 0.7"], ["p Piano 0.7"]]);
+  assert.deepEqual(ids(merge(two, file("Pulpit", 0.1), "both", random).show), [["p Pulpit 0.1"], ["p Pulpit 0.1"]], "twice the same changes nothing");
+  assert.deepEqual(ids(merge(onlyAbove, file("Pulpit", 0.1), "both", random).show), [["p Pulpit 0.1"], ["p Pulpit 0.1"]], "the shape it had not yet is added");
+  const byName = { stage: [box("z", "pulpit", 0.6)], front: [box("z", "pulpit", 0.6)] } as never;
+  assert.deepEqual(ids(merge(two, byName, "replace", random).show), [["p pulpit 0.6"], ["p pulpit 0.6"]]);
+}
 { // Lights that are neither wanted nor here are named.
   assert.deepEqual(merge(here, { knownLights: [light("l1", "P1", 1), light("far", "Far", 300)] as never }, "both", random).missing, ["Far"]);
   assert.deepEqual([hasContent(show({})), hasContent(show({ macros: [{}] }))], [false, true]);

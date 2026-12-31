@@ -65,10 +65,16 @@ static void draw(const State &s) {
     return;
   }
   if (s.problem) return write(0, 28, s.problem);
-  if (!s.linked) snprintf(text, sizeof text, s.main ? "Starting Zigbee" : "Looking for hubs");
-  else if (s.hubs == 0) snprintf(text, sizeof text, "No other hub yet");
+  // A helper only passes messages on: it has no lights of its own and need not hear LightUsher.
+  if (!s.main) {
+    const char *what = s.linked ? "Repeater" : "Looking for hubs";
+    int size = s.linked ? 2 : 1;
+    return write((W - width(what, size)) / 2, 34, what, size);
+  }
+  if (!s.linked) snprintf(text, sizeof text, "Starting Zigbee");
+  else if (s.hubs == 0) snprintf(text, sizeof text, "Zigbee is on");
   else snprintf(text, sizeof text, s.hubs == 1 ? "%d hub linked" : "%d hubs linked", s.hubs);
-  line(20, s.linked && s.hubs > 0, text);
+  line(20, s.linked, text);
   snprintf(text, sizeof text, s.lights == 1 ? "%d light" : "%d lights", s.lights);
   line(34, s.lights > 0, text);
   line(48, s.houselights, s.houselights ? "LightUsher" : "LightUsher closed");
