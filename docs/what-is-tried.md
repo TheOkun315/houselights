@@ -19,6 +19,7 @@ rely on it in a service.
 - **Where lights land**, with real lights.
 - **Make first scenes…**, on real lights.
 - More than one universe.
+- The 4" touch panel with an ESP32-32E (LCDwiki E32R40T): its program is built, but it has not been on a real one.
 - The building hub: one real board has switched four real Zigbee plugs at home, none in a church. A hub of two boards (Wi-Fi on its own board) switched two plugs 240 times without a miss; one board alone misses about one order in ten while its Wi-Fi is in use. A one-board hub took one update over Wi-Fi. Updates over Wi-Fi work with two boards too, and lights went on switching during one (59 of 63 orders). A second hub switched two plugs 14 times without a miss while the main hub was silent (0.94.0), for two minutes. It then took the main hub's place for good, from a copy hours old: 12 of 12 orders, a power cut in between, and nothing was added again (0.95.0). The button for it changed two real hubs' places and back (0.96.0). Wall switches and set times on a real board are not tried.
 - Home Assistant: a real one with make-believe lights on the same Mac switched four of them at once, within 0.02 seconds. Not tried: one on another computer, real lights, https, days of use.
 

@@ -1502,7 +1502,7 @@ async fn panels_new_pin(panels: State<'_, Panels>, web: State<'_, WebRemote>, ol
 }
 
 /// Puts the panel program on a board plugged in by USB: `fresh` for a new board (whole image; `board` picks the 2.8"
-/// boards' other display chip, "cyd28-ili9341", or the 2.4" board, "cyd24"), else an update of the panel there that
+/// boards' other display chip, "cyd28-ili9341", the 2.4" board, "cyd24", or the 4" ESP32-32E one, "e32r40t"), else an update of the panel there that
 /// keeps its settings.
 #[tauri::command]
 fn install_panel(panels: State<Panels>, device: String, fresh: bool, board: Option<String>) -> Result<(), String> {

@@ -14,7 +14,7 @@ export type KnownPanel = {
 };
 
 const KEY = "houselights.remote.knownPanels";
-const KINDS: Record<string, string> = { es3c40p: "4-inch panel", cyd28: "2.8-inch panel", "cyd28-ili9341": "2.8-inch panel", cyd24: "2.4-inch panel" };
+const KINDS: Record<string, string> = { es3c40p: "4-inch panel", cyd28: "2.8-inch panel", "cyd28-ili9341": "2.8-inch panel", cyd24: "2.4-inch panel", e32r40t: "4-inch panel" };
 
 function load(): Record<string, KnownPanel> {
   try {

@@ -14,7 +14,7 @@ export type PanelUpdate = {
   startedAt: number; pending: boolean; previousInstall: string; sawInstall: boolean;
 };
 
-const KIND_KEYS: Record<string, string> = { es3c40p: "remote.kind4", cyd28: "remote.kind28", "cyd28-ili9341": "remote.kind28", cyd24: "remote.kind24" };
+const KIND_KEYS: Record<string, string> = { es3c40p: "remote.kind4", cyd28: "remote.kind28", "cyd28-ili9341": "remote.kind28", cyd24: "remote.kind24", e32r40t: "remote.kind4" };
 export const kindOf = (board: string) => (KIND_KEYS[board] ? t(KIND_KEYS[board]) : undefined);
 
 /** How long a panel has to come back after its update. */

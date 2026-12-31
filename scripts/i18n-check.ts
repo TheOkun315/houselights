@@ -57,6 +57,9 @@ function use(key: string, where: string, plural: boolean) {
 const window = [...files(join(root, "src"), (n) => /\.(svelte|ts)$/.test(n))].filter((f) => !f.includes("/i18n/"));
 for (const file of window) {
   const text = readFileSync(file, "utf8");
+  // A text with a {placeholder} that is given nothing shows it as it is ("Open {section}", 0.93.0 to 0.96.0).
+  for (const [, key] of text.matchAll(/\bt\("([^"]+)"\)/g))
+    if (/\{\w+\}/.test(String(keys[key] ?? ""))) errors.push(`${relative(root, file)}: ${key} has a {placeholder}, and is given nothing for it`);
   // A key chosen in code (`tn(any ? "a.x" : "a.y", n)`) is not checked, but it counts as used.
   for (const m of text.matchAll(/"([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)"/g)) {
     if (m[1] in keys) used.add(m[1]);

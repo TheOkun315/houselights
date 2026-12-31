@@ -17,6 +17,8 @@ const UPDATE_CYD28: &[u8] = include_bytes!("../../../panel/prebuilt/cyd28-update
 const UPDATE_CYD28_ILI9341: &[u8] = include_bytes!("../../../panel/prebuilt/cyd28-ili9341-update.bin");
 const FULL_CYD24: &[u8] = include_bytes!("../../../panel/prebuilt/cyd24.bin");
 const UPDATE_CYD24: &[u8] = include_bytes!("../../../panel/prebuilt/cyd24-update.bin");
+const FULL_E32R40T: &[u8] = include_bytes!("../../../panel/prebuilt/e32r40t.bin");
+const UPDATE_E32R40T: &[u8] = include_bytes!("../../../panel/prebuilt/e32r40t-update.bin");
 const UPDATE_ES3C40P: &[u8] = include_bytes!("../../../panel/prebuilt/es3c40p-update.bin");
 /// Says which half of the memory to start; written with an update in case one over Wi-Fi moved it.
 const BOOT_APP0: &[u8] = include_bytes!("../../../panel/prebuilt/boot_app0.bin");
@@ -25,6 +27,7 @@ const BOOT_APP0: &[u8] = include_bytes!("../../../panel/prebuilt/boot_app0.bin")
 const LAYOUT_CYD28: &[u8] = include_bytes!("../../../panel/prebuilt/cyd28-partitions.bin");
 const LAYOUT_CYD28_ILI9341: &[u8] = include_bytes!("../../../panel/prebuilt/cyd28-ili9341-partitions.bin");
 const LAYOUT_CYD24: &[u8] = include_bytes!("../../../panel/prebuilt/cyd24-partitions.bin");
+const LAYOUT_E32R40T: &[u8] = include_bytes!("../../../panel/prebuilt/e32r40t-partitions.bin");
 
 /// What a hub needs before its program (`hub/`, the XIAO ESP32-C5), from 0x2000 to 0x10000: the loader, the memory layout and the start note.
 /// The hub's own memory lies after its programs, and is never written here: a hub whose program is put on again keeps its lights.
@@ -35,7 +38,7 @@ const START_FRONT_C3: &[u8] = include_bytes!("../../../hub/prebuilt/front-c3-sta
 const HUB_FLASH: u32 = 8 * 1024 * 1024;
 
 /// The boards LightUsher has a panel program for, by the name each panel reports.
-const BOARDS: [&str; 4] = ["es3c40p", "cyd28", "cyd28-ili9341", "cyd24"];
+const BOARDS: [&str; 5] = ["es3c40p", "cyd28", "cyd28-ili9341", "cyd24", "e32r40t"];
 
 /// The program alone for a board, as sent over Wi-Fi.
 pub(crate) fn update_program(board: &str) -> Option<&'static [u8]> {
@@ -44,6 +47,7 @@ pub(crate) fn update_program(board: &str) -> Option<&'static [u8]> {
         "cyd28" => Some(UPDATE_CYD28),
         "cyd28-ili9341" => Some(UPDATE_CYD28_ILI9341),
         "cyd24" => Some(UPDATE_CYD24),
+        "e32r40t" => Some(UPDATE_E32R40T),
         _ => None,
     }
 }
@@ -52,7 +56,7 @@ pub(crate) fn update_program(board: &str) -> Option<&'static [u8]> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Program {
     /// A new board: the whole image, which also clears whatever was on it. `board` picks among the ESP32 boards
-    /// ("cyd28", "cyd28-ili9341" or "cyd24"); an ESP32-S3 always gets the 4" program.
+    /// ("cyd28", "cyd28-ili9341", "cyd24" or "e32r40t"); an ESP32-S3 always gets the ES3C40P's 4" program.
     Fresh { board: &'static str },
     /// A board that already runs the panel program: the program alone, keeping its settings.
     Update { board: &'static str },
@@ -82,6 +86,7 @@ impl Program {
                 Program::Update { board: "cyd28" } => pieces.push((0x8000, LAYOUT_CYD28.to_vec())),
                 Program::Update { board: "cyd28-ili9341" } => pieces.push((0x8000, LAYOUT_CYD28_ILI9341.to_vec())),
                 Program::Update { board: "cyd24" } => pieces.push((0x8000, LAYOUT_CYD24.to_vec())),
+                Program::Update { board: "e32r40t" } => pieces.push((0x8000, LAYOUT_E32R40T.to_vec())),
                 _ => {}
             }
         }
@@ -119,12 +124,14 @@ impl Program {
             Program::Fresh { board } if chip == Chip::Esp32 => vec![(0, match board {
                 "cyd28-ili9341" => FULL_CYD28_ILI9341,
                 "cyd24" => FULL_CYD24,
+                "e32r40t" => FULL_E32R40T,
                 _ => FULL_CYD28,
             })],
             Program::Update { board: "es3c40p" } if s3 => vec![(0xe000, BOOT_APP0), (0x10000, UPDATE_ES3C40P)],
             Program::Update { board: "cyd28" } if chip == Chip::Esp32 => vec![(0xe000, BOOT_APP0), (0x10000, UPDATE_CYD28)],
             Program::Update { board: "cyd28-ili9341" } if chip == Chip::Esp32 => vec![(0xe000, BOOT_APP0), (0x10000, UPDATE_CYD28_ILI9341)],
             Program::Update { board: "cyd24" } if chip == Chip::Esp32 => vec![(0xe000, BOOT_APP0), (0x10000, UPDATE_CYD24)],
+            Program::Update { board: "e32r40t" } if chip == Chip::Esp32 => vec![(0xe000, BOOT_APP0), (0x10000, UPDATE_E32R40T)],
             _ => return wrong(),
         })
     }
@@ -236,6 +243,17 @@ mod tests {
         assert_eq!(Program::fresh("cyd24").parts(Chip::Esp32).unwrap()[0].1.len(), FULL_CYD24.len());
         assert_eq!(Program::for_board("cyd24"), Some(Program::Update { board: "cyd24" }));
         assert_eq!(Program::Update { board: "cyd24" }.pieces(Chip::Esp32).unwrap()[0].0, 0x8000);
+        assert_eq!(Program::fresh("e32r40t").parts(Chip::Esp32).unwrap(), [(0, FULL_E32R40T)]);
+        assert_eq!(Program::fresh("e32r40t").parts(Chip::Esp32s3).unwrap(), [(0, FULL_ES3C40P)], "the chip decides");
+        assert_eq!(Program::for_board("e32r40t"), Some(Program::Update { board: "e32r40t" }));
+        assert!(Program::Update { board: "e32r40t" }.parts(Chip::Esp32s3).is_err());
+        let pieces = Program::Update { board: "e32r40t" }.pieces(Chip::Esp32).unwrap();
+        assert_eq!(pieces.iter().map(|(a, _)| *a).collect::<Vec<_>>(), [0x8000, 0xe000]);
+        assert_eq!(&pieces[1].1[0x2000..], UPDATE_E32R40T);
+        // Each update fits one of the two program slots of the 4 MB boards (min_spiffs.csv).
+        for data in [UPDATE_CYD28, UPDATE_CYD28_ILI9341, UPDATE_CYD24, UPDATE_E32R40T] {
+            assert!(data.len() <= 0x1E0000);
+        }
         assert_eq!(Program::for_board("cyd28-ili9341"), Some(Program::Update { board: "cyd28-ili9341" }));
         // An update is one piece: the start note, then the program at 0x10000.
         let (address, image) = Program::Update { board: "cyd28" }.image(Chip::Esp32).unwrap();
@@ -261,10 +279,10 @@ mod tests {
         assert!(Program::Hub.pieces(Chip::Esp32s3).unwrap_err().contains("Touch panels"));
         assert!(Program::fresh("cyd28").pieces(Chip::Esp32c5).unwrap_err().contains("Zigbee hubs"));
         // Every image is a real ESP32 one. The original ESP32 starts at 0x1000, the S3 at 0.
-        for data in [FULL_ES3C40P, UPDATE_ES3C40P, UPDATE_CYD28, UPDATE_CYD28_ILI9341] {
+        for data in [FULL_ES3C40P, UPDATE_ES3C40P, UPDATE_CYD28, UPDATE_CYD28_ILI9341, UPDATE_E32R40T] {
             assert_eq!(data[0], 0xE9);
         }
-        for data in [FULL_CYD28, FULL_CYD28_ILI9341] {
+        for data in [FULL_CYD28, FULL_CYD28_ILI9341, FULL_E32R40T] {
             assert_eq!(data[0x1000], 0xE9);
         }
     }

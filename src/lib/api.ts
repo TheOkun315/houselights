@@ -475,7 +475,7 @@ export const hubUpdate = (id: string) => invoke<void>("hub_update", { id });
 /** Makes a touch panel control one room, or the show again (null). */
 export const panelRoom = (id: string, room: string | null) => invoke<void>("panel_room", { id, room });
 export const panelsNewPin = (old: string, pin: string) => invoke<string>("panels_new_pin", { old, new: pin });
-/** `board` for a new board: "cyd28-ili9341" (the 2.8" with the other display chip) or "cyd24" (the 2.4"). */
+/** `board` for a new board: "cyd28-ili9341" (the 2.8" with the other display chip), "cyd24" (the 2.4") or "e32r40t" (the 4" with an ESP32-32E). */
 export const installPanel = (device: string, fresh: boolean, board?: string) => invoke<void>("install_panel", { device, fresh, board: board ?? null });
 export const updatePanel = (address: string, board: string) => invoke<void>("update_panel", { address, board });
 export const panelWifi = (device: string, network: string, password: string, remember = false) => invoke<void>("panel_wifi", { device, network, password, remember });

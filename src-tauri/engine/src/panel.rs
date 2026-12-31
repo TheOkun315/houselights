@@ -565,8 +565,8 @@ fn talk<P: Read + Write>(
     let mut pending: Vec<u8> = vec![];
     let mut buffer = [0u8; 512];
     // Its own name once it says it (version 11), so taps from several panels can be told apart.
-    // The USB chip only says which family; once the panel says hello, its board names it exactly (the 2.4" and 2.8"
-    // share a chip).
+    // The USB chip only says which family; once the panel says hello, its board names it exactly (the 2.4", the 2.8"
+    // and the 4" with an ESP32-32E share a chip).
     let mut kind = kind.to_owned();
     let mut from = format!("Panel ({kind})");
     let ended = 'talk: loop {
@@ -784,14 +784,14 @@ fn next_line(show: &Show, engine: &Engine, role: PanelRole, program: u32) -> Str
 
 /// The panel program LightUsher carries, for updating 4" panels over Wi-Fi. Must match VERSION in the panel's
 /// main.cpp (a test checks), and panel/prebuilt/es3c40p-update.bin must be that build.
-pub const PANEL_PROGRAM: u32 = 53;
+pub const PANEL_PROGRAM: u32 = 54;
 /// Whether a panel can be updated over Wi-Fi to the program LightUsher carries. The 4" board can from version 9;
 /// the 2.8" once an update over USB gave it two program slots, which it then says (`ota`, version 18).
 pub fn can_update(board: &str, version: &str, ota: bool) -> bool {
     let older = version.parse::<u32>().is_ok_and(|v| v < PANEL_PROGRAM);
     let room = match board {
         "es3c40p" => version.parse::<u32>().is_ok_and(|v| v >= 9),
-        "cyd28" | "cyd28-ili9341" | "cyd24" => ota,
+        "cyd28" | "cyd28-ili9341" | "cyd24" | "e32r40t" => ota,
         _ => false,
     };
     older && room
@@ -1009,7 +1009,7 @@ fn time_line() -> String {
 /// What to call a panel, by the board it reports.
 fn board_kind(board: &str) -> Option<&'static str> {
     match board {
-        "es3c40p" => Some("4-inch panel"),
+        "es3c40p" | "e32r40t" => Some("4-inch panel"),
         "cyd28" | "cyd28-ili9341" => Some("2.8-inch panel"),
         "cyd24" => Some("2.4-inch panel"),
         _ => None,
@@ -1733,6 +1733,10 @@ mod tests {
         assert!(!can_update("es3c40p", "8", false) && !can_update("cyd28", "9", false));
         // A 2.8" board that says it has room, on an older program.
         assert!(can_update("cyd28-ili9341", "17", true) == (PANEL_PROGRAM > 17));
+        // The 4" with an ESP32-32E: two program slots from its first program, and a 4" panel by name.
+        assert_eq!(crate::install::update_program("e32r40t").unwrap()[0], 0xE9);
+        assert!(can_update("e32r40t", "53", true) && !can_update("e32r40t", "53", false));
+        assert_eq!(board_kind("e32r40t"), Some("4-inch panel"));
     }
 
     #[test]

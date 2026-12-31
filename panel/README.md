@@ -153,7 +153,16 @@ been performed for this change.
 
 ## The panels
 
-A 4", a 2.8" or a 2.4" touch screen with buttons for the lights. LightUsher drives them itself, over USB or Wi-Fi
+A 4", a 2.8" or a 2.4" touch screen with buttons for the lights.
+
+| Board | Screen | `flash.sh` | Where to buy |
+|---|---|---|---|
+| LCDwiki ES3C40P (ESP32-S3) | 4", 480x320, light touch | `--4` | [Amazon](https://www.amazon.com/dp/B0H9S4LQKG) |
+| LCDwiki E32R40T (ESP32-32E), **UNTESTED** | 4", 480x320, press firmly | `--4-32e` | [maker's page](https://www.lcdwiki.com/4.0inch_ESP32-32E_Display) |
+| ESP32-2432S028R, "Cheap Yellow Display" | 2.8", 320x240, press firmly | `--2.8` | [Amazon](https://www.amazon.com/gp/product/B0CLR7MQ91) |
+| ESP32-2432S024R | 2.4", 320x240, press firmly | `--2.4` | search for the name |
+
+ LightUsher drives them itself, over USB or Wi-Fi
 (`src-tauri/engine/src/panel.rs`), and fills the buttons from the open show. Flash one with `bash flash.sh`.
 
 ![The 4-inch panel](screens-4inch.png)

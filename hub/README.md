@@ -61,6 +61,9 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
   own it also does what LightUsher asks. When the main hub is back it steps back. Tried on real plugs (31 Dec 2026): with the main hub's radio off,
   14 of 14 orders were confirmed, most within 0.12 s. Meanwhile nothing new can join, and a press on a wall switch shows up to 20 seconds
   later. UNTESTED: a set time on a real board, hours without the main hub, room panels (they only know the main one).
+- **A hub that hears nobody starts again by itself** (hub program 17). After 2 of some 190 restarts the first real hub was deaf: it sent, but Zigbee threw away all that
+  came in, and nobody took what it sent. The next start put it right. So a hub that has asked its lights in vain for a minute starts again; if that does not help (every
+  light may be off at the wall), after ten minutes, an hour, and every six hours. The cause is not found yet.
 - **A main hub that is broken for good can be replaced without adding a single light again** (hub program 14). Once a day, and when lights have come or gone,
   the main hub gives LightUsher a copy of its place on the network: its Zigbee address, the network's key and the list of who is there. The
   hub seals it with the hubs' own key; LightUsher keeps it in `main-hub-copy.json`, which only this user of the Mac can read. **Building › Make it the
@@ -132,6 +135,19 @@ ESP32-C3 comes next.
   the old program at work. Set times and lights go on meanwhile (hub program 15): 59 of 63 orders were confirmed during one. UNTESTED: a new program that
   really has to go back.
 - When the Wi-Fi board has been silent for a minute, the hub does the Wi-Fi itself until it is back.
+
+**With an ESP32-C6 and an ESP32-C3 "Super Mini"** (UNTESTED; the smallest and cheapest pair, both with their antenna on the board):
+
+| C6 | goes to |
+|---|---|
+| 5V | C3 5V |
+| GND | C3 G |
+| 19 | C3 3 |
+| 20 | C3 4 |
+| 3V3, GND, 6, 7 | the little screen: VCC, GND, SDA, SCL |
+
+Turn the two antennas away from each other. The programs, each board by itself on USB: `pio run -d hub/firmware -e c6mini -t upload` and
+`pio run -d hub/front -e c3 -t upload`. LightUsher does not install the C6's yet.
 
 New switches may join without swapping a key of their own with the hub: many plugs never do, and were sent away again after 15 seconds.
 What they say is still locked with the network's key.

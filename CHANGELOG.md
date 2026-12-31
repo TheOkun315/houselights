@@ -6,6 +6,19 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.97.0
+
+- **A second 4-inch touch panel** (panel program 54): the one with an ESP32-32E (LCDwiki E32R40T), about $2 dearer than the 2.8-inch. Under **Remote › Touch panels**, a blank one
+  shows as 2.8-inch at first, for the USB chip is the same: press **Install for 4-inch, ESP32-32E**. UNTESTED: the first real one is on its way. All panels now draw large
+  pieces in strips when memory is short, instead of straight on the screen; all 164 pictures are the same as before.
+- **A hub that hears nobody notices it and starts again** (hub program 17). Twice today the main hub came out of a restart deaf: it was on Wi-Fi and sent its orders, but
+  took in nothing, and no light did anything, until the next restart. The repeater stood in for it, as it should. Now a hub that has asked in vain for a minute starts again
+  by itself; when that does not help, after ten minutes, an hour, and then every six hours. What makes it start like that is not known: 2 of
+  some 190 restarts. Tried on the real hub with a program that pretends to be deaf: it starts again after a minute, and does not go on doing so.
+- A hub that steps down takes a Zigbee address nobody has seen before, each time.
+- Under a new 2.8-inch panel, each question ("A 2.4-inch board?") stands on its own line with its button, and "Open {section}" says **Open Building** again.
+- For finding faults, a hub says how things stand on its Zigbee network (`ZIGBEE`, see `hub/firmware/src/main.cpp`).
+
 ## 0.96.0
 
 - **Lights that Home Assistant already switches can stand in the same rooms** (tried with a real Home Assistant and its make-believe lights). Under **Building › Home Assistant**, give

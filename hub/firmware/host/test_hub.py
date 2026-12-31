@@ -451,6 +451,37 @@ class TheHub(unittest.TestCase):
             self.assertEqual(bool(self.usb.until(f"LIGHT:{light}:on", 3)), not cut, "after a power cut it is not")
             self.stop()
 
+    def test_a_hub_that_hears_nobody_starts_again(self):
+        """As the real one did on 31 Dec 2026: it sent, but heard nothing until its next start."""
+        self.start(HUB_KEEP="1", HUB_DEAF_MS="2500")
+        self.type("PAIR:1")
+        light = self.usb.until("LIGHT:")[6:].rsplit(":", 1)[0]
+        time.sleep(0.6)
+        self.stop()
+        self.start(self.folder, HUB_KEEP="1", HUB_DEAF_MS="2500")  # while lights may join, it stays
+        for on in ("on", "off", "on", "off"):
+            self.type(f"SET:{light}:{on}")
+            self.assertTrue(self.usb.until(f"LIGHT:{light}:{on}"))
+        self.assertIsNone(self.hub.poll(), "it hears its lights: no reason to")
+        for start in range(2):
+            open(os.path.join(self.folder, "deaf"), "w").close()
+            at = time.time()
+            self.type(f"SET:{light}:on")
+            self.assertEqual(self.hub.wait(20), 7)
+            self.assertGreater(time.time() - at, 2)
+            self.start(self.folder, HUB_KEEP="1", HUB_DEAF_MS="2500")
+            self.type(f"SET:{light}:on")
+            self.assertTrue(self.usb.until(f"LIGHT:{light}:on"), "and then it hears again")
+        # Still nobody after that start: perhaps every light is off at the wall. It does not go on starting again.
+        for start in range(2):
+            open(os.path.join(self.folder, "deaf"), "w").close()
+            self.type(f"SET:{light}:off")
+            if not start:
+                self.assertEqual(self.hub.wait(20), 7)
+                self.start(self.folder, HUB_KEEP="1", HUB_DEAF_MS="2500", HUB_STAYS_DEAF="1")
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.hub.wait(6)
+
     def test_set_times_that_cannot_be_saved_leave_the_old_ones(self):
         self.start(HUB_KEEP="1")
         full = os.path.join(self.folder, "full")
@@ -674,13 +705,14 @@ class TheHub(unittest.TestCase):
         self.hub.wait(3)
         self.stop()
         self.start(repeater, HUB_KEEP="1", HUB_OTHER="1")
-        self.assertEqual(self.usb.until("#address"), "#address A3B2C3FFFED4E5F7", "never the one that the new main hub has")
+        other = self.usb.until("#address")
+        self.assertTrue(other.startswith("#address A3B2C3FFFE") and other != "#address A3B2C3FFFED4E5F7", "never the one that the new main hub has: " + other)
         self.type("LIGHTS\nHELLO")
         self.assertEqual(self.usb.until("LIGHTS:"), "LIGHTS:0")
         self.assertIn(":extra:", self.usb.until("HELLO:"))
         self.take(copied)
         self.start(repeater, HUB_KEEP="1", HUB_OTHER="1")
-        self.assertNotEqual(self.usb.until("#address"), "#address A3B2C3FFFED4E5F7", "and here the main hub's")
+        self.assertNotIn(self.usb.until("#address"), (other, "#address A3B2C3FFFED4E5F7"), "and here the main hub's")
         time.sleep(1)
         self.type("LIGHTS")
         self.assertEqual(self.usb.until("LIGHTS:"), "LIGHTS:2")

@@ -224,10 +224,9 @@
     }
   }
   /** The programs for the boards with the usual ESP32 and its USB chip (CH340): a board that got the wrong one shows a
-   *  dark or garbled screen, so after a USB install LightUsher asks, and offers the others (settings kept). A 4" CYD
-   *  joins this list once LightUsher carries a program for it. */
-  const SCREEN_PROGRAMS = ["cyd28", "cyd28-ili9341", "cyd24"];
-  const PROGRAM_KEYS: Record<string, string> = { cyd28: "remote.programCyd28", "cyd28-ili9341": "remote.programCyd28Ili9341", cyd24: "remote.programCyd24" };
+   *  dark or garbled screen, so after a USB install LightUsher asks, and offers the others (settings kept). */
+  const SCREEN_PROGRAMS = ["cyd28", "cyd28-ili9341", "cyd24", "e32r40t"];
+  const PROGRAM_KEYS: Record<string, string> = { cyd28: "remote.programCyd28", "cyd28-ili9341": "remote.programCyd28Ili9341", cyd24: "remote.programCyd24", e32r40t: "remote.programE32r40t" };
   let screenAsk = $state<Record<string, "ask" | "no">>({});
   /** Panels whose screen someone has said works, as "chip ID:board", kept on this Mac: a routine update of the same
    *  board's program cannot change the screen, so only a panel never confirmed with that program is asked again. */
@@ -868,10 +867,12 @@
           {#if !installingOn(b.device)}
             <!-- b.kind is the engine's own English name for the board, so this test stays on it in every language. -->
             <p class="muted small">{@render installLine(b.device)}
-              {#if b.kind === "2.8-inch panel"}{t("remote.garbled")} <button class="quiet" onclick={() => install(b.device, true, "cyd28-ili9341")}>{t("remote.otherChip")}</button>
-                {t("remote.is24")} <button class="quiet" onclick={() => install(b.device, true, "cyd24")}>{t("remote.install24")}</button>
+              {#if b.kind === "2.8-inch panel"}
+                <span class="ask">{t("remote.garbled")} <button class="quiet" onclick={() => install(b.device, true, "cyd28-ili9341")}>{t("remote.otherChip")}</button></span>
+                <span class="ask">{t("remote.is24")} <button class="quiet" onclick={() => install(b.device, true, "cyd24")}>{t("remote.install24")}</button></span>
+                <span class="ask">{t("remote.is4e")} <button class="quiet" onclick={() => install(b.device, true, "e32r40t")}>{t("remote.install4e")}</button></span>
               {/if}
-              {#if known === null || known === undefined}<button class="quiet" onclick={() => { features.set("building", true); app.tab = "Building"; }}>{t("hubs.orHub")}</button>{/if}
+              {#if known === null || known === undefined}<button class="quiet" onclick={() => { features.set("building", true); app.tab = "Building"; }}>{t("hubs.orHub", { section: t("tabs.building") })}</button>{/if}
             </p>
           {/if}
           {#if panelNotes[b.device]}<p role="status" class={{ failed: panelNotes[b.device].failed }}>{panelNotes[b.device].text} <button class="quiet" onclick={() => delete panelNotes[b.device]}>{t("remote.dismiss")}</button></p>{/if}
@@ -1236,6 +1237,8 @@
   .group[open] > summary::before, .panel-row[open] > summary::before { transform: rotate(90deg); }
   .group { display: block; margin-top: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--raised) 35%, transparent); }
   .group > summary { min-width: 0; white-space: nowrap; }
+  .ask { display: block; }  /* each question with its own button beside it */
+  .ask button { color: var(--text); }
   .group > summary h2 { flex: none; }
   .group > :not(summary) { margin-top: 10px; }
   .group-status { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

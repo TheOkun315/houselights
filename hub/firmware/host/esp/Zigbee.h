@@ -67,6 +67,7 @@ struct FakeZigbee {
   void deliver() {
     auto now = std::move(asked);
     asked.clear();
+    if (std::ifstream("deaf")) return;  // it sends, but throws away whatever comes in, until it starts again
     for (auto &[endpoint, from] : now) own->getLightState(endpoint, from.data());
   }
   // The network counter: every look at it is a frame sent, and it is saved, a step ahead, as it passes a multiple of 1024.
@@ -110,6 +111,7 @@ struct FakeZigbee {
   /** HUB_NO_ZIGBEE=1: it does not start, and its lock does not exist. */
   bool begin(int) {
     // As the real one: its list is what the stack's table holds, and empty when that holds nothing.
+    if (!getenv("HUB_STAYS_DEAF")) ::remove("deaf");
     if (!own) return true;  // a helper
     own->bound.clear();
     if (zigbeeFile()[0] == 'T') join();
@@ -119,6 +121,18 @@ struct FakeZigbee {
 inline FakeZigbee Zigbee;
 inline uint32_t esp_zb_nwk_get_frame_counter() { if (!zigbeeStill) abort(); return Zigbee.count(), Zigbee.counter; }
 inline int esp_zb_nwk_set_frame_counter(uint32_t to) { if (!zigbeeStill) abort(); return Zigbee.counter = to, 0; }
+inline int esp_zb_get_pan_id() { return 0xF00D; }
+inline int esp_zb_get_current_channel() { return 24; }
+inline int esp_zb_get_short_address() { return 0; }
+inline int esp_zb_secur_primary_network_key_get(uint8_t *key) { return memset(key, 7, 16), 0; }
+typedef int esp_zb_nwk_info_iterator_t;
+enum { ESP_ZB_NWK_INFO_ITERATOR_INIT = 0 };
+struct esp_zb_nwk_neighbor_info_t { esp_zb_ieee_addr_t ieee_addr; uint16_t short_addr; int8_t rssi; uint8_t age; };
+inline int esp_zb_nwk_get_next_neighbor(esp_zb_nwk_info_iterator_t *at, esp_zb_nwk_neighbor_info_t *n) {
+  if (!zigbeeStill || (*at)++) return 1;
+  *n = {{0xC4, 0xB3, 0xA2, 0x01, 0x00, 0x8D, 0x15, 0x00}, 1, -40, 0};
+  return 0;
+}
 inline void esp_zb_get_long_address(uint8_t *to) { for (int i = 0; i < 8; i++) to[i] = zigbeeMac[7 - i]; }
 
 // Speaking to one light by its address, with the lock held.

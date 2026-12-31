@@ -9,6 +9,8 @@
 // Over USB (115200, one line each; LightUsher or a person can type them):
 //   HELLO              -> HELLO:houselights-hub:<program>:<chip>:<main|extra>:<name>   (also said every second)
 //   HEALTH             -> HEALTH:<seconds up>:<why it last started>:<bytes free>:<least there ever was>:<biggest piece>
+//   ZIGBEE             -> ZIGBEE:<network>:<channel>:<its short address>:<its long one>:<messages sent, as it numbers them>:<4 digits that
+//                         differ when the key does>:<seconds since anything came in>, then NEAR:<short>:<long>:<signal>:<age> for each neighbour
 //   NAME:<name>           up to 20 letters, shown on the screen
 //   MAIN:<1|0>            this hub starts the network (1) or joins one (0); forgets its network and restarts
 //   PAIR:<seconds>        lets new switches in, 0 to 180; only the main hub
@@ -82,9 +84,9 @@
 #define HUB_BOARD "c5"
 #endif
 
-static const char *VERSION = "16";
+static const char *VERSION = "17";
 static const uint16_t WIFI_PORT = 7703;
-static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SEARCH_MS = 300000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000, MAIN_ASK_MS = 15000, MAIN_GONE_MS = 50000, FRONT_GONE_MS = 60000;
+static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SEARCH_MS = 300000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000, MAIN_ASK_MS = 15000, MAIN_GONE_MS = 50000, DEAF_MS = 60000, FRONT_GONE_MS = 60000;
 static const int SCREEN_SDA = SCREEN_SDA_PIN, SCREEN_SCL = SCREEN_SCL_PIN, SCREEN_ADDRESS = 0x3C;
 static const uint32_t HELLO_MS = 1000, WIFI_HELLO_MS = 4000, PANEL_HELLO_MS = 1500, HOST_MS = 5000, ASK_MS = 20000;
 static const int PAIR_MOST = 180;
@@ -276,6 +278,9 @@ static void saveList() {
   listChanged = true;
 }
 
+/** No light has another number: such a one is a remnant in the library's table (first hub, 31 Dec 2026). */
+static bool isLight(uint8_t endpoint) { return endpoint >= 1 && endpoint <= 240; }
+
 static void loadList(const char *key, std::vector<Light> &list) {
   std::vector<uint8_t> packed(memory.getBytesLength(key));
   if (!packed.empty()) memory.getBytes(key, packed.data(), packed.size());
@@ -283,7 +288,7 @@ static void loadList(const char *key, std::vector<Light> &list) {
     Light l;
     memcpy(l.address, &packed[i], 8);
     l.endpoint = packed[i + 8];
-    list.push_back(l);
+    if (isLight(l.endpoint)) list.push_back(l);
   }
 }
 
@@ -355,8 +360,11 @@ static void askPlain(uint16_t cluster, uint16_t attribute, const uint8_t *addres
   esp_zb_aps_data_request(&c);
 }
 
+static uint32_t askedInVain;  // questions since anything last arrived (serviceDeaf)
+
 /** Its answer comes back through heard(). */
 static void askState(const Light &light) {
+  askedInVain++;
   if (!isMain) return askPlain(ESP_ZB_ZCL_CLUSTER_ID_ON_OFF, ESP_ZB_ZCL_ATTR_ON_OFF_ON_OFF_ID, light.address, 0, light.endpoint);
   uint16_t onOff = ESP_ZB_ZCL_ATTR_ON_OFF_ON_OFF_ID;
   esp_zb_zcl_read_attr_cmd_t c;
@@ -369,6 +377,31 @@ static void askState(const Light &light) {
   esp_zb_zcl_read_attr_cmd_req(&c);
 }
 
+// ---- A hub that hears nothing at all. On 31 Dec 2026 the main one came out of a restart like that: for minutes it sent, but threw away every word that
+// came in as one it had heard before (some 1900, by Zigbee's own count), until the next restart. Zigbee has no word for it, and no way to put it right
+// but another start. So a hub that asks and asks and hears nobody, neither a light nor another hub, starts again. It may be right, with every light
+// off at the wall: then it tries again after ten minutes, an hour, and every six hours. A set time that passes meanwhile is made up for.
+static volatile uint32_t airAt;  // when anything last arrived over Zigbee: at the main hub, an answer of a light
+RTC_NOINIT_ATTR static uint32_t deafStarts, deafCheck;  // how many starts have not helped
+static const uint32_t DEAF_MARK = 0x4C55D3AF;
+
+static void serviceDeaf() {
+  static uint32_t seen, since;
+  if ((deafStarts ^ DEAF_MARK) != deafCheck) deafStarts = 0, deafCheck = DEAF_MARK;
+  if (seen != airAt) {
+    seen = airAt, since = millis(), askedInVain = 0;
+    if (deafStarts) deafStarts = 0, deafCheck = DEAF_MARK;
+  }
+  static const uint32_t TIMES[] = {1, 10, 60, 360};
+  bool adding = joinUntil && (int32_t)(joinUntil - millis()) > 0;
+  if (askedInVain < 3 || !trialOver || adding || !jobs.empty() || millis() - since < DEAF_MS * TIMES[std::min<uint32_t>(deafStarts, 3)]) return;
+  deafStarts++, deafCheck = deafStarts ^ DEAF_MARK;
+  Serial.println("LOG:hears nobody, starts again");
+  Serial.flush();
+  delay(50);
+  ESP.restart();
+}
+
 /** New switches appear in the library's list once they are bound. */
 static void takeNew() {
   static uint32_t at;
@@ -377,6 +410,7 @@ static void takeNew() {
   bool adding = joinUntil && (int32_t)(joinUntil - millis()) > 0;
   ZigbeeStill still;
   for (auto *d : lights.getBoundDevices()) {
+    if (!isLight(d->endpoint)) continue;
     auto forgotten = std::find_if(gone.begin(), gone.end(), [&](Light &l) { return l.endpoint == d->endpoint && !memcmp(l.address, d->ieee_addr, 8); });
     if (forgotten != gone.end()) {
       if (!adding) {
@@ -401,6 +435,7 @@ static void takeNew() {
 
 /** A light says it is on or off: after a command, or because somebody pressed the switch on the wall. */
 static void heard(bool on, uint8_t endpoint, esp_zb_zcl_addr_t from) {
+  airAt = millis() | 1;
   esp_zb_ieee_addr_t address;
   if (from.addr_type == ESP_ZB_ZCL_ADDR_TYPE_IEEE) memcpy(address, from.u.ieee_addr, 8);
   else if (esp_zb_ieee_address_by_short(from.u.short_addr, address) != ESP_OK) return;
@@ -418,8 +453,9 @@ static void heard(bool on, uint8_t endpoint, esp_zb_zcl_addr_t from) {
 static volatile uint32_t mainAt;  // when the main hub last said anything here
 static bool mainThere() { return mainAt && millis() - mainAt < MAIN_GONE_MS; }
 
-/** Everything that arrives for an extra hub, before the library sees it. Runs in Zigbee's own task. */
+/** Everything that arrives for an extra hub, before the library sees it. (On the main one the library itself needs this place.) Runs in Zigbee's own task. */
 static bool arrived(esp_zb_apsde_data_ind_t in) {
+  if (!in.status) airAt = millis() | 1;
   if (!in.status && in.src_short_addr == 0) mainAt = millis() | 1;
   if (in.status || in.profile_id != ESP_ZB_AF_HA_PROFILE_ID || in.cluster_id != ESP_ZB_ZCL_CLUSTER_ID_ON_OFF || in.dst_endpoint != OWN_ENDPOINT) return false;
   // An answer to a read (01): control, number, 01, attribute 0000, status 0, type 10 (yes or no), value. A report (0A) has no status.
@@ -441,6 +477,7 @@ static void serviceStandIn() {
     if (list.empty()) return;
   }
   at = millis();
+  askedInVain++;
   askPlain(ESP_ZB_ZCL_CLUSTER_ID_BASIC, ESP_ZB_ZCL_ATTR_BASIC_ZCL_VERSION_ID, nullptr, 0, OWN_ENDPOINT);
 }
 
@@ -1049,6 +1086,22 @@ static void onLine(const std::string &line) {
   bool panel = asking && asking->panel;
   if (panel && kind != "HELLO" && kind != "LIGHTS" && kind != "SET") return answer("ERR:only for LightUsher");
   if (!panel) hostAt = millis() | 1;  // the screen's dot for LightUsher
+  if (kind == "ZIGBEE") {
+    if (!zigbeeRuns) return answer("ERR:no Zigbee network");
+    ZigbeeStill still;
+    esp_zb_ieee_addr_t own;
+    uint8_t secret[16] = {}, tag[32];
+    esp_zb_get_long_address(own);
+    esp_zb_secur_primary_network_key_get(secret);
+    mbedtls_sha256(secret, sizeof secret, tag, 0);
+    memset(secret, 0, sizeof secret);
+    answer("ZIGBEE:%04x:%d:%04x:%s:%08x:%02x%02x:%d", esp_zb_get_pan_id(), esp_zb_get_current_channel(), esp_zb_get_short_address(), hex(own).c_str(),
+           unsigned(esp_zb_nwk_get_frame_counter()), tag[0], tag[1], airAt ? int((millis() - airAt) / 1000) : -1);
+    esp_zb_nwk_neighbor_info_t n;
+    for (esp_zb_nwk_info_iterator_t at = ESP_ZB_NWK_INFO_ITERATOR_INIT; esp_zb_nwk_get_next_neighbor(&at, &n) == ESP_OK;)
+      answer("NEAR:%04x:%s:%d:%d", n.short_addr, hex(n.ieee_addr).c_str(), n.rssi, n.age);
+    return;
+  }
   if (kind == "HEALTH") {
     // Why as the chip counts them: 1 power, 3 told to, 4 crash, 5 to 7 watchdog, 9 too little power, 11 USB.
     answer("HEALTH:%lu:%d:%u:%u:%u", millis() / 1000, int(esp_reset_reason()), unsigned(ESP.getFreeHeap()), unsigned(ESP.getMinFreeHeap()),
@@ -1152,7 +1205,9 @@ static void onLine(const std::string &line) {
       // The hub in its place has its address on the Zigbee network too, and there can be only one of each: this one takes another, for good.
       uint8_t mac[6];
       esp_read_mac(mac, ESP_MAC_WIFI_STA);
-      uint8_t as[] = {mac[5], mac[4], mac[3], 0xFE, 0xFF, mac[2], mac[1], uint8_t(mac[0] | 2)};
+      // Never the same one twice: its message counter starts at the beginning again, and whoever knows the address turns old numbers away.
+      uint32_t any = esp_random();
+      uint8_t as[] = {uint8_t(any), uint8_t(any >> 8), uint8_t(any >> 16), 0xFE, 0xFF, mac[2], mac[1], uint8_t(mac[0] | 2)};
       memory.putBytes("as", as, sizeof as);
     }
     memory.remove("lights");
@@ -1612,6 +1667,7 @@ void loop() {
   serviceTimes();
   doJobs();
   askOne();
+  serviceDeaf();
   serviceScreen();
   delay(5);
 }
