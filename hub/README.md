@@ -107,11 +107,15 @@ ESP32-C3 comes next.
 
 - The two data wires may be swapped: the Wi-Fi board looks which one speaks.
 - One USB cable for both, in the hub. **Never a cable in each while the 5V wire is in.**
-- Load the Wi-Fi board first, by itself: `pio run -d hub/front -e esp32 -t upload --upload-port <port>`. It stores nothing: the hub tells it the network
-  after each start, and checks everybody who calls. What goes over the wires is at the top of `front/src/main.cpp`.
+- Load the Wi-Fi board first, by itself on the Mac's USB: **Remote › Zigbee hubs › Install the Wi-Fi program** (or `pio run -d hub/front -e esp32 -t upload
+  --upload-port <port>`). It stores nothing else: the hub tells it the network after each start, and checks everybody who calls.
+- What goes over the wires is at the top of `front/src/main.cpp`; how it arrives once and in order, in `link/link.h`. Both boards need programs from
+  the same LightUsher: hub 12 and Wi-Fi board 2 do not understand the ones before.
 - The hub finds the board by itself and then leaves its own Wi-Fi off. Without one it does both, as before.
 - Its Wi-Fi sends with less power (8.5 dBm): right beside the hub, full power drowned the lights' answers.
-- Not yet: updates over Wi-Fi with two boards. The hub says so, and takes them over USB.
+- **Update hub** in LightUsher updates both over Wi-Fi, the Wi-Fi board first. One that cannot be reached with its new program goes back to the old one
+  after three minutes. Tried with both programs on a Mac (`firmware/host/test_hub.py`), UNTESTED on real boards.
+- When the Wi-Fi board has been silent for a minute, the hub does the Wi-Fi itself until it is back.
 
 New switches may join without swapping a key of their own with the hub: many plugs never do, and were sent away again after 15 seconds.
 What they say is still locked with the network's key.

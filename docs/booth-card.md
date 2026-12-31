@@ -8,7 +8,7 @@
 
 ## During the service
 
-- On **Live**, **GO** or Space starts the next cue when you are not typing or editing. Read its name first. **Back** returns to the previous cue. Click a cue to jump to it.
+- On **Live**, **GO** or Space starts the next cue when you are not typing or editing. Read its name first. **Back** returns to the previous cue. Click a cue to select it; double-click starts it.
 - A scene button brings up its saved look at once; lit buttons show what is on. Pressed the wrong one? **Look before** fades back to what was there.
 - Something is wrong? **Safe look**, the green button under **GO**, brings up the look chosen for that.
 - **Master** changes the overall brightness: small moves. **House lights**, under the stage picture, changes only the lights over the seats: up for the talk, down for a song.

@@ -24,7 +24,7 @@
 //! is lit while on, Panic never is, and scene buttons are lit while their scene is on. Nothing is sent to a device until it has said hello, and only the two
 //! panels' USB chips are ever opened: USB DMX interfaces are serial devices too.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{ErrorKind, Read, Write};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 use std::time::{Duration, Instant};
@@ -115,6 +115,8 @@ struct Shared {
     outbox: HashMap<String, String>,
     /// Plugged-in boards with a panel's USB chip that did not say hello: new boards without the panel program.
     blank: HashMap<String, &'static str>,
+    /// Boards that do a hub's Wi-Fi (hub/front), plugged in here by themselves or with their hub.
+    wifi_boards: BTreeMap<String, WifiBoard>,
     /// Program installs over USB, by device: running, or how they ended.
     installs: HashMap<String, InstallState>,
     /// Panels heard from over USB, by chip id (the MAC address, hex), with their names: a board that goes quiet on
@@ -135,6 +137,18 @@ pub struct BlankBoard {
     pub known: Option<String>,
     /// Set when this is a building hub that was set up from here: its name.
     pub hub: Option<String>,
+}
+
+/// A board on USB that does a hub's Wi-Fi, by what it says of itself.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WifiBoard {
+    pub device: String,
+    pub program: u32,
+    /// Its wires to a hub work.
+    pub has_hub: bool,
+    /// LightUsher has a newer program for it.
+    pub can_update: bool,
 }
 
 /// A program install over USB: how far it is, and how it ended.
@@ -198,6 +212,10 @@ impl Panels {
             .collect();
         list.sort_by(|a, b| a.device.cmp(&b.device));
         list
+    }
+
+    pub fn wifi_boards(&self) -> Vec<WifiBoard> {
+        lock(&self.shared).wifi_boards.values().cloned().collect()
     }
 
     /// Program installs over USB that are running or have ended, by device.
@@ -403,6 +421,7 @@ fn scan(engine: &Weak<Engine>, shared: &Arc<Mutex<Shared>>, recorder: &Recorder)
         // Unplugged: start fresh next time.
         state.slots.retain(|device, slot| matches!(slot, Slot::Busy) || found.iter().any(|(d, _)| d == device));
         state.blank.retain(|device, _| found.iter().any(|(d, _)| d == device));
+        state.wifi_boards.retain(|device, _| found.iter().any(|(d, _)| d == device));
         for (device, kind) in found {
             if output.as_deref() == Some(device.as_str()) || state.installs.get(&device).is_some_and(|i| !i.done) {
                 continue;
@@ -442,6 +461,14 @@ fn scan(engine: &Weak<Engine>, shared: &Arc<Mutex<Shared>>, recorder: &Recorder)
                             });
                             Duration::from_secs(1)
                         }
+                        Ended::WifiBoard(hello) => {
+                            lock(&shared).blank.remove(&device);
+                            watch_wifi_board(&mut port, &device, &hello, &shared, || {
+                                engine.upgrade().is_some_and(|engine| engine.show().panel.enabled) && !installing(&shared, &device)
+                            });
+                            lock(&shared).wifi_boards.remove(&device);
+                            Duration::from_secs(1)
+                        }
                         Ended::Lost | Ended::Off => Duration::from_secs(1),
                     },
                     Err(_) => BUSY_PAUSE,
@@ -471,9 +498,52 @@ enum Ended {
     NotAPanel,
     /// A building hub (`hub/`), with its first line: an ESP32-C5 has the same USB id as the 4" panel.
     Hub(String),
+    /// The board that does a hub's Wi-Fi, with its first line.
+    WifiBoard(String),
     Lost,
     /// Turned off in the settings, or LightUsher is closing.
     Off,
+}
+
+/// `HELLO:houselights-hub-wifi:<program>:<board>:<state>`; the first program said `wifi-half 1 <state>`.
+fn read_wifi_board(line: &str) -> Option<(u32, bool)> {
+    let (program, state) = match line.strip_prefix("HELLO:houselights-hub-wifi:") {
+        Some(rest) => rest.split_once(':').and_then(|(program, rest)| Some((program, rest.split_once(':')?.1)))?,
+        None => line.strip_prefix("wifi-half ")?.split_once(' ')?,
+    };
+    Some((program.parse().ok()?, state != "waits for the hub"))
+}
+
+/// Keeps the port open until the board is unplugged or `on` says no: opening it again and again could restart the board.
+fn watch_wifi_board<P: Read>(port: &mut P, device: &str, hello: &str, shared: &Mutex<Shared>, on: impl Fn() -> bool) {
+    let hear = |line: &str| {
+        let Some((program, has_hub)) = read_wifi_board(line) else { return false };
+        let board = WifiBoard { device: device.into(), program, has_hub, can_update: program < crate::hubs::FRONT_PROGRAM };
+        let mut state = lock(shared);
+        if let Some(install) = state.installs.get_mut(device).filter(|i| i.done) {
+            install.silent = false;
+        }
+        state.wifi_boards.insert(device.into(), board);
+        true
+    };
+    hear(hello);
+    let (mut heard, mut pending, mut buffer) = (Instant::now(), Vec::new(), [0u8; 256]);
+    while on() && heard.elapsed() < PANEL_LOST {
+        match port.read(&mut buffer) {
+            Ok(n) => pending.extend_from_slice(&buffer[..n]),
+            Err(e) if matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock | ErrorKind::Interrupted) => {}
+            Err(_) => return,
+        }
+        while let Some(at) = pending.iter().position(|&b| b == b'\n') {
+            let line: Vec<u8> = pending.drain(..=at).collect();
+            if hear(String::from_utf8_lossy(&line).trim()) {
+                heard = Instant::now();
+            }
+        }
+        if pending.len() > 2000 {
+            pending.clear();
+        }
+    }
 }
 
 /// Talks to one panel until it is unplugged or goes quiet.
@@ -518,6 +588,9 @@ fn talk<P: Read + Write>(
             let line = String::from_utf8_lossy(&line).trim().to_owned();
             if heard.is_none() && line.starts_with(crate::hubs::HUB_HELLO) {
                 break 'talk Ended::Hub(line);
+            }
+            if heard.is_none() && read_wifi_board(&line).is_some() {
+                break 'talk Ended::WifiBoard(line);
             }
             if let Some(hello) = line.strip_prefix(HELLO).or_else(|| line.strip_prefix(OLD_HELLO)) {
                 let mut parts = hello.split(':');
@@ -2101,6 +2174,11 @@ mod tests {
         writeln!(device, "HELLO:houselights-hub:1:A1B2C3D4E5F6:main:Booth hub").unwrap();
         let ended = talk(&mut port, &path, "4-inch panel", &Arc::downgrade(&engine), &shared, &osc.recorder());
         assert_eq!(ended, Ended::Hub("HELLO:houselights-hub:1:A1B2C3D4E5F6:main:Booth hub".into()));
+        // The board that does a hub's Wi-Fi is neither a panel nor a hub.
+        assert_eq!(read_wifi_board("HELLO:houselights-hub-wifi:2:esp32:waits for the hub"), Some((2, false)));
+        assert_eq!(read_wifi_board("HELLO:houselights-hub-wifi:2:esp32:on"), Some((2, true)));
+        assert_eq!(read_wifi_board("wifi-half 1 waits for the hub"), Some((1, false)));
+        assert_eq!(read_wifi_board("HELLO:houselights-hub:1:A1B2C3D4E5F6:main:Booth hub"), None);
         assert!(lock(&shared).connected.is_empty());
     }
 

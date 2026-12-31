@@ -29,6 +29,9 @@ const LAYOUT_CYD24: &[u8] = include_bytes!("../../../panel/prebuilt/cyd24-partit
 /// What a hub needs before its program (`hub/`, the XIAO ESP32-C5), from 0x2000 to 0x10000: the loader, the memory layout and the start note.
 /// The hub's own memory lies after its programs, and is never written here: a hub whose program is put on again keeps its lights.
 const START_HUB: &[u8] = include_bytes!("../../../hub/prebuilt/xiao-start.bin");
+/// The same for the board that does a hub's Wi-Fi: an ESP32 (from 0x1000) or an ESP32-C3 (from 0).
+const START_FRONT_ESP32: &[u8] = include_bytes!("../../../hub/prebuilt/front-esp32-start.bin");
+const START_FRONT_C3: &[u8] = include_bytes!("../../../hub/prebuilt/front-c3-start.bin");
 const HUB_FLASH: u32 = 8 * 1024 * 1024;
 
 /// The boards LightUsher has a panel program for, by the name each panel reports.
@@ -53,8 +56,10 @@ pub enum Program {
     Fresh { board: &'static str },
     /// A board that already runs the panel program: the program alone, keeping its settings.
     Update { board: &'static str },
-    /// The program of a building hub, on a new board or over an older one.
+    /// The program of a building hub, on a new board or over an older one; an ESP32-C3, which can only be a hub's Wi-Fi board, gets that one's.
     Hub,
+    /// The program of the board that does a hub's Wi-Fi.
+    HubWifi,
 }
 
 impl Program {
@@ -102,11 +107,14 @@ impl Program {
         // All boards with their own USB look alike until they are asked: each is sent to where it belongs.
         let wrong = || match (self, chip) {
             (Program::Hub, _) => Err("This is not a hub's board: a hub needs a XIAO ESP32-C5. If it is a touch panel, set it up under Touch panels".into()),
+            (Program::HubWifi, _) => Err("This board cannot do a hub's Wi-Fi: that takes an ordinary ESP32 or an ESP32-C3".into()),
             (_, Chip::Esp32c5) => Err("This is a hub's board, not a touch panel. Set it up under Zigbee hubs".into()),
             _ => Err(format!("This board has an {chip} chip, which is not what that program is for")),
         };
         Ok(match self {
             Program::Hub if chip == Chip::Esp32c5 => vec![(0x2000, START_HUB), (0x10000, crate::hubs::UPDATE_XIAO)],
+            Program::Hub | Program::HubWifi if chip == Chip::Esp32c3 => vec![(0, START_FRONT_C3), (0x10000, crate::hubs::UPDATE_FRONT_C3)],
+            Program::HubWifi if chip == Chip::Esp32 => vec![(0x1000, START_FRONT_ESP32), (0x10000, crate::hubs::UPDATE_FRONT_ESP32)],
             Program::Fresh { .. } if s3 => vec![(0, FULL_ES3C40P)],
             Program::Fresh { board } if chip == Chip::Esp32 => vec![(0, match board {
                 "cyd28-ili9341" => FULL_CYD28_ILI9341,
@@ -157,7 +165,7 @@ pub fn install(device: &str, program: Program, report: &mut dyn FnMut(u8)) -> Re
     let mut flasher = connect(device)?;
     let chip = flasher.chip();
     let pieces = program.pieces(chip)?;
-    if program == Program::Hub && flasher.flash_detect().ok().flatten().is_some_and(|room| room.size() < HUB_FLASH) {
+    if chip == Chip::Esp32c5 && flasher.flash_detect().ok().flatten().is_some_and(|room| room.size() < HUB_FLASH) {
         return Err("This board has too little memory: a hub needs a XIAO ESP32-C5, which has 8 MB".into());
     }
     let total = pieces.iter().map(|(_, data)| data.len()).sum();
@@ -244,6 +252,12 @@ mod tests {
         assert_eq!(image.len(), 0x10000 - 0x2000 + crate::hubs::UPDATE_XIAO.len());
         assert!(address as usize + image.len() < 0x610000, "it stays clear of the hub's memory");
         assert_eq!(&image[0x8000 - 0x2000..][..2], &[0xAA, 0x50], "the memory layout");
+        for (program, chip, from, size) in [(Program::HubWifi, Chip::Esp32, 0x1000, crate::hubs::UPDATE_FRONT_ESP32.len()), (Program::Hub, Chip::Esp32c3, 0, crate::hubs::UPDATE_FRONT_C3.len())] {
+            let (address, image) = program.image(chip).unwrap();
+            assert_eq!((address, image.len(), image[0], image[0x10000 - from as usize]), (from, 0x10000 - from as usize + size, 0xE9, 0xE9));
+        }
+        assert!(Program::Hub.parts(Chip::Esp32).is_err(), "it may be a touch panel");
+        assert!(Program::HubWifi.parts(Chip::Esp32c5).is_err());
         assert!(Program::Hub.pieces(Chip::Esp32s3).unwrap_err().contains("Touch panels"));
         assert!(Program::fresh("cyd28").pieces(Chip::Esp32c5).unwrap_err().contains("Zigbee hubs"));
         // Every image is a real ESP32 one. The original ESP32 starts at 0x1000, the S3 at 0.

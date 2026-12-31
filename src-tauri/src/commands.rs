@@ -162,6 +162,7 @@ pub struct AppStatus {
     panel_program: u32,
     /// Boards on USB that look like panels but have no panel program, and program installs over USB.
     blank_boards: Vec<houselights_engine::panel::BlankBoard>,
+    wifi_boards: Vec<houselights_engine::panel::WifiBoard>,
     installs: std::collections::HashMap<String, houselights_engine::panel::InstallState>,
     file: FileInfo,
     save_error: Option<String>,
@@ -241,6 +242,7 @@ pub fn status_of(app: &AppHandle) -> AppStatus {
         wifi_panels: app.state::<WebRemote>().wifi_panels(),
         panel_program: houselights_engine::panel::PANEL_PROGRAM,
         blank_boards: app.state::<Panels>().blank_boards(),
+        wifi_boards: app.state::<Panels>().wifi_boards(),
         installs: app.state::<Panels>().installs(),
         file: app.state::<ShowFiles>().info(&app.state::<Document>().show()),
         save_error: app.state::<Autosave>().error(),
@@ -1373,14 +1375,17 @@ async fn hub_forget(id: String) -> Result<(), String> {
 
 /// Puts the hub program on a new board on USB: a XIAO ESP32-C5, which is checked before anything is written.
 #[tauri::command]
-fn hub_install(panels: State<Panels>, device: String) -> Result<(), String> {
-    panels.install(&device, houselights_engine::install::Program::Hub)
+fn hub_install(panels: State<Panels>, device: String, wifi: bool) -> Result<(), String> {
+    use houselights_engine::install::Program;
+    panels.install(&device, if wifi { Program::HubWifi } else { Program::Hub })
 }
 
 /// Puts the hub program LightUsher carries on a hub, over the cable when it hangs on one, else over Wi-Fi.
 #[tauri::command]
 async fn hub_update(panels: State<'_, Panels>, id: String) -> Result<(), String> {
     if let Some(device) = houselights_engine::hubs::update_port(&id) {
+        // The board that does its Wi-Fi first: once the hub restarts, nobody can reach that one for a while.
+        tauri::async_runtime::spawn_blocking(move || houselights_engine::hubs::update_front(&id)).await.map_err(|e| e.to_string())??;
         return panels.install(&device, houselights_engine::install::Program::Hub);
     }
     tauri::async_runtime::spawn_blocking(move || houselights_engine::hubs::update(&id)).await.map_err(|e| e.to_string())?

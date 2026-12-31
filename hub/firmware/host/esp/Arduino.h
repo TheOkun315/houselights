@@ -52,6 +52,7 @@ struct FakeSerial {
   int read() { int c = next; next = -1; return c; }
   void print(const char *text) { fputs(text, stdout), fflush(stdout); }
   void println(const char *text) { puts(text), fflush(stdout); }
+  template <class... T> void printf(const char *format, T... values) { ::printf(format, values...), fflush(stdout); }
   void flush() { fflush(stdout); }
 };
 inline FakeSerial Serial;
@@ -62,7 +63,32 @@ struct FakeEsp {
   void restart() { puts("#restart"), fflush(stdout), exit(7); }
 };
 inline FakeEsp ESP;
+enum { ESP_OK };
 inline int esp_reset_reason() { return 1; }
+
+// The wires between a hub's two boards: a socket whose number is in WIRES. WIRES_BAD=<n>: about one byte in so many is lost or wrong.
+struct FakeWires {
+  int at = getenv("WIRES") ? atoi(getenv("WIRES")) : -1, bad = getenv("WIRES_BAD") ? atoi(getenv("WIRES_BAD")) : 0;
+  void setRxBufferSize(size_t) {}
+  void setTxBufferSize(size_t) {}
+  void begin(int, int, int, int) { if (at >= 0) fcntl(at, F_SETFL, O_NONBLOCK); }
+  void end() {}
+  int read() {
+    unsigned char c;
+    if (at < 0 || ::read(at, &c, 1) != 1) return -1;
+    if (bad && !arc4random_uniform(bad)) return arc4random_uniform(2) ? read() : int(arc4random_uniform(256));
+    return c;
+  }
+  size_t availableForWrite() { return at < 0 ? 0 : 4096; }
+  size_t write(const uint8_t *d, size_t n) { return ::write(at, d, n) > 0 ? n : 0; }
+};
+inline FakeWires Serial1;
+enum { SERIAL_8N1, INPUT_PULLDOWN };
+inline void pinMode(int, int) {}
+inline int digitalRead(int) { return 1; }
+inline void delayMicroseconds(int) {}
+inline uint32_t esp_random() { return arc4random(); }
+inline void configTime(int, int, const char *) {}
 
 // The hub's own clock: setting it leaves this Mac's alone.
 inline time_t clockOffset;

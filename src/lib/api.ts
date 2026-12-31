@@ -277,6 +277,8 @@ export type Status = {
   panelProgram?: number;
   /** Boards on USB with a panel's chip but no panel program; program installs over USB by device. */
   blankBoards?: { device: string; kind: string; id: string; known: string | null; hub: string | null }[];
+  /** Boards on USB that do a hub's Wi-Fi. */
+  wifiBoards?: { device: string; program: number; hasHub: boolean; canUpdate: boolean }[];
   installs?: Record<string, { percent: number; done: boolean; error: string | null; silent: boolean }>;
   /** The show's file: its name, whether it has unsaved changes, and the recent ones. */
   file: { path: string | null; name: string; edited: boolean; recent: { path: string; name: string }[] };
@@ -441,7 +443,7 @@ export const roomsForget = (id: string) => invoke<void>("rooms_forget", { id });
 export const signalWord = (dbm: number) => (dbm >= -67 ? "strong" : dbm >= -75 ? "fair" : "weak");
 /** A building hub. `wifi` is null for a program that knows none. */
 export type BuildingHub = {
-  id: string; name: string; main: boolean; program: string; usb: boolean; canUpdate: boolean; lights: number | null;
+  id: string; name: string; main: boolean; program: string; usb: boolean; canUpdate: boolean; twoBoards: boolean; lights: number | null;
   wifi: { state: "off" | "joining" | "on" | "no-network" | "wrong-password"; address: string; signal: number | null; network: string } | null;
 };
 /** Over USB only; afterwards the hub needs no cable to this Mac. An empty network turns its Wi-Fi off. */
@@ -451,7 +453,8 @@ export const hubName = (id: string, name: string) => invoke<void>("hub_name", { 
 export const hubMain = (id: string, main: boolean) => invoke<void>("hub_main", { id, main });
 export const hubForget = (id: string) => invoke<void>("hub_forget", { id });
 /** Puts the hub program on a new board on USB. */
-export const hubInstall = (device: string) => invoke<void>("hub_install", { device });
+/** `wifi`: the program of the board that does a hub's Wi-Fi. */
+export const hubInstall = (device: string, wifi = false) => invoke<void>("hub_install", { device, wifi });
 export const hubUpdate = (id: string) => invoke<void>("hub_update", { id });
 /** Makes a touch panel control one room, or the show again (null). */
 export const panelRoom = (id: string, room: string | null) => invoke<void>("panel_room", { id, room });

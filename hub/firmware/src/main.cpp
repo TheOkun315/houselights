@@ -37,6 +37,7 @@
 //                      -> OK:key:<of "house:<those digits>">, or ERR and the end
 //   KEY:<of "room:...">   the same from a touch panel for one room, which may then only say HELLO, LIGHTS and SET
 //   UPDATE:<bytes>:<SHA-256>:<of "update:<challenge>:<SHA-256>">, then the program itself
+//   FRONT:<bytes>:<SHA-256>:<of "front:<challenge>:<SHA-256>">, then the program for the board that does the Wi-Fi
 //                      -> OK:updated and a restart. A new program nobody can reach within three minutes, or
 //                         one that cannot start Zigbee, is given up again
 // Every five seconds it says HELLO on UDP 7703 to the whole network, so that a new address is found.
@@ -74,9 +75,9 @@
 #define HUB_BOARD "c5"
 #endif
 
-static const char *VERSION = "11";
+static const char *VERSION = "12";
 static const uint16_t WIFI_PORT = 7703;
-static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SEARCH_MS = 300000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000;
+static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SEARCH_MS = 300000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000, FRONT_GONE_MS = 60000;
 static const int SCREEN_SDA = SCREEN_SDA_PIN, SCREEN_SCL = SCREEN_SCL_PIN, SCREEN_ADDRESS = 0x3C;
 static const uint32_t HELLO_MS = 1000, WIFI_HELLO_MS = 4000, PANEL_HELLO_MS = 1500, HOST_MS = 5000, ASK_MS = 20000;
 static const int PAIR_MOST = 180;
@@ -112,7 +113,8 @@ struct Job {
 struct Caller {
   NetworkClient net;
   std::string line, challenge;
-  bool there = false, proven = false, tooLong = false, panel = false, wired = false;  // wired: on a line of the Wi-Fi half
+  bool there = false, proven = false, tooLong = false, panel = false, wired = false;  // wired: through the board that does the Wi-Fi
+  uint8_t number = 0;                                                                     // there, new for every caller
   uint32_t since = 0, heardAt = 0, helloAt = 0;
 };
 
@@ -141,42 +143,53 @@ static const char *notice;  // on the screen in place of the rest
 // ---- Saying things: USB and Wi-Fi hear the same lines
 
 // A second board may do the Wi-Fi, so that this one's radio is all for the lights: hub/front/src/main.cpp, which also says what goes over the wires.
-// It is found by its word every second. From then on this board's own Wi-Fi stays off until the next start.
-static bool hasFront;
-static uint32_t frontAt;
-static std::string frontState, frontAddress, frontSignal;
-
-static bool tellFront(const std::string &text) {
+// It is found by its word on them. While it is there this board's own Wi-Fi is off; when it has been silent for a minute, this board does it again.
+#include "link.h"
+struct Wires : Link::Port {
 #ifdef FRONT_TX_PIN
-  uint8_t sum = 0;
-  for (char c : text) sum += c;
-  char end[6];
-  snprintf(end, sizeof end, "*%02x\n", sum);
-  if (Serial1.availableForWrite() < (int)text.size() + 4) return false;  // never waits
-  Serial1.print((text + end).c_str());
+  int read() override { return Serial1.read(); }
+  size_t room() override { return Serial1.availableForWrite(); }
+  void write(const uint8_t *bytes, size_t count) override { Serial1.write(bytes, count); }
+#else
+  int read() override { return -1; }
+  size_t room() override { return 0; }
+  void write(const uint8_t *, size_t) override {}
 #endif
-  return true;
-}
+};
+static Wires wires;
+static Link *front;  // null on a board without the wires
+static bool hasFront;
+static uint32_t frontGone;  // since when it has been silent, 0 while it speaks
+static std::string frontVersion, frontBoard, frontState, frontAddress, frontSignal;
+static std::string programPart;  // what has come of a program over the wires, see takeProgram()
+static bool programHere, programLost;
+
+static bool tellFront(const std::string &text) { return front && front->send(text); }
+/** A caller as both boards call them: the place, and the number they had there. */
+static std::string whoIs(const Caller &c);
+static std::string fourBytes(uint32_t v) { return {char(v), char(v >> 8), char(v >> 16), char(v >> 24)}; }
 
 static bool onWifi() { return hasFront ? frontState == "on" : WiFi.isConnected(); }
 static std::string wifiAddress() { return hasFront ? frontAddress : std::string(WiFi.localIP().toString().c_str()); }
+
+static std::string whoIs(const Caller &c) { return {char('0' + (&c - callers)), char(c.number)}; }
 
 static Caller *comingFrom;  // who is telling the set times just now; null for USB
 static size_t comingCount;  // how many there will be, 0 for nobody telling
 
 static void drop(Caller &c) {
   if (comingFrom == &c) comingFrom = nullptr, comingCount = 0;
-  if (c.wired && c.there) tellFront("X" + std::to_string(&c - callers));
+  if (c.wired && c.there) tellFront("X" + whoIs(c));
   c.net.stop();
   c.line.clear(), c.challenge.clear();
-  c.there = c.proven = c.tooLong = c.panel = c.wired = false;
+  c.there = c.proven = c.tooLong = c.panel = c.wired = false, c.number = 0;
 }
 
 /** Never waits: somebody who does not listen is dropped, so that one closed laptop cannot hold up the lights. */
 static void sendTo(Caller &c, const std::string &line) {
   if (c.there && c.wired) {
-    for (size_t at = 0, end; (end = line.find('\n', at)) != std::string::npos; at = end + 1)
-      if (!tellFront("S" + std::to_string(&c - callers) + line.substr(at, end - at))) return drop(c);
+    for (size_t at = 0; at < line.size(); at += 1400)
+      if (!tellFront("S" + whoIs(c) + line.substr(at, 1400))) return drop(c);
     return;
   }
   if (c.there && send(c.net.fd(), line.data(), line.size(), MSG_DONTWAIT) != (ssize_t)line.size()) drop(c);
@@ -425,6 +438,8 @@ static std::string helloLine() {
   return std::string("HELLO:houselights-hub:") + VERSION + ":" + chip + (isMain ? ":main:" : ":extra:") + name + "\n";
 }
 
+/** Whether a second board does the Wi-Fi, for the right update: FRONT:<program>\t<board>, both empty without one. */
+static std::string frontLine() { return "FRONT:" + frontVersion + "\t" + frontBoard + "\n"; }
 static void sayHello() { sayAll(helloLine()); }
 
 static int placeChannel;              // where the network was last; 0 is not known
@@ -474,8 +489,8 @@ static bool same(const std::string &a, const std::string &b) {
 // ---- A new program over Wi-Fi
 
 /** Takes over until the program is in or has failed; Zigbee runs on in its own task. `rest`: UPDATE's three parts. */
+static void serviceFront();
 static void takeProgram(Caller &c, const std::string &rest) {
-  if (c.wired) return answer("ERR:plug it into the Mac for an update");
   // It would be written over the old program, which is about to come back.
   if (!trialOver && !zigbeeRuns) return answer("ERR:the last update has no Zigbee, wait three minutes");
   size_t first = rest.find(':'), second = rest.find(':', first + 1);
@@ -487,6 +502,8 @@ static void takeProgram(Caller &c, const std::string &rest) {
   if (!size || !Update.begin(size)) return answer("ERR:no room for that program");
   notice = "Updating";
   serviceScreen();
+  programPart.clear(), programHere = c.wired, programLost = false;
+  if (c.wired) tellFront("G" + whoIs(c) + fourBytes(size));
   answer("OK:send");
   mbedtls_sha256_context sha;
   mbedtls_sha256_init(&sha);
@@ -495,7 +512,16 @@ static void takeProgram(Caller &c, const std::string &rest) {
   size_t got = 0;
   uint32_t at = millis();
   while (got < size && millis() - at < 15000) {
-    int n = recv(c.net.fd(), part, std::min(sizeof part, size - got), MSG_DONTWAIT);
+    int n;
+    if (c.wired) {
+      serviceFront();
+      if (programLost || !c.there) break;
+      n = std::min({sizeof part, size - got, programPart.size()});
+      memcpy(part, programPart.data(), n), programPart.erase(0, n);
+      if (!n) n = -1, errno = EAGAIN;
+    } else {
+      n = recv(c.net.fd(), part, std::min(sizeof part, size - got), MSG_DONTWAIT);
+    }
     if (n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK)) break;
     if (n < 0) {
       delay(2);
@@ -504,11 +530,13 @@ static void takeProgram(Caller &c, const std::string &rest) {
     mbedtls_sha256_update(&sha, part, n);
     if (Update.write(part, n) != (size_t)n) break;
     got += n, at = millis();
+    if (c.wired) tellFront("A" + whoIs(c) + fourBytes(got));
     delay(1);
   }
   uint8_t out[32];
   mbedtls_sha256_finish(&sha, out);
   mbedtls_sha256_free(&sha);
+  programHere = false;
   notice = zigbeeRuns ? nullptr : "No Zigbee";
   if (got != size || !same(hexOf(out, sizeof out), sum)) {
     Update.abort();
@@ -516,8 +544,18 @@ static void takeProgram(Caller &c, const std::string &rest) {
   }
   if (!Update.end(true)) return answer("ERR:%s", Update.errorString());
   answer("OK:updated");
-  delay(500);
+  for (uint32_t from = millis(); millis() - from < 500; delay(5)) serviceFront();
   ESP.restart();
+}
+
+/** A program for the board that does the Wi-Fi: this hub checks who sends it, and that board takes it and answers. `rest` as for UPDATE. */
+static void takeFrontProgram(Caller &c, const std::string &rest) {
+  if (!hasFront || !c.wired) return answer("ERR:there is no board for the Wi-Fi");
+  size_t first = rest.find(':'), second = rest.find(':', first + 1);
+  if (first == std::string::npos || second == std::string::npos) return answer("ERR:which program?");
+  std::string sum = rest.substr(first + 1, second - first - 1);
+  if (!isHex(sum, 64) || !same(rest.substr(second + 1), proof("front:" + c.challenge + ":" + sum))) return answer("ERR:wrong key");
+  tellFront("U" + whoIs(c) + fourBytes(strtoul(rest.c_str(), nullptr, 10)) + sum);
 }
 
 /** The core asks: a new program is not kept just because it started. See trustProgram(). */
@@ -812,6 +850,7 @@ static void onLine(const std::string &line) {
     answer("%s", helloLine().substr(0, helloLine().size() - 1).c_str());
     std::string wifi = wifiLine();
     answer("%s", wifi.substr(0, wifi.size() - 1).c_str());
+    if (!panel && front) answer("%s", frontLine().substr(0, frontLine().size() - 1).c_str());
     if (!panel && isMain) answer("%s", timesLine().c_str());
     return;
   }
@@ -870,6 +909,7 @@ static void onLine(const std::string &line) {
     joinWifi();
     return answer("OK:wifi");
   }
+  if (kind == "FRONT") return asking ? takeFrontProgram(*asking, rest) : answer("ERR:only over Wi-Fi");
   if (kind == "UPDATE") return asking ? takeProgram(*asking, rest) : answer("ERR:only over Wi-Fi");
   if (kind == "NAME" && !rest.empty()) {
     name = rest.substr(0, 20);
@@ -1024,7 +1064,7 @@ static void readPlace() {
 
 static void joinWifi() {
   joinFailure = 0, joinTry = 0, searchedAt = 0, looking = false;
-  if (hasFront) return (void)tellFront("J" + network + "\t" + password);
+  if (hasFront) return (void)tellFront("J" + network + "\t" + password);  // an empty one too: then it leaves the network
   server.end();
   WiFi.disconnect(true);
   if (network.empty()) return (void)WiFi.mode(WIFI_OFF);
@@ -1053,6 +1093,7 @@ static void onWifiLine(Caller &c, const std::string &line) {
       drop(c);
     } else {
       c.proven = true;
+      if (c.wired) tellFront("K" + whoIs(c));
       answer("OK:key:%s", proof("house:" + theirs).c_str());
     }
   }
@@ -1069,66 +1110,86 @@ static void welcome(Caller &c) {
   sendTo(c, helloLine() + "CHALLENGE:" + c.challenge + "\n");
 }
 
-#ifdef FRONT_TX_PIN
-static void onFrontLine(const std::string &line) {
-  if (line[0] == 'F') {
-    size_t a = line.find('\t'), b = line.find('\t', a + 1), d = line.find('\t', b + 1);
-    if (a == std::string::npos || b == std::string::npos || d == std::string::npos) return;
-    std::string before = frontState;
-    frontAt = millis(), frontState = line.substr(a + 1, b - a - 1), frontAddress = line.substr(b + 1, d - b - 1), frontSignal = line.substr(d + 1);
+static void onFront(const std::string &m) {
+  char what = m[0];
+  if (what == 'F') {
+    std::string part[5];
+    for (size_t at = 1, i = 0, end; i < 5; i++, at = end + 1) {
+      end = m.find('\t', at);
+      part[i] = m.substr(at, end == std::string::npos ? end : end - at);
+      if (end == std::string::npos) break;
+    }
+    bool news = part[0] != frontVersion || part[1] != frontBoard, moved = part[2] != frontState || part[3] != frontAddress;
+    frontVersion = part[0], frontBoard = part[1], frontState = part[2], frontAddress = part[3], frontSignal = part[4];
+    if (news) sayAll(frontLine());
+    if (moved) sayAll(wifiLine());
+    return;
+  }
+  if (what == 'T') {
+    timeval now = {(time_t)strtoll(m.c_str() + 1, nullptr, 10), 0};
+    if (now.tv_sec > 1700000000 && now.tv_sec < 4100000000) settimeofday(&now, nullptr), netClockAt = millis() | 1, clockKnown = true;
+    return;
+  }
+  size_t n = m.size() > 2 ? m[1] - '0' : 99;
+  if (n >= std::size(callers)) return;
+  Caller &c = callers[n];
+  if (what == 'O') {
+    if (c.there && c.wired) c.there = false;  // that one has gone; there is nobody to hang up on
+    drop(c);
+    c.wired = true, c.number = m[2];
+    return welcome(c);
+  }
+  if (!c.there || !c.wired || uint8_t(m[2]) != c.number) return;
+  if (what == 'C') return c.there = false, drop(c);
+  c.heardAt = millis();
+  if (what == 'B') { if (programHere) programPart.append(m, 3); }
+  else if (what == 'L' && !programHere && m.size() - 3 <= (c.proven ? LINE_MOST : STRANGER_MOST)) onWifiLine(c, m.substr(3));
+}
+
+static void serviceFront() {
+  static uint32_t sessions, shoutAt;
+  if (!front) return;
+  front->service(millis());
+  if (front->sessions() != sessions) {  // a new board, or it has started again: it knows nothing any more
+    sessions = front->sessions();
+    for (auto &c : callers) { if (c.wired) c.there = false; drop(c); }
+    programLost = true;
     if (!hasFront) {
-      for (auto &c : callers) drop(c);
       server.end();
       WiFi.disconnect(true), WiFi.mode(WIFI_OFF);
       hasFront = true;
     }
-    if (frontState == "none" && !network.empty()) tellFront("J" + network + "\t" + password);
-    if (frontState != before) sayAll(wifiLine());
-    return;
-  }
-  if (line[0] == 'T') {
-    timeval now = {(time_t)strtoll(line.c_str() + 1, nullptr, 10), 0};
-    if (now.tv_sec > 1700000000) settimeofday(&now, nullptr), netClockAt = millis() | 1, clockKnown = true;
-    return;
-  }
-  size_t n = line.size() > 1 ? line[1] - '0' : 99;
-  if (!hasFront || n >= std::size(callers)) return;
-  Caller &c = callers[n];
-  if (line[0] == 'O') return drop(c), c.wired = true, welcome(c);
-  if (!c.there) return;
-  if (line[0] == 'C') return c.there = false, drop(c);
-  if (line[0] != 'L' || line.size() - 2 > (c.proven ? LINE_MOST : STRANGER_MOST)) return;
-  c.heardAt = millis();
-  onWifiLine(c, line.substr(2));
-}
-
-static void serviceFront() {
-  static std::string line;
-  while (Serial1.available()) {
-    char c = Serial1.read();
-    if (c != '\n') {
-      if (line.size() < LINE_MOST + 20) line += c;
-      continue;
-    }
-    size_t end = line.size() > 3 ? line.size() - 3 : 0;
-    uint8_t sum = 0;
-    for (size_t i = 0; i < end; i++) sum += line[i];
-    if (end && line[end] == '*' && strtoul(line.c_str() + end + 1, nullptr, 16) == sum) onFrontLine(line.substr(0, end));
-    line.clear();
+    frontState = "joining", frontAddress.clear(), frontVersion.clear();
+    tellFront("J" + network + "\t" + password);
   }
   if (!hasFront) return;
-  if (!frontState.empty() && millis() - frontAt > 4000) frontState.clear(), sayAll(wifiLine());  // it has gone quiet
+  if (front->up()) {
+    frontGone = 0;
+  } else {
+    if (!frontGone) {
+      frontGone = millis() | 1, frontState = "joining", frontAddress.clear(), programLost = true;
+      for (auto &c : callers) { if (c.wired) c.there = false; drop(c); }
+      sayAll(wifiLine());
+    } else if (millis() - frontGone > FRONT_GONE_MS) {  // better one board that does both than a hub nobody can reach
+      hasFront = false, frontGone = 0, frontVersion.clear(), frontBoard.clear();
+      sayAll(frontLine());
+      joinWifi();
+      return;
+    }
+  }
+  std::string message;
+  while (front->next(message))
+    if (!message.empty()) onFront(message);
   bool on = onWifi();
-  static uint32_t shoutAt;
   if (on && millis() - shoutAt > SHOUT_MS) {
     shoutAt = millis();
     std::string hello = helloLine();
-    tellFront("B" + hello.substr(0, hello.size() - 1));
+    tellFront("N" + hello.substr(0, hello.size() - 1));
   }
+  if (programHere) return;
   for (auto &c : callers)
-    if (c.there && (!on || millis() - c.heardAt > CALLER_MS || (!c.proven && millis() - c.since > PROVE_MS))) drop(c);
+    if (c.there && c.wired && (!on || millis() - c.heardAt > CALLER_MS || (!c.proven && millis() - c.since > PROVE_MS))) drop(c);
 }
-#endif
 
 static void serviceWifi() {
   static bool wasOn;
@@ -1228,8 +1289,9 @@ void setup() {
   Serial.setTxTimeoutMs(5);
   Serial.begin(115200);
 #ifdef FRONT_TX_PIN
-  Serial1.setRxBufferSize(4096), Serial1.setTxBufferSize(4096);
+  Serial1.setRxBufferSize(8192), Serial1.setTxBufferSize(4096);
   Serial1.begin(460800, SERIAL_8N1, FRONT_RX_PIN, FRONT_TX_PIN);
+  front = new Link(wires, esp_random());
 #endif
   memory.begin("hub");
   name = memory.getString("name", "Hub").c_str();
@@ -1267,11 +1329,10 @@ void setup() {
   WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) { joinFailure = info.wifi_sta_disconnected.reason; },
                ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t) { joinFailure = 0; }, ARDUINO_EVENT_WIFI_STA_GOT_IP);
-#ifdef FRONT_TX_PIN
-  // The other board says a word every second. With it, this one's Wi-Fi never starts, and the radio is not shared at all.
-  for (uint32_t from = millis(); !hasFront && millis() - from < 2500; delay(5)) serviceFront();
-#endif
-  if (!network.empty()) joinWifi();
+  // The other board speaks five times a second until it is answered. With it, this one's Wi-Fi never starts, and the radio is not shared at all.
+  // After a power cut it starts at the same moment, and faster.
+  for (uint32_t from = millis(); front && !hasFront && millis() - from < 2500; delay(5)) serviceFront();
+  if (!network.empty() && !hasFront) joinWifi();
 }
 
 void loop() {
@@ -1282,9 +1343,7 @@ void loop() {
     if (c.proven && millis() - c.helloAt > (c.panel ? PANEL_HELLO_MS : WIFI_HELLO_MS)) c.helloAt = millis(), sendTo(c, helloLine());
   if (pairUntil && (int32_t)(millis() - pairUntil) >= 0) pairUntil = 0;
   serviceUsb();
-#ifdef FRONT_TX_PIN
   serviceFront();
-#endif
   serviceWifi();
   trustProgram(false);
   takeNew();

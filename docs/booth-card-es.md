@@ -8,7 +8,7 @@
 
 ## Durante el servicio
 
-- En la pantalla **En vivo**, **GO** o la barra espaciadora inicia el siguiente cue cuando no estás escribiendo ni editando. Lee su nombre primero. **Atrás** regresa al cue anterior. Haz clic en un cue para saltar a él.
+- En la pantalla **En vivo**, **GO** o la barra espaciadora inicia el siguiente cue cuando no estás escribiendo ni editando. Lee su nombre primero. **Atrás** regresa al cue anterior. Un clic lo selecciona; dos lo inician.
 - Un botón de escena pone su ambiente al instante; los encendidos muestran lo que está activo. ¿Te equivocaste? **Ambiente anterior** vuelve a lo que había.
 - ¿Algo va mal? **Ambiente seguro**, el botón verde debajo de **GO**, pone el ambiente elegido para eso.
 - **Master** cambia el brillo general: muévelo poco a poco. **Luces de la sala**, debajo de la imagen del escenario, cambia solo las luces sobre los asientos: súbelas para el mensaje, bájalas para un canto.

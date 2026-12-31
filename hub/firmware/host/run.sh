@@ -1,12 +1,25 @@
 #!/bin/bash
 # The real hub program on this Mac, with a made-up plug in place of Zigbee: type its lines here, or let LightUsher reach it on
 # 127.0.0.1. Its Wi-Fi is "Church" with the password "long enough".
-#   bash hub/firmware/host/run.sh          (--build only builds it)
+#   bash hub/firmware/host/run.sh          (--build only builds it, and the hub of two boards that test_hub.py joins with a socket)
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p ../.pio/host
 OUT=../.pio/host/hub${TRUST:-}
-[ -n "${TRUST:-}" ] && sed "s/TRUST_MS = 180000/TRUST_MS = $TRUST/" ../src/main.cpp > "$OUT.cpp" || cp ../src/main.cpp "$OUT.cpp"
-echo 'int main() { for (setup();;) loop(); }' >> "$OUT.cpp"
-clang++ -std=c++20 -O1 -fsanitize=address,undefined -Wno-deprecated-declarations -DHUB_BOARD='"xiao"' -I esp -I ../include "$OUT.cpp" -o "$OUT"
+build() {  # <source> <program> <flags>
+  local from=$1 to=$2
+  shift 2
+  sed "s/TRUST_MS = 180000/TRUST_MS = ${TRUST:-180000}/; s/FRONT_GONE_MS = 60000/FRONT_GONE_MS = ${GONE:-60000}/" "$from" > "$to.cpp"
+  echo 'int main() { for (setup();;) loop(); }' >> "$to.cpp"
+  clang++ -std=c++20 -O1 -fsanitize=address,undefined -Wno-deprecated-declarations "$@" -I esp -I ../include -I ../../link "$to.cpp" -o "$to"
+}
+build ../src/main.cpp "$OUT" '-DHUB_BOARD="xiao"' &
+one=$!
+if [ "${1:-}" = "--build" ]; then
+  GONE=6000 build ../src/main.cpp "$OUT-wired" '-DHUB_BOARD="xiao"' -DFRONT_TX_PIN=1 -DFRONT_RX_PIN=2 &
+  two=$!
+  build ../../front/src/main.cpp "$OUT-front" '-DFRONT_BOARD="esp32"' -DFROM_HUB=1 -DTO_HUB=2
+  wait $two
+fi
+wait $one
 [ "${1:-}" = "--build" ] || exec "$OUT"

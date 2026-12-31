@@ -3,7 +3,7 @@
 #include <array>
 #include <list>
 typedef uint8_t esp_zb_ieee_addr_t[8];
-enum { ESP_ZB_ZCL_ADDR_TYPE_IEEE, ESP_OK = 0, ZIGBEE_COORDINATOR = 0, ZIGBEE_ROUTER };
+enum { ESP_ZB_ZCL_ADDR_TYPE_IEEE, ZIGBEE_COORDINATOR = 0, ZIGBEE_ROUTER };
 struct esp_zb_zcl_addr_t { int addr_type; union { uint16_t short_addr; esp_zb_ieee_addr_t ieee_addr; } u; };
 inline int esp_zb_ieee_address_by_short(uint16_t, uint8_t *) { return 1; }
 /** The stack's own lock. Taking it twice, or touching the library's list without it, is a mistake that ends the program here. */

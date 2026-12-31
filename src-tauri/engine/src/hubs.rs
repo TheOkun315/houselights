@@ -38,10 +38,16 @@ pub const NAME_LENGTH: usize = 40;
 const WIFI_PORT: u16 = 7703;
 /// The hub program LightUsher carries. Must match VERSION in the hub's main.cpp (a test checks), and
 /// hub/prebuilt/xiao-update.bin must be that build.
-pub const HUB_PROGRAM: u32 = 11;
+pub const HUB_PROGRAM: u32 = 12;
 /// The first program that proves the key over Wi-Fi as it is done here.
 const WIFI_PROGRAM: u32 = 4;
 pub(crate) static UPDATE_XIAO: &[u8] = include_bytes!("../../../hub/prebuilt/xiao-update.bin");
+/// The program for the board that does the Wi-Fi of a hub of two boards. Must match VERSION in hub/front/src/main.cpp.
+pub(crate) const FRONT_PROGRAM: u32 = 2;
+pub(crate) static UPDATE_FRONT_ESP32: &[u8] = include_bytes!("../../../hub/prebuilt/front-esp32-update.bin");
+pub(crate) static UPDATE_FRONT_C3: &[u8] = include_bytes!("../../../hub/prebuilt/front-c3-update.bin");
+/// An updated hub is back on Wi-Fi well within this.
+const BACK_AGAIN: Duration = Duration::from_secs(90);
 /// In bytes.
 const HUB_NAME_LENGTH: usize = 20;
 /// A hub that did not answer is tried again after this.
@@ -118,8 +124,13 @@ pub struct Hub {
     pub can_update: bool,
     /// How many lights joined through it, once it has said.
     pub lights: Option<usize>,
+    /// Another board does its Wi-Fi.
+    pub two_boards: bool,
     #[serde(skip)]
     board: String,
+    /// The program and the kind of the board that does its Wi-Fi.
+    #[serde(skip)]
+    front: Option<(u32, String)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -553,31 +564,68 @@ impl Wireless {
     }
 }
 
-/// Puts the hub program LightUsher carries on the hub `id`, over Wi-Fi. It restarts into it, and goes back to the old one by
-/// itself when nobody can reach it afterwards.
+/// Puts the programs LightUsher carries on the hub `id`, over Wi-Fi: on each of its boards that has an older one. A board restarts
+/// into it, and goes back to the old one by itself when nobody can reach it afterwards.
 pub fn update(id: &str) -> Result<(), String> {
-    let (board, address) = {
+    update_front(id)?;
+    let (board, older) = {
         let mut state = state();
         let hub = &hub_here(&mut state, id)?.hub;
-        (hub.board.clone(), hub.wifi.as_ref().map(|w| w.address.clone()).unwrap_or_default())
+        (hub.board.clone(), older_hub(hub))
     };
-    let address = Some(address).filter(|a| !a.is_empty()).or_else(|| state().kept.hubs.get(id).map(|h| h.address.clone())).unwrap_or_default();
+    if !older {
+        return Ok(());
+    }
     let program = program_for(&board).ok_or("LightUsher has no program for that board")?;
-    send_program(id, &address, program)
+    send_program(id, &address_of(id), "UPDATE", program)
+}
+
+/// The board that does the Wi-Fi, when there is one with an older program. Waits until the hub can be reached through it again.
+pub fn update_front(id: &str) -> Result<(), String> {
+    let Some(program) = state().hubs.iter().find(|c| c.hub.id == id).and_then(|c| newer_front(&c.hub)) else { return Ok(()) };
+    let address = address_of(id);
+    send_program(id, &address, "FRONT", program)?;
+    let started = Instant::now();
+    while started.elapsed() < BACK_AGAIN {
+        std::thread::sleep(Duration::from_secs(1));
+        // Both ways, for the list has the hub again a little later than it can be reached, and what comes next asks the list.
+        let there = state().hubs.iter().any(|c| c.hub.id == id && c.hub.front.as_ref().is_some_and(|(program, _)| *program == FRONT_PROGRAM));
+        if there && Wireless::open(id, &address_of(id)).is_ok() {
+            return Ok(());
+        }
+    }
+    Err("The hub's Wi-Fi board took its new program, but the hub has not come back on Wi-Fi yet. Give it five minutes: the board goes back to its old program by itself".into())
+}
+
+fn address_of(id: &str) -> String {
+    let state = state();
+    let now = state.hubs.iter().find(|c| c.hub.id == id).and_then(|c| c.hub.wifi.as_ref()).map(|w| w.address.clone());
+    now.filter(|a| !a.is_empty()).or_else(|| state.kept.hubs.get(id).map(|h| h.address.clone())).unwrap_or_default()
 }
 
 fn program_for(board: &str) -> Option<&'static [u8]> {
     (board == "xiao").then_some(UPDATE_XIAO)
 }
 
-fn send_program(id: &str, address: &str, program: &[u8]) -> Result<(), String> {
+fn newer_front(hub: &Hub) -> Option<&'static [u8]> {
+    let (program, board) = hub.front.as_ref()?;
+    let ours = match board.as_str() {
+        "esp32" => UPDATE_FRONT_ESP32,
+        "c3" => UPDATE_FRONT_C3,
+        _ => return None,
+    };
+    (*program < FRONT_PROGRAM && on_wifi(hub)).then_some(ours)
+}
+
+/// `order`: UPDATE for the hub's own board, FRONT for the one that does its Wi-Fi.
+fn send_program(id: &str, address: &str, order: &str, program: &[u8]) -> Result<(), String> {
     use sha2::{Digest, Sha256};
     let key = key().ok_or("LightUsher has no key for its hubs")?;
     let mut hub = Wireless::open(id, address)?;
     let sum: String = Sha256::digest(program).iter().map(|b| format!("{b:02x}")).collect();
-    let proof = crate::panel::hmac_hex(key.as_bytes(), format!("update:{}:{sum}", hub.challenge).as_bytes());
+    let proof = crate::panel::hmac_hex(key.as_bytes(), format!("{}:{}:{sum}", order.to_lowercase(), hub.challenge).as_bytes());
     let stopped = |e: std::io::Error| format!("Sending to the hub stopped: {e}");
-    hub.write_all(format!("UPDATE:{}:{sum}:{proof}\n", program.len()).as_bytes()).map_err(stopped)?;
+    hub.write_all(format!("{order}:{}:{sum}:{proof}\n", program.len()).as_bytes()).map_err(stopped)?;
     // It clears room first, which takes a few seconds.
     let said = |line: Option<String>| match line {
         Some(line) if line.starts_with("OK:") => Ok(()),
@@ -672,15 +720,22 @@ fn read_hello(line: &str) -> Option<Hub> {
     Some(Hub { id: id.into(), name, main: role == "main", program: program.into(), ..Hub::default() })
 }
 
+fn on_wifi(hub: &Hub) -> bool {
+    hub.wifi.as_ref().is_some_and(|w| w.state == "on")
+}
+
+fn older_hub(hub: &Hub) -> bool {
+    hub.program.parse::<u32>().is_ok_and(|p| (WIFI_PROGRAM..HUB_PROGRAM).contains(&p)) && program_for(&hub.board).is_some()
+}
+
 /// Over USB (a repeater has no Wi-Fi), or over Wi-Fi.
 fn can_update(hub: &Hub) -> bool {
-    let older = hub.program.parse::<u32>().is_ok_and(|p| (WIFI_PROGRAM..HUB_PROGRAM).contains(&p));
-    older && program_for(&hub.board).is_some() && (hub.usb || hub.wifi.as_ref().is_some_and(|w| w.state == "on"))
+    older_hub(hub) && (hub.usb || on_wifi(hub)) || newer_front(hub).is_some()
 }
 
 /// The port of a hub that is on USB and has an older program: it is updated there.
 pub fn update_port(id: &str) -> Option<String> {
-    state().hubs.iter().find(|c| c.hub.id == id && c.hub.usb && c.hub.can_update).map(|c| c.device.clone())
+    state().hubs.iter().find(|c| c.hub.id == id && c.hub.usb && older_hub(&c.hub)).map(|c| c.device.clone())
 }
 
 /// What a hub's board is called when it is known here, by the number it has on USB.
@@ -702,6 +757,16 @@ fn hear(state: &mut State, device: &str, line: &str) -> bool {
             let old = std::mem::replace(&mut connected.hub, hub);
             let hub = &mut connected.hub;
             (hub.usb, hub.wifi, hub.board, hub.lights) = (old.usb, old.wifi, old.board, old.lights);
+            (hub.two_boards, hub.front) = (old.two_boards, old.front);
+            hub.can_update = can_update(hub);
+        }
+        return false;
+    }
+    if let Some((program, board)) = line.strip_prefix("FRONT:").and_then(|said| said.split_once('\t')) {
+        if let Some(connected) = state.hubs.iter_mut().find(|c| c.device == device) {
+            let hub = &mut connected.hub;
+            hub.front = program.parse().ok().map(|program| (program, board.to_owned()));
+            hub.two_boards = hub.front.is_some();
             hub.can_update = can_update(hub);
         }
         return false;
@@ -1090,7 +1155,7 @@ mod tests {
         let program: Vec<u8> = (0..300_000u32).map(|i| (i * 7 % 251) as u8).collect();
         let sent = std::thread::spawn({
             let (address, program) = (address.clone(), program.clone());
-            move || send_program(id, &address, &program)
+            move || send_program(id, &address, "UPDATE", &program)
         });
         // The stand-in serves one caller at a time: taking the hub off the list lets the first one go.
         forget_hub(id).unwrap();
@@ -1099,7 +1164,7 @@ mod tests {
         let (lines, got) = thread.join().unwrap();
         assert!(got == program && lines.contains(&format!("SET:{light}:on")) && lines.iter().any(|l| l == "LIGHTS"));
         let (address, thread) = stand_in(id, key().unwrap(), 1);
-        assert!(send_program(id, &address, b"bad program").unwrap_err().contains("kept its old program"));
+        assert!(send_program(id, &address, "UPDATE", b"bad program").unwrap_err().contains("kept its old program"));
         thread.join().unwrap();
         test_over();
     }
@@ -1166,12 +1231,39 @@ mod tests {
     }
 
     #[test]
+    fn the_board_that_does_the_wifi_is_updated_too() {
+        let _turn = test_turn();
+        test_hub();
+        state().hubs[0].hub = Hub { id: "A1B2".into(), main: true, program: HUB_PROGRAM.to_string(), usb: true, ..Hub::default() };
+        let device = state().hubs[0].device.clone();
+        let say = |line: &str| {
+            hear(&mut state(), &device, line);
+            building().hubs[0].clone()
+        };
+        assert!(!say("FRONT:1\tesp32").can_update, "no Wi-Fi, no way to it");
+        let hub = say("WIFI:xiao\ton\t10.0.0.7\t-61\tChurch");
+        assert!(hub.can_update && hub.two_boards && update_port("A1B2").is_none(), "the hub itself has its program");
+        assert!(say(&format!("HELLO:houselights-hub:{HUB_PROGRAM}:A1B2:main:Hall")).can_update, "not forgotten with the next word");
+        assert!(!say(&format!("FRONT:{FRONT_PROGRAM}\tesp32")).can_update && !say("FRONT:1\tunknown").can_update);
+        assert!(!say("FRONT:\t").two_boards);
+        say("HELLO:houselights-hub:11:A1B2:main:Hall");
+        assert_eq!(update_port("A1B2"), Some(device.clone()));
+        test_over();
+    }
+
+    #[test]
     fn the_hub_program_here_is_the_one_in_the_firmware() {
         let source = include_str!("../../../hub/firmware/src/main.cpp");
         assert!(source.contains(&format!("static const char *VERSION = \"{HUB_PROGRAM}\";")));
         assert!(source.contains(&format!("WIFI_PORT = {WIFI_PORT};")));
         // An ESP32 program, for the C5 (chip 23), that knows its board and Wi-Fi.
         assert_eq!((UPDATE_XIAO[0], u16::from_le_bytes([UPDATE_XIAO[12], UPDATE_XIAO[13]])), (0xE9, 23));
+        let front = include_str!("../../../hub/front/src/main.cpp");
+        assert!(front.contains(&format!("static const char *VERSION = \"{FRONT_PROGRAM}\";")) && front.contains(&format!("PORT = {WIFI_PORT};")));
+        for (program, chip, board) in [(UPDATE_FRONT_ESP32, 0, &b"esp32\0"[..]), (UPDATE_FRONT_C3, 5, b"c3\0")] {
+            assert_eq!((program[0], u16::from_le_bytes([program[12], program[13]])), (0xE9, chip));
+            assert!(program.windows(board.len()).any(|w| w == board));
+        }
         for word in [&b"CHALLENGE:"[..], b"xiao\0"] {
             assert!(UPDATE_XIAO.windows(word.len()).any(|w| w == word));
         }
@@ -1265,12 +1357,12 @@ mod tests {
             until("the plug did it", &|b| b.lights[0].on == Some(on));
         }
         state().hubs[0].hub.board = "xiao".into();
+        state().hubs[0].hub.program = "11".into();
         update(&id).unwrap();
         assert_eq!(hub.wait().unwrap().code(), Some(7), "it restarts");
         assert!(std::fs::read(folder.join("update.bin")).unwrap() == UPDATE_XIAO);
         until("missed", &|b| b.hubs.is_empty() && b.away.len() == 1);
-        std::fs::remove_file(folder.join("update.bin")).unwrap();
-        std::fs::remove_dir(&folder).unwrap();
+        std::fs::remove_dir_all(&folder).unwrap();
         forget_hub(&id).unwrap();
         test_over();
     }

@@ -6,6 +6,18 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.92.0
+
+- **A hub of two boards takes updates over Wi-Fi, both of them,** with the one **Update hub** button: the Wi-Fi board first, then the hub.
+  A new program that nobody can reach gives way to the old one by itself, on either board.
+- **LightUsher puts the program on a hub's Wi-Fi board:** plug an ordinary ESP32 or an ESP32-C3 into the Mac by itself, and press **Install the Wi-Fi
+  program** under **Remote › Zigbee hubs**. UNTESTED on a real board; the C3 also in use.
+- **Hub program 12 and Wi-Fi board program 2:** what the two boards say to each other is numbered, checked and sent again when it got lost, so an
+  order arrives once and in order. When either one restarts, both begin anew, and nothing from before is done twice. A stranger on the network
+  cannot take all of a hub's eight places. When the Wi-Fi board fails, the hub does its own Wi-Fi after a minute. Tried with both real programs on a Mac
+  joined by a wire that loses and garbles; on real boards only the hub's half has run so far. **The two programs go together: put both on.**
+- The printed booth card said that a click on a cue jumps to it. A click selects it, and a double-click starts it.
+
 ## 0.91.1
 
 - **A new Zigbee hub needs no other program any more:** plug a XIAO ESP32-C5 into the Mac, and press **Install the hub program** under **Remote ›

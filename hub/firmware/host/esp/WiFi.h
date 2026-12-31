@@ -1,6 +1,7 @@
 #pragma once
 #include "Arduino.h"
 enum { WIFI_REASON_NO_AP_FOUND = 201, WIFI_REASON_AUTH_FAIL = 202, WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT = 15, WIFI_REASON_HANDSHAKE_TIMEOUT = 204 };
+enum { WIFI_POWER_8_5dBm = 34 };
 enum { WIFI_OFF, WIFI_STA, WIFI_PS_MIN_MODEM, WIFI_ALL_CHANNEL_SCAN, WIFI_FAST_SCAN, ARDUINO_EVENT_WIFI_STA_DISCONNECTED, ARDUINO_EVENT_WIFI_STA_GOT_IP, WIFI_SCAN_RUNNING = -1 };
 typedef int WiFiEvent_t;
 struct WiFiEventInfo_t { struct { uint8_t reason; } wifi_sta_disconnected; };
@@ -22,6 +23,7 @@ struct FakeWiFi {
   void persistent(bool) {}
   void setHostname(const char *) {}
   void setSleep(int) {}
+  void setTxPower(int) {}
   void setScanMethod(int) {}
   void setAutoReconnect(bool) {}
   void onEvent(std::function<void(WiFiEvent_t, WiFiEventInfo_t)> f, int event) { if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) lost = f; }
@@ -50,6 +52,7 @@ inline FakeWiFi WiFi;
 struct NetworkClient {
   int at = -1;
   int fd() const { return at; }
+  void clear() {}
   void stop() { if (at >= 0) close(at); at = -1; }
   explicit operator bool() const { return at >= 0; }
 };
