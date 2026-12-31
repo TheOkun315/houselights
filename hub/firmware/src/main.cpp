@@ -82,7 +82,7 @@
 #define HUB_BOARD "c5"
 #endif
 
-static const char *VERSION = "15";
+static const char *VERSION = "16";
 static const uint16_t WIFI_PORT = 7703;
 static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SEARCH_MS = 300000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000, MAIN_ASK_MS = 15000, MAIN_GONE_MS = 50000, FRONT_GONE_MS = 60000;
 static const int SCREEN_SDA = SCREEN_SDA_PIN, SCREEN_SCL = SCREEN_SCL_PIN, SCREEN_ADDRESS = 0x3C;
@@ -1141,13 +1141,20 @@ static void onLine(const std::string &line) {
   }
   if ((kind == "MAIN" && (rest == "1" || rest == "0")) || kind == "RETIRE") {
     bool retires = kind == "RETIRE";  // another hub has its place, and its lights
-    if (isMain == (rest == "1" && !retires)) return sayHello();
+    if (isMain == (rest == "1" && !retires) && !(retires && !memory.isKey("as"))) return sayHello();
     if (!retires) {
       std::lock_guard<std::mutex> hold(listLock);
       if (isMain && !list.empty()) return answer("ERR:it has lights, which it would forget");
     }
     memory.remove("gone"), memory.remove("as"), memory.remove("jump");
     memory.putBool("main", rest == "1" && !retires);
+    if (retires) {
+      // The hub in its place has its address on the Zigbee network too, and there can be only one of each: this one takes another, for good.
+      uint8_t mac[6];
+      esp_read_mac(mac, ESP_MAC_WIFI_STA);
+      uint8_t as[] = {mac[5], mac[4], mac[3], 0xFE, 0xFF, mac[2], mac[1], uint8_t(mac[0] | 2)};
+      memory.putBytes("as", as, sizeof as);
+    }
     memory.remove("lights");
     for (auto *key : TIMES_KEYS) memory.remove(key);
     memory.remove("timesNow");
@@ -1554,6 +1561,7 @@ void setup() {
     lights.onLightStateChangeWithSource(heard);
     Zigbee.addEndpoint(&lights);
   } else {
+    mainAt = millis() | 1;  // after a power cut both start at once: the main one gets its time to speak first
     helper.setManufacturerAndModel("LightUsher", "Helper hub");
     Zigbee.addEndpoint(&helper);
   }

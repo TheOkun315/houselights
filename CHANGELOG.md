@@ -6,6 +6,19 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.96.0
+
+- **Lights that Home Assistant already switches can stand in the same rooms** (tried with a real Home Assistant and its make-believe lights). Under **Building › Home Assistant**, give
+  its address and an access token made there, then choose lights and switches. They get names and rooms like the hubs' own, and work from **Building**, the phone remote and a
+  touch panel that controls one room, while LightUsher is open. LightUsher shows what Home Assistant says of them, also when somebody else switches them. No hub is needed for it.
+  - The access token stays on this Mac, in a file that only this user can read. It is in no show, copy or report.
+  - Set times switch only the lights of a hub: those work with this Mac off. For lights of Home Assistant, set the times there.
+  - When Home Assistant is away its lights show as unknown, and nothing it does can hold up the stage lights.
+- **A main hub that hands its place to another comes back as a repeater** (hub program 16). It could not: both had the same address on the Zigbee network. Found by pressing
+  **Make it the main hub** on two real hubs, which now works both ways: 12 of 12 orders were confirmed after each change.
+- After a power cut a repeater gives the main hub its time to speak before it says that it takes over.
+- Tried on real boards for the first time: both boards of a hub take their updates over Wi-Fi, and lights go on switching meanwhile (59 of 63 orders).
+
 ## 0.95.1
 
 - **Updating a hub over Wi-Fi is safer** (hub program 15, Wi-Fi board program 3), after a review by ChatGPT:

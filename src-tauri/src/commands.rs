@@ -126,6 +126,10 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         hub_forget,
         hub_update,
         hub_install,
+        ha_connect,
+        ha_disconnect,
+        ha_lights,
+        ha_add,
         choose_language,
         mac_settings,
         set_mac_settings,
@@ -1358,6 +1362,28 @@ async fn rooms_describe(id: String, name: Option<String>, room: Option<String>) 
 #[tauri::command]
 async fn rooms_forget(id: String) -> Result<(), String> {
     houselights_engine::hubs::forget(&id)
+}
+
+/// Home Assistant, which switches lights of its own. That it was reached shows in the building's status.
+#[tauri::command]
+fn ha_connect(address: String, token: String) -> Result<(), String> {
+    houselights_engine::ha::connect(&address, &token)
+}
+
+#[tauri::command]
+fn ha_disconnect() -> Result<(), String> {
+    houselights_engine::ha::disconnect()
+}
+
+/// The lights and switches it has, to choose from.
+#[tauri::command]
+fn ha_lights() -> Vec<houselights_engine::ha::Light> {
+    houselights_engine::ha::lights()
+}
+
+#[tauri::command]
+async fn ha_add(ids: Vec<String>) -> Result<(), String> {
+    houselights_engine::ha::add(&ids)
 }
 
 /// What the building's rooms do at set times, all of them at once. The main hub does it by itself.

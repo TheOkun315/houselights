@@ -152,7 +152,7 @@ fn lines(kept: &Kept, knows_sun: bool) -> (Vec<String>, String) {
             let days: String = (1..=7).filter(|day| time.days.contains(day)).map(|day| day.to_string()).collect();
             let which = match &time.room {
                 None => "*".to_owned(),
-                Some(room) => kept.lights.iter().filter(|(_, light)| light.room == *room).map(|(id, _)| id.as_str()).collect::<Vec<_>>().join(","),
+                Some(room) => kept.lights.iter().filter(|(id, light)| super::is_light_id(id) && light.room == *room).map(|(id, _)| id.as_str()).collect::<Vec<_>>().join(","),
             };
             let on = if time.on { "on" } else { "off" };
             (!days.is_empty() && !which.is_empty()).then(|| {
@@ -236,7 +236,7 @@ fn rows(kept: &Kept, moment: i64) -> Vec<usize> {
     let Some(at) = chrono::DateTime::from_timestamp(moment, 0).filter(|_| moment > 0).map(|at| at.with_timezone(&chrono::Local)) else { return vec![] };
     let comes = |time: &RoomTime, within: i64| {
         // A room without lights: the hub is not told.
-        if time.room.as_ref().is_some_and(|room| !kept.lights.values().any(|light| light.room == *room)) {
+        if time.room.as_ref().is_some_and(|room| !kept.lights.iter().any(|(id, light)| super::is_light_id(id) && light.room == *room)) {
             return false;
         }
         let on = |day: chrono::NaiveDate| time.days.contains(&(day.weekday().number_from_monday() as u8));
@@ -442,5 +442,25 @@ mod tests {
     fn zones_are_written_as_posix_does() {
         assert_eq!((fixed_zone(-7 * 3600), fixed_zone(20700), fixed_zone(0)), ("LOC7:00".into(), "LOC-5:45".into(), "LOC0:00".into()));
         assert!(!zone().contains(char::is_whitespace));
+    }
+}
+
+#[cfg(test)]
+mod ha_tests {
+    use super::*;
+
+    #[test]
+    fn ha_ids_never_enter_room_times_even_in_mixed_rooms() {
+        let ha = "ha:switch.porch".to_owned();
+        let zigbee = "00158D0001A2B3C4:1";
+        let mut kept = Kept::default();
+        kept.lights.insert(ha.clone(), super::super::Given { name: "Porch".into(), room: "Outside".into() });
+        kept.times.push(RoomTime { at: "22:00".into(), days: vec![1], room: Some("Outside".into()), ..RoomTime::default() });
+        assert!(lines(&kept, false).0.is_empty(), "HA-only room has no hub schedule");
+        kept.lights.insert(zigbee.into(), super::super::Given { name: "Hub porch".into(), room: "Outside".into() });
+        assert_eq!(lines(&kept, false).0, [format!("AT:2200:1:off:{zigbee}\n")]);
+        kept.times[0].room = None;
+        assert_eq!(lines(&kept, false).0, ["AT:2200:1:off:*\n"]);
+        assert!(!lines(&kept, false).0.concat().contains(&ha));
     }
 }

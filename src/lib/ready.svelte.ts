@@ -129,9 +129,12 @@ export function readyLines(mac: Found | null): Line[] {
   // The building's ordinary lights, once there are any.
   const building = features.on("building") ? status.building : undefined;
   if (building?.hubs.length) out.push({ tone: "good", key: "rooms.hubs", text: t("rooms.hubs", { names: building.hubs.map((hub) => hub.name || hub.id).join(", ") }) });
-  else if (building?.lights.length && !building.away.length) out.push({ tone: "bad", key: "rooms.title", text: `${t("rooms.title")}: ${t("rooms.noHub")}` });
+  else if (building?.lights.some((light) => !light.id.startsWith("ha:")) && !building.away.length) out.push({ tone: "bad", key: "rooms.title", text: `${t("rooms.title")}: ${t("rooms.noHub")}` });
   for (const hub of building?.away ?? []) out.push({ tone: "bad", key: `rooms.hubAway ${hub.name}`, text: `${hub.name}: ${t("rooms.hubAway")}` });
-  const silent = building?.hubs.length ? building.lights.filter((light) => light.silent).map((light) => light.name || light.id) : [];
+  const ha = building?.homeAssistant.status ?? "notConfigured";
+  if (ha === "connected") out.push({ tone: "good", key: "ha.connected", text: `Home Assistant: ${t("ha.connected")}` });
+  else if (ha !== "notConfigured") out.push({ tone: "bad", key: "ha.notReached", text: t("ha.notReached") });
+  const silent = building ? building.lights.filter((light) => light.silent).map((light) => light.name || light.id) : [];
   if (silent.length) out.push({ tone: "bad", key: "rooms.silent", who: silent, text: t("ready.panelsQuiet", { names: silent.join(", ") }) });
   const midi = status.midi;
   if (midi.problem) out.push({ tone: "bad", key: "ready.midiBad", text: t("ready.midiBad", { reason: midi.problem }) });

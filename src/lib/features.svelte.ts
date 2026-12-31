@@ -22,7 +22,7 @@ class Features {
   /** Before there were switches everything showed: a Mac that has used something keeps it. */
   start(status: Status) {
     const building = status.building;
-    if (!this.chosen("building") && (building?.lights.length || building?.away.length || building?.hubs.some((h) => h.lights || h.wifi?.network))) this.set("building", true);
+    if (!this.chosen("building") && (building?.lights.length || building?.away.length || (building && building.homeAssistant.status !== "notConfigured") || building?.hubs.some((h) => h.lights || h.wifi?.network))) this.set("building", true);
   }
 }
 export const features = new Features();

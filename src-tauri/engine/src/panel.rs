@@ -1212,7 +1212,9 @@ fn room_buttons(room: &str) -> Vec<RoomButton> {
     for l in lights {
         let name = if !l.name.is_empty() { l.name.as_str() } else if spanish { "Luz" } else { "Light" };
         // Small letters, digits and `_`, at most 24, as the panel program wants its ids.
-        buttons.push(make(format!("l_{}", l.id.to_lowercase().replace(':', "_")), name, vec![l.id.clone()], l.on == Some(true)));
+        // The panel takes `l_` for a hub's light, which it can switch without LightUsher; Home Assistant's it cannot.
+        let id = if crate::ha::is_id(&l.id) { crate::ha::short(&l.id) } else { format!("l_{}", l.id.to_lowercase().replace(':', "_")) };
+        buttons.push(make(id, name, vec![l.id.clone()], l.on == Some(true)));
     }
     buttons
 }

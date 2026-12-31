@@ -38,7 +38,7 @@ pub const NAME_LENGTH: usize = 40;
 const WIFI_PORT: u16 = 7703;
 /// The hub program LightUsher carries. Must match VERSION in the hub's main.cpp (a test checks), and
 /// hub/prebuilt/xiao-update.bin must be that build.
-pub const HUB_PROGRAM: u32 = 15;
+pub const HUB_PROGRAM: u32 = 16;
 /// The first program that proves the key over Wi-Fi as it is done here.
 const WIFI_PROGRAM: u32 = 4;
 pub(crate) static UPDATE_XIAO: &[u8] = include_bytes!("../../../hub/prebuilt/xiao-update.bin");
@@ -55,7 +55,7 @@ const DIAL_AGAIN: Duration = Duration::from_secs(5);
 /// A switch may take this long to say it is there after the time for adding ran out.
 const JOIN_GRACE: Duration = Duration::from_secs(15);
 /// The first program that gives a copy of its place, and takes one.
-const PLACE_PROGRAM: u32 = 14;
+const PLACE_PROGRAM: u32 = 16;
 /// A copy older than this is made anew.
 const COPY_AGAIN: u64 = 24 * 60 * 60;
 
@@ -167,11 +167,15 @@ pub struct RoomLight {
     pub on: Option<bool>,
     /// Asked for something and it has not answered in time.
     pub silent: bool,
+    /// Whether what switches it is there: a hub, or Home Assistant for its own lights.
+    pub reached: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Building {
+    /// How it goes with Home Assistant, and where it is.
+    pub home_assistant: crate::ha::View,
     pub hubs: Vec<Hub>,
     /// Hubs on Wi-Fi that do not answer now.
     pub away: Vec<AwayHub>,
@@ -267,6 +271,8 @@ pub fn use_folder(folder: &std::path::Path) {
     let copy = std::fs::read_to_string(folder.join(COPY_FILE)).ok().and_then(|text| serde_json::from_str(&text).ok());
     let mut state = state();
     (state.file, state.kept, state.copy) = (Some(file), kept, copy);
+    drop(state);
+    crate::ha::use_folder(folder);
 }
 
 const COPY_FILE: &str = "main-hub-copy.json";
@@ -287,23 +293,28 @@ fn save(changed: Locked) -> Result<(), String> {
 }
 
 pub fn building() -> Building {
+    let home_assistant = crate::ha::view();
     let state = state();
+    let theirs = crate::ha::states(state.kept.lights.keys().filter(|id| crate::ha::is_id(id)));
     let reached = !state.hubs.is_empty();
     let mut lights: Vec<RoomLight> = state
         .kept
         .lights
         .iter()
         .map(|(id, given)| {
+            let of_ha = crate::ha::is_id(id);
+            let reached = if of_ha { theirs.contains_key(id) } else { reached };
             let heard = state.heard.get(id).filter(|_| reached);
-            let on = heard.and_then(|h| h.on);
+            let on = if of_ha { theirs.get(id).copied().flatten() } else { heard.and_then(|h| h.on) };
             let silent = heard.and_then(|h| h.asked).is_some_and(|(want, at)| on != Some(want) && at.elapsed() > ANSWER_WITHIN);
-            RoomLight { id: id.clone(), name: given.name.clone(), room: given.room.clone(), on, silent }
+            RoomLight { id: id.clone(), name: given.name.clone(), room: given.room.clone(), on, silent, reached }
         })
         .collect();
     lights.sort_by(|a, b| (a.room.to_lowercase(), a.name.to_lowercase(), &a.id).cmp(&(b.room.to_lowercase(), b.name.to_lowercase(), &b.id)));
     let by_sun = state.kept.times.iter().any(|time| time.sun.is_some());
     let place = by_sun.then(|| state.kept.place.or_else(times::guess)).flatten();
     Building {
+        home_assistant,
         place,
         place_guessed: by_sun && state.kept.place.is_none(),
         sun: place.and_then(times::today),
@@ -322,20 +333,50 @@ pub fn building() -> Building {
 
 const NO_HUB: &str = "No building hub is connected";
 
-/// Turns these lights on or off. All of them, or none when no hub is there to ask.
+/// Turns these lights on or off. A room may have lights of a hub and of Home Assistant: when one of the two is not reached, the other still does its part.
 pub fn set(ids: &[String], on: bool) -> Result<(), String> {
     let mut state = state();
-    if state.hubs.is_empty() {
-        return Err(NO_HUB.into());
-    }
-    for id in ids.iter().filter(|id| state.kept.lights.contains_key(*id)).cloned().collect::<Vec<_>>() {
-        state.heard.entry(id.clone()).or_default().asked = Some((on, Instant::now()));
+    let (theirs, ours): (Vec<_>, Vec<_>) = ids.iter().filter(|id| state.kept.lights.contains_key(*id)).cloned().partition(|id| crate::ha::is_id(id));
+    let no_hub = state.hubs.is_empty() && ids.iter().any(|id| is_light_id(id));
+    if !no_hub && !ours.is_empty() {
         // One hub is enough, and two would only crowd the air. The main one let the lights in, so it is the surest to know them; without
         // it, one that stands in.
         let at = state.hubs.iter().position(|c| c.hub.main).or_else(|| state.hubs.iter().position(|c| c.hub.stands_in.is_some())).unwrap_or(0);
-        state.hubs[at].out.push(format!("SET:{id}:{}\n", if on { "on" } else { "off" }));
+        for id in &ours {
+            state.heard.entry(id.clone()).or_default().asked = Some((on, Instant::now()));
+            state.hubs[at].out.push(format!("SET:{id}:{}\n", if on { "on" } else { "off" }));
+        }
     }
-    Ok(())
+    if theirs.is_empty() {
+        return if no_hub { Err(NO_HUB.into()) } else { Ok(()) };
+    }
+    let count = theirs.len();
+    let sent = crate::ha::set(theirs, on);
+    for id in sent.iter().flatten() {
+        state.heard.entry(id.clone()).or_default().asked = Some((on, Instant::now()));
+    }
+    match sent {
+        Err(e) if ours.is_empty() => Err(e),
+        Ok(sent) if !no_hub && sent.len() == count => Ok(()),
+        _ => Err("Not every light was reached. The others were switched".into()),
+    }
+}
+
+pub(crate) fn ha_selected(id: &str) -> bool {
+    crate::ha::is_id(id) && state().kept.lights.contains_key(id)
+}
+
+pub(crate) fn ha_add(lights: &[crate::ha::Light]) -> Result<(), String> {
+    let mut state = state();
+    let mut kept = state.kept.clone();
+    for light in lights {
+        kept.lights.entry(light.id.clone()).or_insert_with(|| Given { name: light.name.clone(), room: String::new() });
+    }
+    if kept.lights.keys().filter(|id| crate::ha::is_id(id)).count() > crate::ha::MAX_SELECTED {
+        return Err("LightUsher takes at most 128 lights from Home Assistant".into());
+    }
+    state.kept = kept;
+    save(state)
 }
 
 /// Lets new switches in for two minutes, or stops that.
@@ -595,7 +636,7 @@ fn want_copy(state: &mut State, device: &str) {
     if state.pairing_until.is_some_and(|until| Instant::now() < until + JOIN_GRACE) {
         return;
     }
-    let lights: Vec<String> = state.kept.lights.keys().cloned().collect();
+    let lights: Vec<String> = state.kept.lights.keys().filter(|id| is_light_id(id)).cloned().collect();
     let Some(at) = state.hubs.iter().position(|c| c.device == device) else { return };
     let hub = &state.hubs[at].hub;
     let fresh = state.copy.as_ref().is_some_and(|c| c.hub == hub.id && c.lights == lights && now().saturating_sub(c.at) < COPY_AGAIN);
@@ -611,7 +652,7 @@ fn now() -> u64 {
 
 /// A part of the main hub's copy. With the last one it is kept, in a file only this user can read.
 fn hear_copy(state: &mut State, device: &str, part: &str) {
-    let lights = state.kept.lights.keys().cloned().collect();
+    let lights = state.kept.lights.keys().filter(|id| is_light_id(id)).cloned().collect();
     let Some(connected) = state.hubs.iter_mut().find(|c| c.device == device) else { return };
     let number = part.split_once('/').and_then(|(n, _)| n.parse::<usize>().ok());
     if number != Some(connected.copy.len() + 1) || part.len() > 1100 || !part.bytes().all(|b| b.is_ascii_hexdigit() || b == b'/' || b == b':') {
@@ -985,7 +1026,7 @@ fn hear(state: &mut State, device: &str, line: &str) -> bool {
     }
     // An extra hub is told of every light, so that it can stand in for the main one, also with this Mac off.
     if let Some(said) = line.strip_prefix("STANDBY:") {
-        let lights = state.kept.lights.keys().map(String::as_str).collect::<Vec<_>>().join(",");
+        let lights = state.kept.lights.keys().filter(|id| is_light_id(id)).map(String::as_str).collect::<Vec<_>>().join(",");
         if let Some(connected) = state.hubs.iter_mut().find(|c| c.device == device && !c.hub.main) {
             let stands_in = (said.split_once(':')).filter(|(knows, _)| *knows != "0").map(|(_, hears_main)| hears_main == "0");
             if stands_in == Some(true) && connected.hub.stands_in == Some(false) {
@@ -1723,3 +1764,6 @@ mod tests {
         test_over();
     }
 }
+
+#[cfg(test)]
+mod ha_tests;

@@ -15,6 +15,7 @@ mod effects;
 mod engine;
 pub mod first;
 pub mod follow;
+pub mod ha;
 pub mod hubs;
 pub mod input;
 pub mod into;

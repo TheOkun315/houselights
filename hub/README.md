@@ -68,7 +68,8 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
   a hub whose counter is behind what they heard last, so the new one sets it 67 million ahead. When the old hub is plugged in again it is told to be a
   repeater, and until then the lights ignore it for the same reason. While both are there, the button changes their places.
   Tried on real boards and plugs (31 Dec 2026) with a copy that was hours and 50 restarts old: the first light answered 7 seconds after the order, then 6 of 6,
-  6 of 6 again after a power cut, and the same on the way back. UNTESTED: the button itself with two real boards (the trial spoke to them directly), a
+  6 of 6 again after a power cut, and the same on the way back. The button changed two real hubs' places and back, 12 of 12 orders each time.
+  A hub that steps down takes a new Zigbee address (hub program 16), for the other one now has its old one, and joins as a repeater within a minute or so. UNTESTED: a
   copy from a C5 on a C6, a copy that is months old, wall switches.
 
 ## Trying the first one with a wall switch
@@ -127,7 +128,9 @@ ESP32-C3 comes next.
 - The hub finds the board by itself and then leaves its own Wi-Fi off. Without one it does both, as before.
 - Its Wi-Fi sends with less power (8.5 dBm): right beside the hub, full power drowned the lights' answers.
 - **Update hub** in LightUsher updates both over Wi-Fi, the Wi-Fi board first. One that cannot be reached with its new program goes back to the old one
-  after three minutes. Tried with both programs on a Mac (`firmware/host/test_hub.py`), UNTESTED on real boards.
+  after three minutes. Tried on real boards (31 Dec 2026): about 70 seconds for the hub, 11 for its Wi-Fi board. Two updates that were broken off half way left
+  the old program at work. Set times and lights go on meanwhile (hub program 15): 59 of 63 orders were confirmed during one. UNTESTED: a new program that
+  really has to go back.
 - When the Wi-Fi board has been silent for a minute, the hub does the Wi-Fi itself until it is back.
 
 New switches may join without swapping a key of their own with the hub: many plugs never do, and were sent away again after 15 seconds.

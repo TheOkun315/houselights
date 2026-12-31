@@ -580,6 +580,7 @@ class TheHub(unittest.TestCase):
         self.start(self.folder, HUB_KEEP="1")
         self.type(f"SET:{light}:on")
         self.assertTrue(self.usb.until(f"LIGHT:{light}:on"))
+        time.sleep(2)  # after a start the main hub gets its time to speak first
         self.type("KNOW:\nHELLO")
         self.assertEqual(self.usb.until("STANDBY:"), "STANDBY:0:0")
 
@@ -673,11 +674,13 @@ class TheHub(unittest.TestCase):
         self.hub.wait(3)
         self.stop()
         self.start(repeater, HUB_KEEP="1", HUB_OTHER="1")
+        self.assertEqual(self.usb.until("#address"), "#address A3B2C3FFFED4E5F7", "never the one that the new main hub has")
         self.type("LIGHTS\nHELLO")
         self.assertEqual(self.usb.until("LIGHTS:"), "LIGHTS:0")
         self.assertIn(":extra:", self.usb.until("HELLO:"))
         self.take(copied)
         self.start(repeater, HUB_KEEP="1", HUB_OTHER="1")
+        self.assertNotEqual(self.usb.until("#address"), "#address A3B2C3FFFED4E5F7", "and here the main hub's")
         time.sleep(1)
         self.type("LIGHTS")
         self.assertEqual(self.usb.until("LIGHTS:"), "LIGHTS:2")

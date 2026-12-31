@@ -259,7 +259,9 @@ export type Status = {
     hubs: BuildingHub[];
     /** Hubs on Wi-Fi that do not answer now. */
     away: { id: string; name: string }[];
-    lights: { id: string; name: string; room: string; on: boolean | null; silent: boolean }[];
+    /** `reached`: what switches it is there, a hub, or Home Assistant for its own (their ids begin with "ha:"). */
+    lights: { id: string; name: string; room: string; on: boolean | null; silent: boolean; reached: boolean }[];
+    homeAssistant: { status: "notConfigured" | "connecting" | "connected" | "notReached" | "signInRefused" | "invalidReply" | "privateFileError"; address: string };
     pairing: boolean;
     times: RoomTime[];
     /** What the main hub says of them, in Unix seconds, 0 for none; null when it is not there or keeps no times yet. `told`: it has
@@ -439,6 +441,12 @@ export const roomsPlace = (north: number, east: number) => invoke<void>("rooms_p
 export const roomsTimes = (times: RoomTime[]) => invoke<void>("rooms_times", { times });
 export const roomsSkip = (at: number, skip: boolean) => invoke<void>("rooms_skip", { at, skip });
 export const roomsForget = (id: string) => invoke<void>("rooms_forget", { id });
+/** Home Assistant's own lights, in the same rooms. The token is kept by the engine, on this Mac only. */
+export type HaLight = { id: string; name: string; on: boolean | null };
+export const haConnect = (address: string, token: string) => invoke<void>("ha_connect", { address, token });
+export const haDisconnect = () => invoke<void>("ha_disconnect");
+export const haLights = () => invoke<HaLight[]>("ha_lights");
+export const haAdd = (ids: string[]) => invoke<void>("ha_add", { ids });
 /** A Wi-Fi signal in words: strong from -67 dBm, weak below -75 (where touches start to go astray). */
 export const signalWord = (dbm: number) => (dbm >= -67 ? "strong" : dbm >= -75 ? "fair" : "weak");
 /** A building hub. `wifi` is null for a program that knows none. */

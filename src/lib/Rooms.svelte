@@ -6,12 +6,12 @@
 
   const building = $derived(app.status.building);
   const lights = $derived(building?.lights ?? []);
-  const reached = $derived(!!building?.hubs.length);
+  const reached = $derived(!!building?.hubs.length || lights.some((l) => l.reached));
 
   const rooms = $derived(
     [...new Set(lights.map((l) => l.room))].sort((a, b) => Number(!a) - Number(!b) || a.localeCompare(b)).map((room) => {
       const own = lights.filter((l) => l.room === room);
-      return { room, ids: own.map((l) => l.id), count: own.length, on: own.filter((l) => l.on).length, known: own.some((l) => l.on != null), silent: own.some((l) => l.silent) };
+      return { room, ids: own.map((l) => l.id), count: own.length, reached: own.some((l) => l.reached), on: own.filter((l) => l.on).length, known: own.some((l) => l.on != null), silent: own.some((l) => l.silent) };
     }),
   );
   type Room = (typeof rooms)[number];
@@ -36,7 +36,7 @@
   <div class="rooms" role="group" aria-label={t("rooms.title")} title={t("rooms.hint")}>
     {#each rooms as r (r.room)}
       <!-- Any light on: the press turns the room off, as somebody leaving it would want. -->
-      <button class={{ lit: r.on > 0, silent: r.silent }} aria-pressed={r.on > 0} disabled={!reached} onclick={() => app.attempt(() => api.roomsSet(r.ids, r.on === 0))}>
+      <button class={{ lit: r.on > 0, silent: r.silent }} aria-pressed={r.on > 0} disabled={!r.reached} onclick={() => app.attempt(() => api.roomsSet(r.ids, r.on === 0))}>
         <b>{r.room || t("rooms.other")}</b> <span>{says(r)}</span>
       </button>
     {/each}

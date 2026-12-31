@@ -4,6 +4,7 @@
   import * as api from "../api";
   import { app } from "../app.svelte";
   import { moment, weekdays } from "../clock";
+  import HomeAssistant from "../HomeAssistant.svelte";
   import DraftInput from "../DraftInput.svelte";
   import { locale, message, t } from "../i18n.svelte";
   import { readPlace } from "../place";
@@ -139,7 +140,7 @@
         <div class="light">
           <DraftInput owner={l.id} value={l.name} maxlength={40} aria-label={t("rooms.name")} placeholder={t("rooms.name")} save={(id, name) => app.attempt(() => api.roomsDescribe(id, { name }))} />
           <DraftInput owner={l.id} value={l.room} maxlength={40} aria-label={t("rooms.room")} placeholder={t("rooms.room")} list="building-rooms" save={(id, room) => app.attempt(() => api.roomsDescribe(id, { room }))} />
-          <button type="button" class={{ on: l.on }} aria-pressed={!!l.on} disabled={!hubs.length} onclick={() => app.attempt(() => api.roomsSet([l.id], !l.on))}>
+          <button type="button" class={{ on: l.on }} aria-pressed={!!l.on} disabled={!l.reached} onclick={() => app.attempt(() => api.roomsSet([l.id], !l.on))}>
             {l.silent ? t("rooms.silent") : l.on == null ? t("rooms.unknown") : l.on ? t("live.on") : t("live.off")}
           </button>
           <button type="button" class="quiet" onclick={() => app.attempt(() => api.roomsForget(l.id))}>{t("messages.remove")}</button>
@@ -191,6 +192,7 @@
             {#if !time.days.length}<p class="small warn">{t("clock.noDay")}</p>{/if}
           </div>
         {/each}
+        {#if times.length && lights.some((l) => l.id.startsWith("ha:"))}<p class="muted small">{t("ha.times")}</p>{/if}
         {#if by}
           <div class="row">
             <label class="small" for="building-place">{t("rooms.place")}</label>
@@ -282,6 +284,7 @@
         </p>
       {/each}
       <p class="muted small">{hubs.length || away.length ? t("rooms.hubHint") : t("hubs.intro")}</p>
+      <HomeAssistant />
     </section>
   {/if}
 </div>
