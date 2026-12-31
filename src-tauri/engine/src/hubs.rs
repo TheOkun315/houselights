@@ -38,7 +38,7 @@ pub const NAME_LENGTH: usize = 40;
 const WIFI_PORT: u16 = 7703;
 /// The hub program LightUsher carries. Must match VERSION in the hub's main.cpp (a test checks), and
 /// hub/prebuilt/xiao-update.bin must be that build.
-pub const HUB_PROGRAM: u32 = 12;
+pub const HUB_PROGRAM: u32 = 13;
 /// The first program that proves the key over Wi-Fi as it is done here.
 const WIFI_PROGRAM: u32 = 4;
 pub(crate) static UPDATE_XIAO: &[u8] = include_bytes!("../../../hub/prebuilt/xiao-update.bin");
@@ -126,6 +126,8 @@ pub struct Hub {
     pub lights: Option<usize>,
     /// Another board does its Wi-Fi.
     pub two_boards: bool,
+    /// An extra hub that knows the lights: whether it is standing in for the main hub, which it does not hear. None for any other hub.
+    pub stands_in: Option<bool>,
     #[serde(skip)]
     board: String,
     /// The program and the kind of the board that does its Wi-Fi.
@@ -173,6 +175,8 @@ struct Connected {
     /// Lines on their way to it.
     out: Vec<String>,
     told: times::Told,
+    /// The lights this extra hub was told of since it connected.
+    told_lights: Option<String>,
 }
 
 #[derive(Default)]
@@ -290,9 +294,9 @@ pub fn set(ids: &[String], on: bool) -> Result<(), String> {
     }
     for id in ids.iter().filter(|id| state.kept.lights.contains_key(*id)).cloned().collect::<Vec<_>>() {
         state.heard.entry(id.clone()).or_default().asked = Some((on, Instant::now()));
-        // Every hub reaches every light; one is enough, and two would only crowd the air. The main one let them in, so it is
-        // the surest to know them.
-        let at = state.hubs.iter().position(|c| c.hub.main).unwrap_or(0);
+        // One hub is enough, and two would only crowd the air. The main one let the lights in, so it is the surest to know them; without
+        // it, one that stands in.
+        let at = state.hubs.iter().position(|c| c.hub.main).or_else(|| state.hubs.iter().position(|c| c.hub.stands_in.is_some())).unwrap_or(0);
         state.hubs[at].out.push(format!("SET:{id}:{}\n", if on { "on" } else { "off" }));
     }
     Ok(())
@@ -757,7 +761,7 @@ fn hear(state: &mut State, device: &str, line: &str) -> bool {
             let old = std::mem::replace(&mut connected.hub, hub);
             let hub = &mut connected.hub;
             (hub.usb, hub.wifi, hub.board, hub.lights) = (old.usb, old.wifi, old.board, old.lights);
-            (hub.two_boards, hub.front) = (old.two_boards, old.front);
+            (hub.two_boards, hub.front, hub.stands_in) = (old.two_boards, old.front, old.stands_in);
             hub.can_update = can_update(hub);
         }
         return false;
@@ -774,6 +778,22 @@ fn hear(state: &mut State, device: &str, line: &str) -> bool {
     if let Some(count) = line.strip_prefix("LIGHTS:") {
         if let Some(connected) = state.hubs.iter_mut().find(|c| c.device == device) {
             connected.hub.lights = count.parse().ok();
+        }
+        return false;
+    }
+    // An extra hub is told of every light, so that it can stand in for the main one, also with this Mac off.
+    if let Some(said) = line.strip_prefix("STANDBY:") {
+        let lights = state.kept.lights.keys().map(String::as_str).collect::<Vec<_>>().join(",");
+        if let Some(connected) = state.hubs.iter_mut().find(|c| c.device == device && !c.hub.main) {
+            let stands_in = (said.split_once(':')).filter(|(knows, _)| *knows != "0").map(|(_, hears_main)| hears_main == "0");
+            if stands_in == Some(true) && connected.hub.stands_in == Some(false) {
+                crate::journal::note(format!("Building hub {}: does not hear the main hub, and stands in for it", connected.hub.name));
+            }
+            connected.hub.stands_in = stands_in;
+            if connected.told_lights.as_ref().unwrap_or(&String::new()) != &lights || (stands_in.is_none() && !lights.is_empty()) {
+                connected.out.push(format!("KNOW:{lights}\n"));
+                connected.told_lights = Some(lights);
+            }
         }
         return false;
     }
@@ -836,7 +856,7 @@ pub fn talk<P: Read + Write>(port: &mut P, device: &str, hello: &str, on: impl F
     {
         let mut state = state();
         state.hubs.retain(|c| c.device != device);
-        state.hubs.push(Connected { device: device.into(), hub: hub.clone(), out: vec![], told: times::Told::default() });
+        state.hubs.push(Connected { device: device.into(), hub: hub.clone(), out: vec![], told: times::Told::default(), told_lights: None });
         // The main hub first: it is asked first.
         state.hubs.sort_by_key(|c| !c.hub.main);
     }
@@ -907,7 +927,7 @@ pub(crate) fn test_hub() -> Vec<String> {
     let mut state = state();
     if state.hubs.is_empty() {
         let hub = Hub { id: "TEST".into(), name: "Test".into(), main: true, program: "1".into(), ..Hub::default() };
-        state.hubs.push(Connected { device: "test".into(), hub, out: vec![], told: times::Told::default() });
+        state.hubs.push(Connected { device: "test".into(), hub, out: vec![], told: times::Told::default(), told_lights: None });
     }
     let asked = std::mem::take(&mut state.hubs[0].out);
     for line in &asked {
@@ -1200,7 +1220,7 @@ mod tests {
         state().hubs[0].hub.lights = Some(0);
         assert!(set_main("TEST", false).unwrap_err().contains("main hub to join"), "the only main hub keeps its lights");
         let second = Hub { id: "SECOND".into(), name: "Office".into(), main: true, program: "2".into(), ..Hub::default() };
-        state().hubs.push(Connected { device: "wifi:SECOND".into(), hub: second, out: vec![], told: times::Told::default() });
+        state().hubs.push(Connected { device: "wifi:SECOND".into(), hub: second, out: vec![], told: times::Told::default(), told_lights: None });
         assert!(set_main("SECOND", false).is_err(), "it has not said how many lights it has");
         hear(&mut state(), "wifi:SECOND", "LIGHTS:2");
         assert!(set_main("SECOND", false).unwrap_err().contains("has lights"));
@@ -1227,6 +1247,37 @@ mod tests {
         set(&["00124b0001".into()], true).unwrap();
         assert_eq!(state().hubs[1].out, ["SET:00124b0001:on\n"]);
         state().kept.lights.remove("00124b0001");
+        test_over();
+    }
+
+    #[test]
+    fn an_extra_hub_learns_the_lights_and_stands_in() {
+        let _turn = test_turn();
+        test_hub();
+        test_light("00158D0001A2B3C4:1", "Ceiling", "Lobby", false);
+        test_light("00158D0001A2B3C5:1", "Lamp", "Lobby", false);
+        let extra = Hub { id: "EXTRA".into(), name: "Second".into(), program: HUB_PROGRAM.to_string(), ..Hub::default() };
+        state().hubs.push(Connected { device: "wifi:EXTRA".into(), hub: extra, out: vec![], told: times::Told::default(), told_lights: None });
+        let say = |line: &str| {
+            hear(&mut state(), "wifi:EXTRA", line);
+            std::mem::take(&mut state().hubs[1].out)
+        };
+        let know = "KNOW:00158D0001A2B3C4:1,00158D0001A2B3C5:1\n";
+        assert_eq!(say("STANDBY:0:1"), [know]);
+        assert_eq!(state().hubs[1].hub.stands_in, None);
+        assert_eq!(say("STANDBY:2:1"), Vec::<String>::new());
+        assert_eq!(state().hubs[1].hub.stands_in, Some(false));
+        forget("00158D0001A2B3C5:1").unwrap();
+        state().hubs[1].out.clear();
+        assert_eq!(say("STANDBY:2:1"), ["KNOW:00158D0001A2B3C4:1\n"], "told again when they change");
+        // The main one does it while it is there, then the other.
+        set(&["00158D0001A2B3C4:1".into()], true).unwrap();
+        assert!(state().hubs[1].out.is_empty());
+        state().hubs.remove(0);
+        hear(&mut state(), "wifi:EXTRA", "STANDBY:1:0");
+        assert_eq!(state().hubs[0].hub.stands_in, Some(true));
+        set(&["00158D0001A2B3C4:1".into()], false).unwrap();
+        assert_eq!(state().hubs[0].out, ["SET:00158D0001A2B3C4:1:off\n"]);
         test_over();
     }
 

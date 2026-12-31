@@ -48,7 +48,7 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
 - **Updates** come over Wi-Fi, or over USB while it is plugged into the Mac: **Update hub** in the same place. A hub that nobody can reach within three minutes of an update goes
   back to its old program by itself, and so does one whose new program cannot start Zigbee.
 - **The first hub is the main one.** A board that gets its program while the main hub is connected becomes a repeater by itself; on another one press **Make it a repeater**. It joins the main hub and carries its signal
-  further. A repeater needs no Wi-Fi: unplug it and hang it between the main hub and the lights that answer slowly.
+  further. A repeater does its work without Wi-Fi; give it the Wi-Fi too if it is to take over from the Mac. Unplug it and hang it between the main hub and the lights that answer slowly.
 - **Only this LightUsher can use it.** Both prove a key to each other, which goes to the hub over the cable and never over Wi-Fi.
   For another Mac, or another network, plug the hub in there once.
 - It has to be on the same network as the Mac, and a guest network usually keeps devices apart.
@@ -56,7 +56,13 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
 - **After a power cut** with no internet and the Mac off, set times wait until the hub learns the time.
 - **Sunrise and sunset:** a set time can follow the sun, up to 120 minutes before or after. The main hub works out each day's
   times itself from the building's coordinates, also with the Mac off; it needs hub program 7. UNTESTED on a real board.
-- **A repeater does not replace the main hub.** That a repeater can take over for a missing one is not proven (UNTESTED).
+- **When the main hub fails, a repeater takes over** (hub program 13). LightUsher tells it which lights there are, and the set times. It asks the main hub
+  every 15 seconds whether it is there; after 50 seconds of silence it does the set times by itself, also with the Mac off. With Wi-Fi of its
+  own it also does what LightUsher asks. When the main hub is back it steps back. Tried on real plugs (31 Dec 2026): with the main hub's radio off,
+  14 of 14 orders were confirmed, most within 0.12 s. Meanwhile nothing new can join, and a press on a wall switch shows up to 20 seconds
+  later. UNTESTED: a set time on a real board, hours without the main hub, room panels (they only know the main one).
+- **A main hub that is broken for good** still means pairing everything again with a new one. Keeping its network's identity for a new board is
+  next, and not proven.
 
 ## Trying the first one with a wall switch
 

@@ -15,6 +15,8 @@
 //   LIGHTS             -> LIGHT:<address>:<endpoint>:<on|off|?> for each one it knows, then LIGHTS:<count>
 //   SET:<address>:<endpoint>:<on|off>
 //                      -> the light's own answer, LIGHT:...: never taken for granted
+//   KNOW:<address:endpoint,...>  the lights an extra hub is to stand in for, or nothing
+//                      -> OK:knows <count>. It then also takes SET and TIMES, and says STANDBY:<lights>:<1 while it hears the main hub>
 //   TIMES:<label>:<count>[:<latitude>:<longitude>]  and then so many lines
 //   AT:<hhmm, or rise or set, with the minutes from it: set-15>:<days, 1 is Monday>:<on|off>:<* or address:endpoint,...>
 //                         what it does by itself at set times, also with every Mac off, in place of what it had; main hub only.
@@ -75,9 +77,9 @@
 #define HUB_BOARD "c5"
 #endif
 
-static const char *VERSION = "12";
+static const char *VERSION = "13";
 static const uint16_t WIFI_PORT = 7703;
-static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SEARCH_MS = 300000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000, FRONT_GONE_MS = 60000;
+static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SEARCH_MS = 300000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000, MAIN_ASK_MS = 15000, MAIN_GONE_MS = 50000, FRONT_GONE_MS = 60000;
 static const int SCREEN_SDA = SCREEN_SDA_PIN, SCREEN_SCL = SCREEN_SCL_PIN, SCREEN_ADDRESS = 0x3C;
 static const uint32_t HELLO_MS = 1000, WIFI_HELLO_MS = 4000, PANEL_HELLO_MS = 1500, HOST_MS = 5000, ASK_MS = 20000;
 static const int PAIR_MOST = 180;
@@ -331,8 +333,25 @@ static void order(const Light &light, bool on) {
   esp_zb_aps_data_request(&c);
 }
 
+/** A question for one attribute, as a plain frame like order(): an extra hub is no switch on the network, so the library asks nothing for it. */
+static void askPlain(uint16_t cluster, uint16_t attribute, const uint8_t *address, uint16_t shortAddress, uint8_t endpoint) {
+  static uint8_t number;
+  uint8_t frame[] = {0x10, ++number, 0x00, (uint8_t)attribute, (uint8_t)(attribute >> 8)};
+  esp_zb_apsde_data_req_t c;
+  memset(&c, 0, sizeof c);
+  c.dst_addr_mode = address ? ESP_ZB_APS_ADDR_MODE_64_ENDP_PRESENT : ESP_ZB_APS_ADDR_MODE_16_ENDP_PRESENT;
+  if (address) memcpy(c.dst_addr.addr_long, address, 8);
+  else c.dst_addr.addr_short = shortAddress;
+  c.src_endpoint = OWN_ENDPOINT, c.dst_endpoint = endpoint;
+  c.profile_id = ESP_ZB_AF_HA_PROFILE_ID, c.cluster_id = cluster;
+  c.asdu_length = sizeof frame, c.asdu = frame;
+  ZigbeeStill still;
+  esp_zb_aps_data_request(&c);
+}
+
 /** Its answer comes back through heard(). */
 static void askState(const Light &light) {
+  if (!isMain) return askPlain(ESP_ZB_ZCL_CLUSTER_ID_ON_OFF, ESP_ZB_ZCL_ATTR_ON_OFF_ON_OFF_ID, light.address, 0, light.endpoint);
   uint16_t onOff = ESP_ZB_ZCL_ATTR_ON_OFF_ON_OFF_ID;
   esp_zb_zcl_read_attr_cmd_t c;
   memset(&c, 0, sizeof c);
@@ -385,6 +404,44 @@ static void heard(bool on, uint8_t endpoint, esp_zb_zcl_addr_t from) {
     l.on = on;
     l.tell = true;
   }
+}
+
+// ---- Standing in: an extra hub that was told of the lights (KNOW) does what is asked of it, and keeps the set times while the main hub is
+// silent. It is no other main hub: nobody can join the network meanwhile, and what somebody does on the wall it only learns by asking.
+
+static volatile uint32_t mainAt;  // when the main hub last said anything here
+static bool mainThere() { return mainAt && millis() - mainAt < MAIN_GONE_MS; }
+
+/** Everything that arrives for an extra hub, before the library sees it. Runs in Zigbee's own task. */
+static bool arrived(esp_zb_apsde_data_ind_t in) {
+  if (!in.status && in.src_short_addr == 0) mainAt = millis() | 1;
+  if (in.status || in.profile_id != ESP_ZB_AF_HA_PROFILE_ID || in.cluster_id != ESP_ZB_ZCL_CLUSTER_ID_ON_OFF || in.dst_endpoint != OWN_ENDPOINT) return false;
+  // An answer to a read (01): control, number, 01, attribute 0000, status 0, type 10 (yes or no), value. A report (0A) has no status.
+  const uint8_t *d = in.asdu;
+  bool answer = in.asdu_length >= 8 && d[2] == 0x01 && !d[5] && d[6] == 0x10, report = in.asdu_length >= 7 && d[2] == 0x0A && d[5] == 0x10;
+  if ((d[0] & 0x07) || !(answer || report) || d[3] || d[4]) return false;
+  esp_zb_zcl_addr_t from;
+  memset(&from, 0, sizeof from);
+  from.addr_type = ESP_ZB_ZCL_ADDR_TYPE_SHORT, from.u.short_addr = in.src_short_addr;
+  heard(d[answer ? 7 : 6], in.src_endpoint, from);
+  return true;
+}
+
+static void serviceStandIn() {
+  static uint32_t at;
+  if (isMain || !Zigbee.connected() || millis() - at < MAIN_ASK_MS) return;
+  {
+    std::lock_guard<std::mutex> hold(listLock);
+    if (list.empty()) return;
+  }
+  at = millis();
+  askPlain(ESP_ZB_ZCL_CLUSTER_ID_BASIC, ESP_ZB_ZCL_ATTR_BASIC_ZCL_VERSION_ID, nullptr, 0, OWN_ENDPOINT);
+}
+
+/** STANDBY:<lights it knows>:<1 while it hears the main hub, 0 while it stands in>, on an extra hub. */
+static std::string standbyLine() {
+  std::lock_guard<std::mutex> hold(listLock);
+  return "STANDBY:" + std::to_string(list.size()) + (mainThere() ? ":1\n" : ":0\n");
 }
 
 // ---- The screen: every step is allowed to fail, the hub works without one
@@ -772,7 +829,8 @@ static void serviceTimes() {
   time_t now = time(nullptr) / 60;
   // Set back an hour or less: it waits, rather than do the same again. Anything more was a wrong clock.
   if (!minute || now > minute + 10 || now < minute - 60) minute = now;
-  while (minute < now) runTimes(++minute * 60);
+  // An extra hub only does them when the main one is silent; twice the same order would do no harm.
+  while (minute < now) ++minute, isMain || !mainThere() ? runTimes(minute * 60) : void();
 }
 
 static bool readLights(const std::string &text, std::vector<Light> &to);
@@ -851,7 +909,8 @@ static void onLine(const std::string &line) {
     std::string wifi = wifiLine();
     answer("%s", wifi.substr(0, wifi.size() - 1).c_str());
     if (!panel && front) answer("%s", frontLine().substr(0, frontLine().size() - 1).c_str());
-    if (!panel && isMain) answer("%s", timesLine().c_str());
+    if (!panel && (isMain || !list.empty())) answer("%s", timesLine().c_str());
+    if (!panel && !isMain) answer("%s", standbyLine().substr(0, standbyLine().size() - 1).c_str());
     return;
   }
   if (kind == "TIMES") {
@@ -862,7 +921,7 @@ static void onLine(const std::string &line) {
     int north = 0, east = 0, used = 0;
     if (!place.empty() && (sscanf(place.c_str(), ":%6d:%6d%n", &north, &east, &used) != 2 || (size_t)used != place.size() || abs(north) > 9000 || abs(east) > 18000))
       return answer("ERR:what place?");
-    if (!isMain) return answer("ERR:only the main hub keeps times");
+    if (!isMain && list.empty()) return answer("ERR:only the main hub keeps times");
     if (count > TIMES_MOST || !at || at > 32) return answer("ERR:which times?");
     comingLabel = rest.substr(0, at) + place, comingCount = count, comingFrom = asking;
     coming.clear();
@@ -951,6 +1010,17 @@ static void onLine(const std::string &line) {
     }
     if (asking) return sendTo(*asking, all);
     return (void)Serial.print(all.c_str());
+  }
+  if (kind == "KNOW") {
+    if (isMain) return answer("ERR:the main hub knows its lights itself");
+    std::vector<Light> all;
+    if (!rest.empty() && !readLights(rest, all)) return answer("ERR:which lights?");
+    {
+      std::lock_guard<std::mutex> hold(listLock);
+      if (pack(all) != pack(list)) list = all, listChanged = true;
+      for (auto &l : list) l.tell = false;
+    }
+    return answer("OK:knows %u", unsigned(all.size()));
   }
   if (kind == "SET" || kind == "FORGET") {
     esp_zb_ieee_addr_t address;
@@ -1273,7 +1343,7 @@ static void serviceWifi() {
 static void askOne() {
   static uint32_t at;
   static size_t next;
-  if (!Zigbee.connected()) return;
+  if (!Zigbee.connected() || (!isMain && mainThere())) return;
   Light l;
   {
     std::lock_guard<std::mutex> hold(listLock);
@@ -1324,6 +1394,7 @@ void setup() {
     // joined, while the hub went on showing it. It may stay, as on other makes of hub: what it says is still locked with the network's key.
     esp_zb_secur_link_key_exchange_required_set(false);
   }
+  if (!isMain && zigbeeRuns) esp_zb_aps_data_indication_handler_register(arrived);
   if (!zigbeeRuns) notice = "No Zigbee";
 
   WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) { joinFailure = info.wifi_sta_disconnected.reason; },
@@ -1349,6 +1420,7 @@ void loop() {
   takeNew();
   tellNews();
   saveList();
+  serviceStandIn();
   serviceTimes();
   doJobs();
   askOne();

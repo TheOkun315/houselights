@@ -6,6 +6,14 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.94.0
+
+- **A second hub takes over when the main one fails** (hub program 13). It knows the lights and the set times from LightUsher, notices within a minute that the main hub
+  is silent, switches in its place, and steps back when that one returns. Nothing has to be paired again. On real plugs, with the main hub's radio off, 14
+  of 14 orders were confirmed. **Building** says which hub takes over, and when one is doing so. To be reached from the Mac meanwhile it needs Wi-Fi too; the set
+  times it does without. Not yet: replacing a main hub that is broken for good.
+- **Skip** reaches the second hub as well. Chinese uses one word for a hub everywhere.
+
 ## 0.93.0
 
 - **LightUsher › Settings…** (⌘,): the language, what quitting does and opening at login are there now, instead of in the menu itself. New: **Show these

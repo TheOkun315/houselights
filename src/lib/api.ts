@@ -443,7 +443,7 @@ export const roomsForget = (id: string) => invoke<void>("rooms_forget", { id });
 export const signalWord = (dbm: number) => (dbm >= -67 ? "strong" : dbm >= -75 ? "fair" : "weak");
 /** A building hub. `wifi` is null for a program that knows none. */
 export type BuildingHub = {
-  id: string; name: string; main: boolean; program: string; usb: boolean; canUpdate: boolean; twoBoards: boolean; lights: number | null;
+  id: string; name: string; main: boolean; program: string; usb: boolean; canUpdate: boolean; twoBoards: boolean; standsIn: boolean | null; lights: number | null;
   wifi: { state: "off" | "joining" | "on" | "no-network" | "wrong-password"; address: string; signal: number | null; network: string } | null;
 };
 /** Over USB only; afterwards the hub needs no cable to this Mac. An empty network turns its Wi-Fi off. */

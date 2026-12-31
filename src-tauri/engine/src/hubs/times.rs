@@ -224,9 +224,9 @@ pub(super) fn hear(state: &mut State, device: &str, said: &str) {
     connected.told.clock = Some(clock);
 }
 
-/// The main hub's word on its times; None without one, or when its program is too old.
+/// The word on its times of the main hub, or of the one standing in; None without one, or when its program is too old.
 pub(super) fn clock(hubs: &[Connected], kept: &Kept) -> Option<HubClock> {
-    let mut clock = hubs.iter().find(|c| c.hub.main).and_then(|c| c.told.clock.clone())?;
+    let mut clock = hubs.iter().find(|c| c.hub.main).or_else(|| hubs.iter().find(|c| c.hub.stands_in == Some(true))).and_then(|c| c.told.clock.clone())?;
     clock.rows = rows(kept, clock.next);
     Some(clock)
 }
@@ -277,10 +277,14 @@ pub fn set_times(times: Vec<RoomTime>) -> Result<(), String> {
 /// Leaves out what is set for this one moment, or not after all.
 pub fn skip(at: i64, skip: bool) -> Result<(), String> {
     let mut state = state();
-    let connected = state.hubs.iter_mut().find(|c| c.hub.main).ok_or(NO_HUB)?;
-    connected.out.push(format!("SKIP:{}\n", if skip { at } else { 0 }));
-    // Asks at once whether it has it, so the window does not wait for the next round.
-    connected.out.push("HELLO\n".into());
+    // An extra hub that may have to stand in then leaves it out too.
+    let mut keep_times = state.hubs.iter_mut().filter(|c| c.hub.main || c.hub.stands_in.is_some()).peekable();
+    keep_times.peek().ok_or(NO_HUB)?;
+    for connected in keep_times {
+        connected.out.push(format!("SKIP:{}\n", if skip { at } else { 0 }));
+        // Asks at once whether it has it, so the window does not wait for the next round.
+        connected.out.push("HELLO\n".into());
+    }
     Ok(())
 }
 

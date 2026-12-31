@@ -202,7 +202,7 @@
         <div class="hub">
           <DraftInput owner={h.id} value={h.name} maxlength={20} aria-label={t("rooms.hubName")} placeholder={t("rooms.hubName")} save={(id, name) => app.attempt(() => api.hubName(id, name))} />
           <span class={{ small: true, muted: !["no-network", "wrong-password"].includes(h.wifi?.state ?? ""), warn: ["no-network", "wrong-password"].includes(h.wifi?.state ?? "") }} role="status">
-            {updating === h.id ? t("rooms.hubUpdating") : `${h.main ? t("rooms.hubMain") : t("rooms.hubHelper")}${h.twoBoards ? `, ${t("hubs.twoBoards")}` : ""} · ${where(h)}`}
+            {updating === h.id ? t("rooms.hubUpdating") : `${h.main ? t("rooms.hubMain") : h.standsIn == null ? t("rooms.hubHelper") : t(h.standsIn ? "hubs.standsIn" : "hubs.standby")}${h.twoBoards ? `, ${t("hubs.twoBoards")}` : ""} · ${where(h)}`}
           </span>
           {#if h.canUpdate}<button type="button" class="primary" disabled={!!updating} onclick={() => update(h.id)}>{t("rooms.hubUpdate")}</button>{/if}
           {#if h.usb && h.wifi && joining !== h.id}

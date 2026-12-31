@@ -3,9 +3,13 @@
 #include <array>
 #include <list>
 typedef uint8_t esp_zb_ieee_addr_t[8];
-enum { ESP_ZB_ZCL_ADDR_TYPE_IEEE, ZIGBEE_COORDINATOR = 0, ZIGBEE_ROUTER };
+enum { ESP_ZB_ZCL_ADDR_TYPE_IEEE, ESP_ZB_ZCL_ADDR_TYPE_SHORT, ZIGBEE_COORDINATOR = 0, ZIGBEE_ROUTER };
 struct esp_zb_zcl_addr_t { int addr_type; union { uint16_t short_addr; esp_zb_ieee_addr_t ieee_addr; } u; };
-inline int esp_zb_ieee_address_by_short(uint16_t, uint8_t *) { return 1; }
+/** The one plug has 1 for its short address. */
+inline int esp_zb_ieee_address_by_short(uint16_t shortAddress, uint8_t *to) {
+  static const uint8_t plug[] = {0xC4, 0xB3, 0xA2, 0x01, 0x00, 0x8D, 0x15, 0x00};
+  return shortAddress == 1 ? memcpy(to, plug, 8), 0 : 1;
+}
 /** The stack's own lock. Taking it twice, or touching the library's list without it, is a mistake that ends the program here. */
 #define portMAX_DELAY 0
 inline bool zigbeeStill;
@@ -39,7 +43,20 @@ struct ZigbeeRangeExtender {
   ZigbeeRangeExtender(int) {}
   void setManufacturerAndModel(const char *, const char *) {}
 };
+/** A plain frame that arrives. */
+struct esp_zb_apsde_data_ind_t {
+  uint8_t status, dst_endpoint;
+  uint16_t src_short_addr;
+  uint8_t src_endpoint;
+  uint16_t profile_id, cluster_id;
+  uint32_t asdu_length;
+  uint8_t *asdu;
+};
 struct FakeZigbee {
+  // An extra hub speaks to the plug itself, and to the main hub at address 0. A file "silent": the main hub is not there.
+  bool (*indication)(esp_zb_apsde_data_ind_t) = nullptr;
+  bool plugOn = false;
+  std::list<uint16_t> plain;  // clusters asked for
   ZigbeeSwitch *own = nullptr;
   bool keyNeeded = true;  // the plug has no key of its own to swap, as the real ones: a hub that insists on it sends it away again
   // HUB_LOST=<n>: so many orders never arrive.
@@ -52,6 +69,12 @@ struct FakeZigbee {
   }
   bool connected() {
     if (own) deliver();
+    auto now = std::move(plain);
+    plain.clear();
+    for (uint16_t cluster : now) {
+      uint8_t answer[] = {0x18, 1, 0x01, 0, 0, 0, uint8_t(cluster ? 0x10 : 0x20), uint8_t(cluster ? plugOn : 8)};
+      if (indication && !(cluster ? std::ifstream("unplugged") : std::ifstream("silent"))) indication({0, 1, uint16_t(cluster ? 1 : 0), 1, 0x0104, cluster, 8, answer});
+    }
     static esp_zb_ieee_addr_t plug = {0xC4, 0xB3, 0xA2, 0x01, 0x00, 0x8D, 0x15, 0x00};
     // A file "wall" is a hand on the first light's switch: it goes on, and says so by itself.
     if (own && !::remove("wall")) own->state[1] = true, own->getLightState(1, plug);
@@ -86,6 +109,7 @@ struct FakeZigbee {
 inline FakeZigbee Zigbee;
 
 // Speaking to one light by its address, with the lock held.
+enum { ESP_ZB_APS_ADDR_MODE_16_ENDP_PRESENT = 2, ESP_ZB_ZCL_CLUSTER_ID_BASIC = 0, ESP_ZB_ZCL_ATTR_BASIC_ZCL_VERSION_ID = 0 };
 enum { ESP_ZB_APS_ADDR_MODE_64_ENDP_PRESENT = 3, ESP_ZB_ZCL_CMD_ON_OFF_OFF_ID = 0, ESP_ZB_ZCL_CMD_ON_OFF_ON_ID, ESP_ZB_ZCL_ATTR_ON_OFF_ON_OFF_ID = 0,
        ESP_ZB_ZCL_CLUSTER_ID_ON_OFF = 6 };
 struct esp_zb_zcl_basic_cmd_t { union { uint16_t addr_short; esp_zb_ieee_addr_t addr_long; } dst_addr_u; uint8_t dst_endpoint, src_endpoint; };
@@ -102,9 +126,11 @@ struct esp_zb_apsde_data_req_t {
   uint8_t dst_endpoint; uint16_t profile_id, cluster_id; uint8_t src_endpoint; uint32_t asdu_length; uint8_t *asdu; uint8_t tx_options, radius;
 };
 inline int esp_zb_aps_data_request(esp_zb_apsde_data_req_t *c) {
+  if (!Zigbee.own && zigbeeStill && c->asdu_length == 5 && c->asdu[0] == 0x10 && !c->asdu[2]) return Zigbee.plain.push_back(c->cluster_id), ESP_OK;
   // With a receipt asked for, the stack would repeat it seconds later, after what was sent meanwhile.
   if (!zigbeeStill || c->tx_options || c->profile_id != 0x0104 || c->cluster_id != 6 || c->asdu_length != 3 || c->asdu[0] != 0x11 || c->asdu[2] > 1) abort();
-  if (Zigbee.lost-- <= 0) Zigbee.own->set(c->dst_endpoint, c->asdu[2]);
+  if (Zigbee.lost-- <= 0) Zigbee.own ? Zigbee.own->set(c->dst_endpoint, c->asdu[2]) : void(Zigbee.plugOn = c->asdu[2]);
   return ESP_OK;
 }
+inline void esp_zb_aps_data_indication_handler_register(bool (*f)(esp_zb_apsde_data_ind_t)) { Zigbee.indication = f; }
 inline void esp_zb_secur_link_key_exchange_required_set(bool on) { Zigbee.keyNeeded = on; }
