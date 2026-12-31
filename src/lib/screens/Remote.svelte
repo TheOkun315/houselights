@@ -10,6 +10,7 @@
   import DraftInput from "../DraftInput.svelte";
   import ClockSection from "../ClockSection.svelte";
   import { features } from "../features.svelte";
+  import HiddenHere from "../HiddenHere.svelte";
   import ProPresenterSection from "../ProPresenterSection.svelte";
   import Modal from "../Modal.svelte";
   import { t, tn, pieces, message } from "../i18n.svelte";
@@ -1057,7 +1058,7 @@
 
     <ProPresenterSection bind:open={proPresenterOpen} />
 
-    <ClockSection bind:open={clockOpen} />
+    {#if features.on("times")}<ClockSection bind:open={clockOpen} />{:else}<div data-section="clock"><HiddenHere which="times" /></div>{/if}
 
     <details class="group" data-section="midi" bind:open={midiOpen}>
       <summary class="row">
@@ -1105,6 +1106,7 @@
       {/each}
     </details>
 
+    {#if features.on("songs") || features.on("macros")}
     <details class="group" bind:open={soundOpen}>
       <summary class="row">
         <h2>{t("remote.soundInput")}</h2>
@@ -1133,6 +1135,7 @@
       <p class="muted small">{t("remote.danteHelp")}</p>
       <p class="muted small">{t("remote.earHelp")}</p>
     </details>
+    {/if}
 
     <details class="group" bind:open={oscOpen}>
       <summary class="row">

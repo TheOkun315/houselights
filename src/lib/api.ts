@@ -447,6 +447,8 @@ export const haConnect = (address: string, token: string) => invoke<void>("ha_co
 export const haDisconnect = () => invoke<void>("ha_disconnect");
 export const haLights = () => invoke<HaLight[]>("ha_lights");
 /** Puts the code for LightUsher's add-on in Home Assistant on the clipboard. */
+/** The help, in its own window, at a topic of static/help. */
+export const openHelp = (topic: string) => invoke<void>("open_help", { topic });
 export const haCopyCode = () => invoke<void>("ha_copy_code");
 export const haAdd = (ids: string[]) => invoke<void>("ha_add", { ids });
 /** A Wi-Fi signal in words: strong from -67 dBm, weak below -75 (where touches start to go astray). */

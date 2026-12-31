@@ -2,7 +2,7 @@
   // LightUsher › Settings… (⌘,): for this Mac, not for the show. Everything here is kept at once.
   import { app } from "./app.svelte";
   import * as api from "./api";
-  import { features } from "./features.svelte";
+  import { features, IN_SHOWS, uses, type InShow } from "./features.svelte";
   import { chosenPack, packs, t } from "./i18n.svelte";
   import Modal from "./Modal.svelte";
 
@@ -12,6 +12,12 @@
   void read();
   const change = (to: Partial<api.MacSettings>) => app.attempt(async () => { mac = await api.setMacSettings(to); });
 
+  function turn(which: InShow, on: boolean) {
+    if (which === "presets" && !on) app.editingPreset = null;
+    features.set(which, on);
+    // Said right here, under the tick: the bar at the top does not ask about it as well.
+    if (!on) features.leave(app.show);
+  }
   const building = $derived(app.status.building);
   const times = $derived(building?.times.length ?? 0);
 </script>
@@ -37,6 +43,13 @@
   {/if}
   <h3>{t("settings.features")}</h3>
   <p class="muted small">{t("settings.featuresHint")}</p>
+  {#each IN_SHOWS as which (which)}
+    <div>
+      <label class="check"><input type="checkbox" checked={features.on(which)} onchange={(e) => turn(which, e.currentTarget.checked)} /> <b>{t(`settings.${which}`)}</b></label>
+      <p class="muted small under">{t(`settings.${which}Hint`)}</p>
+      {#if !features.on(which) && uses(app.show, which)}<p class="small warn under" role="status">{t("features.goesOn")}</p>{/if}
+    </div>
+  {/each}
   <div>
     <label class="check"><input type="checkbox" checked={features.on("building")} onchange={(e) => features.set("building", e.currentTarget.checked)} /> <b>{t("settings.building")}</b></label>
     <p class="muted small under">{t("settings.buildingHint")}</p>

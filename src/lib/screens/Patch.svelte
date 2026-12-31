@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { features, IN_SHOWS } from "../features.svelte";
   import * as api from "../api";
   import { DESCRIPTION_LENGTH } from "../api";
   import type { Fixture, ImportFile, Profile, Show } from "../api";
@@ -195,6 +196,7 @@
         {/if}
         <div class="other"><p>{t("welcome.import")}</p><button onclick={async () => (imported = await app.readImport())}>{t("patch.importLights")}</button></div>
         <div class="other"><p>{t("welcome.example")}</p><button onclick={() => app.menu("example")}>{t("welcome.openExample")}</button></div>
+        {#if IN_SHOWS.some((which) => !features.on(which))}<div class="other"><p>{t("welcome.more")}</p><button onclick={() => (app.settings = true)}>{t("welcome.tools")}</button></div>{/if}
         <p class="muted small">{#each pieces("patch.afterOpening") as p}{#if p.slot === "monitor"}<button class="quiet inline" onclick={() => app.tab = "Monitor"}>{t("patch.monitor")}</button>{:else}{p.text}{/if}{/each}</p>
       </div>
     {/if}

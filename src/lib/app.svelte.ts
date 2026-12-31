@@ -28,13 +28,13 @@ class App {
     this.tab = "Remote";
     await tick();
     // Found by its data attribute, not its heading, which is in the chosen language.
-    const group = document.querySelector(`details[data-section="${section}"]`);
+    const group = document.querySelector(`[data-section="${section}"]`);
     const heading = group?.querySelector("summary");
     if (group instanceof HTMLDetailsElement) {
       group.open = true;
       (heading as HTMLElement | null | undefined)?.focus();
-      group.scrollIntoView({ block: "start" });
     }
+    group?.scrollIntoView({ block: "start" });
   }
   show = $state.raw<Show>(undefined!);
   live = $state.raw<Live>();
@@ -166,8 +166,9 @@ class App {
     this.generic = start.genericProfiles;
     this.virtualDimmer = start.virtualDimmer;
     this.status = start.status;
+    // First: whether this Mac has used LightUsher before shows by what it has kept.
+    features.start(start.status, start.show);
     knownPanels.record(start.status);
-    features.start(start.status);
     this.problem = message(start.notice ?? "");
     this.accept(start.show);
     started = true;

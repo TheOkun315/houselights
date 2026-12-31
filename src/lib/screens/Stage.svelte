@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { features } from "../features.svelte";
   import { tick, untrack } from "svelte";
   import type * as api from "../api";
   import type { Fixture, StageObject } from "../api";
@@ -453,8 +454,10 @@
       <button class={{ on: landing }} aria-pressed={landing} title={t("landing.openHint")} disabled={!landing && (!show.fixtures.length || app.locked || app.view === "front")}
         onclick={() => { settle(); landing = !landing; arranging = false; landed = []; if (landing) { app.editingPreset = null; pickLights([]); } }}>{t(landing ? "landing.done" : "landing.open")}</button>
       <!-- Opens with none picked: picking one puts it on its lights, which is for the person to decide. -->
+      {#if features.on("presets")}
       <button class={{ on: editingPreset }} aria-pressed={editingPreset} title={t("stage.editPresetsHint")} disabled={!editingPreset && !show.presets.length}
         onclick={() => { settle(); arranging = false; landing = false; app.editingPreset = editingPreset ? null : ""; }}>{editingPreset ? t("stage.donePresets") : t("stage.editPresets")}</button>
+      {/if}
       </span>
     </div>
 

@@ -3,6 +3,8 @@
   import { app, spot } from "./app.svelte";
   import Modal from "./Modal.svelte";
   import { message, pieces, t, tn } from "./i18n.svelte";
+  import { bring, type InShow } from "./features.svelte";
+  import ImportUses from "./ImportUses.svelte";
   import MergeChoice from "./MergeChoice.svelte";
   import { hasContent, merge, repeatable, type MergeWay } from "./merge";
 
@@ -63,8 +65,12 @@
   // Lights the chosen parts use that would not be in the show.
   const missing = $derived(result.missing);
 
+  /** What comes in, for the tools that are switched off on this Mac. */
+  const coming = $derived({ presets: presets ? project.presets : [] });
+  let off = $state<InShow[]>([]);
+
   async function make() {
-    if (await app.bringIn((show) => merged(show).show, name)) onclose();
+    if (await app.bringIn((show) => merged(show).show, name)) { bring(coming, off, app.show); onclose(); }
   }
 </script>
 
@@ -88,6 +94,7 @@
         <span>{#each pieces("lightkey.midiOption", { notes: tn("lightkey.midiNotes", project.midi.length) }) as p}{#if p.slot === "label"}<b>{t("lightkey.midiLabel")}</b>{:else}{p.text}{/if}{/each}</span></label>
     {/if}
   </div>
+  <ImportUses show={coming} bind:off />
   {#if here}<MergeChoice bind:way {result} />{/if}
   {#if missing.length && (presets || scenes)}
     <p class="warn small">{#each pieces(missing.length === 1 ? "lightkey.missingOne" : "lightkey.missingMany", { count: missing.length }) as p}{#if p.slot === "lights"}<b>{t("lightkey.lightsName")}</b>{:else}{p.text}{/if}{/each}</p>

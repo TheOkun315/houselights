@@ -6,6 +6,20 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.99.0
+
+Two things that make LightUsher easier to learn.
+
+- **Choose the tools you see.** **LightUsher › Settings… › Show these tools** has a tick for **Presets**, **Effects and macros**, **Concert songs**, **Stage lights at set times** and
+  **Building lights**. A Mac that has used LightUsher before keeps all it had. A new one starts with lights, stage, scenes and cues, and says where the rest is.
+  - A tick only shows or hides. Nothing is deleted, and what was set up goes on working. Blackout, Panic, the master, house lights, the safe look, **Look before**, a running macro
+    with its stop, and what comes next by the clock with **Skip** are never hidden.
+  - **When a show uses a tool that is off, LightUsher says so**: at the top of the window, with **Turn on** and **Leave hidden**; in the import window, with a tick for each tool to
+    turn on with it; and with a line that stays where the tool would be ("Presets: switched off on this Mac. This show has 28.").
+- **Help with a search.** **Help › LightUsher Help** (⌘?) opens the tutorial, the volunteer guide and a page for each screen and each kind of equipment in a window of its own. It is
+  inside the app, so it fits the version you have and needs no internet. The search knows other words for things ("dim", "brightness" and "fade" all find the master) and forgives a
+  wrong letter. The **?** in the top bar opens the page about the screen you are on. In English and Spanish; other languages get the English pages.
+
 ## 0.98.0
 
 - **The hub's lights in Home Assistant, also with the Mac off** (hub program 19). For whoever already has Home Assistant: put LightUsher's add-on into it once, press **Copy the code

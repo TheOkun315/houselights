@@ -131,6 +131,7 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         ha_lights,
         ha_add,
         ha_copy_code,
+        open_help,
         choose_language,
         mac_settings,
         set_mac_settings,
@@ -1385,6 +1386,12 @@ fn ha_lights() -> Vec<houselights_engine::ha::Light> {
 #[tauri::command]
 async fn ha_add(ids: Vec<String>) -> Result<(), String> {
     houselights_engine::ha::add(&ids)
+}
+
+/// The "?" in the top bar: the help at the page of this screen.
+#[tauri::command]
+async fn open_help(app: AppHandle, topic: String) -> Result<(), String> {
+    crate::help::open(&app, &topic)
 }
 
 /// The other way round: what LightUsher's add-on in Home Assistant is given goes on the clipboard, and not through the window.

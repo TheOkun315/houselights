@@ -1,0 +1,42 @@
+{
+ "en": [
+  [
+   "<p>Every step also has a short clip of the real app doing it, with no sound: press play under the step's\n    picture.</p>",
+   ""
+  ],
+  [
+   "<h3>Start at any step</h3>\n  <p>Every step has two shows to download. <b>Start from</b> is the show as it was before the step; <b>Finished</b> is\n    the same show with the step done. To jump straight to step 5, say, download its <b>Start from</b> show and open it.\n    If you get lost halfway through a step, open its <b>Finished</b> show and compare.</p>\n  <ol>\n    <li>Download the show (a <code>.json</code> file).</li>\n    <li>In LightUsher choose <b class=\"ui\">File › Open Show…</b> and pick it. The show you had open is kept as a\n      backup, and you can open it again from <b class=\"ui\">File › Open Recent</b>.</li>\n    <li>Choose <b class=\"ui\">File › Save As…</b> and give it a name of your own, so your changes don't go into the\n      downloaded file.</li>\n  </ol>",
+   "<h3>Start at any step</h3>\n  <p>Every step has a show to start from and the finished one, in the <code>Tutorial</code> folder of the LightUsher download. In LightUsher choose <b class=\"ui\">File › Open Show…</b>, then <b class=\"ui\">File › Save As…</b> to give it a name of your own.</p>"
+  ],
+  [
+   "<a class=\"get\" href=\"https://groups.google.com/g/houselights-remote-test-group\" target=\"_blank\" rel=\"noopener\">1. Join the testers' group</a>\n  <a class=\"get\" href=\"https://play.google.com/apps/testing/com.theokun.houselights\" target=\"_blank\" rel=\"noopener\">2. Become a tester</a>",
+   "<p>The two sign-up buttons are on the website's tutorial page: <span class=\"url\">https://lightusher.com/tutorial.html#android</span></p>"
+  ],
+  [
+   "<a href=\"https://play.google.com/store/apps/details?id=com.theokun.houselights\" target=\"_blank\" rel=\"noopener\">from Google Play</a>",
+   "from Google Play"
+  ]
+ ],
+ "es": [
+  [
+   "<p>Cada paso también tiene un video corto, sin sonido, de la app real haciéndolo: presiona reproducir debajo de\n    la imagen del paso.</p>",
+   ""
+  ],
+  [
+   "<h3>Empieza en cualquier paso</h3>\n  <p>Cada paso tiene dos shows para descargar. <b>Para empezar</b> es el show como estaba antes del paso;\n    <b>Terminado</b> es el mismo show con el paso hecho. Para ir directo al paso 5, por ejemplo, descarga su show\n    <b>Para empezar</b> y ábrelo. Si te pierdes a mitad de un paso, abre su show <b>Terminado</b> y compara.</p>\n  <ol>\n    <li>Descarga el show (un archivo <code>.json</code>).</li>\n    <li>En LightUsher elige <b class=\"ui\">Archivo › Abrir show…</b> y selecciónalo. El show que tenías abierto se guarda\n      como copia de seguridad, y puedes volver a abrirlo desde <b class=\"ui\">Archivo › Abrir recientes</b>.</li>\n    <li>Elige <b class=\"ui\">Archivo › Guardar como…</b> y ponle un nombre propio, para que tus cambios no vayan al archivo\n      descargado.</li>\n  </ol>",
+   "<h3>Empieza en cualquier paso</h3>\n  <p>Cada paso tiene un show para empezar y otro terminado, en la carpeta <code>Tutorial</code> de la descarga de LightUsher. En LightUsher elige <b class=\"ui\">Archivo › Abrir show…</b> y luego <b class=\"ui\">Archivo › Guardar como…</b> para darle un nombre tuyo.</p>"
+  ],
+  [
+   "las imágenes y los videos muestran la app en inglés",
+   "las imágenes muestran la app en inglés"
+  ],
+  [
+   "<a class=\"get\" href=\"https://groups.google.com/g/houselights-remote-test-group\" target=\"_blank\" rel=\"noopener\">1. Entrar al grupo de prueba</a>\n  <a class=\"get\" href=\"https://play.google.com/apps/testing/com.theokun.houselights\" target=\"_blank\" rel=\"noopener\">2. Ser tester</a>",
+   "<p>Los dos botones para apuntarte están en la página del tutorial en el sitio web: <span class=\"url\">https://lightusher.com/tutorial-es.html#android</span></p>"
+  ],
+  [
+   "<a href=\"https://play.google.com/store/apps/details?id=com.theokun.houselights\" target=\"_blank\" rel=\"noopener\">desde Google Play</a>",
+   "desde Google Play"
+  ]
+ ]
+}

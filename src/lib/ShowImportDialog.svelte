@@ -3,6 +3,8 @@
   import { app, spot } from "./app.svelte";
   import Modal from "./Modal.svelte";
   import { pieces, t, tn } from "./i18n.svelte";
+  import { bring, type InShow } from "./features.svelte";
+  import ImportUses from "./ImportUses.svelte";
   import MergeChoice from "./MergeChoice.svelte";
   import { hasContent, merge, repeatable, type MergeWay } from "./merge";
 
@@ -47,6 +49,10 @@
     { key: "proPresenter", label: t("showImport.proPresenterLabel"), detail: tn("showImport.proPresenter", other.proPresenter.rules.length), count: other.proPresenter.rules.length, get: () => followed, set: (v) => (followed = v) },
   ]);
 
+  /** What comes in, for the tools that are switched off on this Mac. */
+  const coming = $derived({ presets: presets ? other.presets : [], effects: effects ? other.effects : [], macros: macros ? other.macros : [] });
+  let off = $state<InShow[]>([]);
+
   let way = $state<MergeWay>("replace");
   /** With nothing here yet there is nothing to ask. */
   const here = $derived(hasContent(app.show));
@@ -88,7 +94,7 @@
   const missing = $derived(result.missing);
 
   async function make() {
-    if (await app.bringIn((show) => merged(show).show, name)) onclose();
+    if (await app.bringIn((show) => merged(show).show, name)) { bring(coming, off, app.show); onclose(); }
   }
 </script>
 
@@ -106,6 +112,7 @@
       {/if}
     {/each}
   </div>
+  <ImportUses show={coming} bind:off />
   {#if here}<MergeChoice bind:way {result} />{/if}
   {#if missing.length && usesLights}
     <p class="warn small">{#each pieces(missing.length === 1 ? "showImport.missingOne" : "showImport.missingMany", { count: missing.length }) as p}{#if p.slot === "lights"}<b>{t("showImport.lightsName")}</b>{:else}{p.text}{/if}{/each}</p>

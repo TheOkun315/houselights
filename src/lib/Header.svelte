@@ -122,8 +122,9 @@
     </button>
     <LockButton />
   {/if}
+  <button class="to-service" aria-label={t("help.here")} title={t("help.here")} onclick={() => app.attempt(() => api.openHelp(app.service ? "service-view" : app.tab.toLowerCase()))}><b>?</b></button>
   <!-- Following the band never goes on unseen. -->
-  {#if following || (!app.service && ((app.show.effects ?? []).some((e) => e.beats) || app.show.macros.some((m) => m.steps.some((s) => s.beats != null))))}
+  {#if following || (!app.service && (features.on("songs") || features.on("macros")) && ((app.show.effects ?? []).some((e) => e.beats) || app.show.macros.some((m) => m.steps.some((s) => s.beats != null))))}
     <button class="tap" title={t("header.tapHint")} onclick={() => app.perform({ do: "tapTempo" })}>{t("header.tap")} <small>{Math.round(app.live?.tempo ?? 120)}</small></button>
     <button class={["follow", { on: following, locked: following?.locked }]} aria-pressed={!!following} title={following ? (following.locked ? t("header.followingLocked") : t("header.followingHolding")) : t("header.followHint")} onclick={toggleFollow}>
       <i></i>{t("header.follow")}

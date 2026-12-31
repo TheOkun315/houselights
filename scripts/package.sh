@@ -15,6 +15,10 @@ fi
 # Without this Mac's folder names in the app: Rust writes the place of every library it was built from into it.
 export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo --remap-path-prefix=$PWD=houselights --remap-path-prefix=$HOME=home"
 
+# The help window's pages (static/help), from the tutorial, the volunteer guide and help/.
+python3 scripts/help.py
+python3 scripts/test_help.py
+
 # Signed for updates inside the app when the signing key is here (~/.houselights-keys, made once; never in git).
 KEY="$HOME/.houselights-keys/updater.key"
 if [ -f "$KEY" ]; then

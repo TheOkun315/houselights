@@ -9,7 +9,7 @@ Stage and house lights for churches, run from a Mac, touch panels on the wall, o
 
 ![LightUsher during a made-up service: the stage, the scenes and the cue list](site/img/live.jpg)
 
-Version 0.98.0 Beta; touch panel program 54. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version. Before 1.0 the app is in beta; after that, 1.0.x is for fixes, 1.x adds features, and 2.0 is for a show file conversion. The panels have their own program number.
+Version 0.99.0 Beta; touch panel program 54. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version. Before 1.0 the app is in beta; after that, 1.0.x is for fixes, 1.x adds features, and 2.0 is for a show file conversion. The panels have their own program number.
 
 A Mac app that controls DMX stage lights through a DMXking ultraDMX MAX, or through other DMX interfaces (see [below](#other-dmx-interfaces)). It keeps running in the background while ProPresenter is in front, and takes button presses from the touch panel.
 
@@ -183,7 +183,9 @@ The **Remote** screen lists which note starts which scene, and which MIDI source
 - **LightUsher > Save a Report…** (also **Report…** in Monitor) saves one zip for whoever helps from somewhere else: the last 14 days
   of service logs, the show, how everything is connected, and what macOS wrote if LightUsher crashed. Without the PIN, Wi-Fi names
   and passwords, the words of messages to panels and of the note for the next volunteer, where the building is, or the Mac user's name. It is only saved, never sent.
-- **Help** has the booth card, the volunteer guide and the card for changing back to the other lighting app, to read or print.
+- The **Help** menu also has the booth card, the volunteer guide and the card for changing back to the other lighting app, to read or print.
+- **Help › LightUsher Help** (⌘?) opens the tutorial, the volunteer guide and a page for each screen and each kind of equipment, with a search that knows other words for things and forgives a wrong letter. It is inside the app, so it fits the installed version and needs no internet. The **?** in the top bar opens the page about the screen you are on. In English and Spanish; the other languages get the English pages. The same help is at [lightusher.com/help](https://lightusher.com/help/).
+- **LightUsher › Settings… › Show these tools** hides what a Mac does not need: **Presets**, **Effects and macros**, **Concert songs**, **Stage lights at set times** and **Building lights**. A new Mac starts without them; one that has used LightUsher before keeps them all. A tick only shows or hides: nothing is deleted, and what was set up goes on working. When an opened or imported show uses something that is hidden, LightUsher says so and offers **Turn on**, and a line stays where the tool would be. Blackout, Panic, the master, house lights, the safe look, **Look before**, a running macro and the next set time with **Skip** are never hidden.
 - **LightUsher › Settings… › Open at Login** opens LightUsher when the Mac starts, so that after a power cut the last look comes back without
   anybody at the Mac. For that the Mac also has to start and log in by itself: **System Settings › Energy › Start up automatically
   after a power failure**, and **Users & Groups › Automatically log in as** (anyone at that Mac can then use it).

@@ -6,6 +6,7 @@ mod document;
 mod files;
 mod guides;
 mod handover;
+mod help;
 mod i18n;
 #[cfg(target_os = "macos")]
 mod keep_awake;
@@ -64,7 +65,10 @@ pub fn run() {
         .on_menu_event(|app, event| menus::handle(app, event.id().as_ref()))
         .on_window_event(|window, event| {
             // Closing the window only hides it. The lights carry on.
-            if let WindowEvent::CloseRequested { api, .. } = event {
+            // The help just closes.
+            if window.label() == "main"
+                && let WindowEvent::CloseRequested { api, .. } = event
+            {
                 api.prevent_close();
                 menus::hide_window(window.app_handle());
             }

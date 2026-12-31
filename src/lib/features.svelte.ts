@@ -1,12 +1,32 @@
 // Parts of LightUsher that a Mac can do without. Off only hides them: nothing is deleted, and what runs goes on running. Kept for this Mac,
 // not in the show, because what a volunteer wants to see has nothing to do with the lights.
-import type { Status } from "./api";
+//
+// Never hidden, whatever is off: Blackout, Panic, Master, house lights, Safe look, Look before, what is running with its stop, what comes next by
+// the clock with its Skip, and the buttons chosen for the service view. When a show uses something that is off, LightUsher says so (FeatureOffer),
+// and a line stays where the tool would stand (HiddenHere).
+import type { Show, Status } from "./api";
 
 const KEY = "houselights.features";
-export type Feature = "building";
+/** What was left hidden, by the name of the show: not asked about again. */
+const LEFT = "houselights.features.left";
+export type Feature = "presets" | "macros" | "songs" | "times" | "building";
+/** The ones a show can use; the building's lights are in no show. */
+export const IN_SHOWS = ["presets", "macros", "songs", "times"] as const satisfies readonly Feature[];
+export type InShow = (typeof IN_SHOWS)[number];
+
+type Parts = { presets?: unknown[]; effects?: unknown[]; macros?: { song?: boolean }[]; clock?: Show["clock"] };
+
+/** How many of these a show has. */
+export function uses(show: Parts, which: InShow): number {
+  if (which === "presets") return show.presets?.length ?? 0;
+  if (which === "songs") return show.macros?.filter((m) => m.song).length ?? 0;
+  if (which === "macros") return (show.effects?.length ?? 0) + (show.macros?.filter((m) => !m.song).length ?? 0);
+  return show.clock?.times.length ?? 0;
+}
 
 class Features {
   #kept = $state<Partial<Record<Feature, boolean>>>(JSON.parse(localStorage.getItem(KEY) ?? "{}"));
+  #left = $state<Record<string, Feature[]>>(JSON.parse(localStorage.getItem(LEFT) ?? "{}"));
 
   on(which: Feature): boolean {
     return this.#kept[which] ?? false;
@@ -19,10 +39,32 @@ class Features {
     this.#kept = { ...this.#kept, [which]: on };
     localStorage.setItem(KEY, JSON.stringify(this.#kept));
   }
-  /** Before there were switches everything showed: a Mac that has used something keeps it. */
-  start(status: Status) {
+  /** What this show uses and this Mac hides. */
+  hidden(show: Parts): InShow[] {
+    return IN_SHOWS.filter((which) => !this.on(which) && uses(show, which) > 0);
+  }
+  /** The same, without what somebody has already left hidden in this show. */
+  unsaid(show: Show): InShow[] {
+    return this.hidden(show).filter((which) => !this.#left[show.name]?.includes(which));
+  }
+  leave(show: Show) {
+    this.#left = { ...this.#left, [show.name]: this.hidden(show) };
+    localStorage.setItem(LEFT, JSON.stringify(this.#left));
+  }
+  /** The first start with switches. Before there were any everything showed, so whoever has used LightUsher keeps all of it; a new Mac begins with
+   *  lights, scenes and cues. */
+  start(status: Status, show: Show) {
+    const before = show.fixtures.length > 0 || localStorage.length > 0;
+    for (const which of IN_SHOWS) if (!this.chosen(which)) this.set(which, before);
     const building = status.building;
     if (!this.chosen("building") && (building?.lights.length || building?.away.length || (building && building.homeAssistant.status !== "notConfigured") || building?.hubs.some((h) => h.lights || h.wifi?.network))) this.set("building", true);
   }
 }
 export const features = new Features();
+
+/** After an import: turns on what came in and was left ticked. What was unticked is hidden on purpose, so the bar does not ask about it again. */
+export function bring(what: Parts, off: InShow[], show: Show) {
+  const hidden = features.hidden(what);
+  hidden.filter((which) => !off.includes(which)).forEach((which) => features.set(which, true));
+  if (hidden.some((which) => off.includes(which))) features.leave(show);
+}

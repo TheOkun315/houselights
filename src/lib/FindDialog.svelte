@@ -1,6 +1,7 @@
 <script lang="ts">
   // Command-F on Live: type a part of a name, Return starts the one that is marked. The stage and the buttons stay in sight behind it.
   import { app } from "./app.svelte";
+  import { features } from "./features.svelte";
   import { find, type Found } from "./find";
   import { t } from "./i18n.svelte";
 
@@ -8,7 +9,7 @@
 
   let text = $state("");
   let at = $state(0);
-  const found = $derived(find(app.show, text));
+  const found = $derived(find({ ...app.show, macros: app.show.macros.filter((m) => features.on(m.song ? "songs" : "macros")) }, text));
   const on = (f: Found) => (f.kind === "scene" ? !!app.live?.scenes.includes(f.scene!) : f.kind === "cue" && app.live?.cue === f.key.slice(4));
 
   function start(f: Found | undefined) {

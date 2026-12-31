@@ -2,6 +2,7 @@
   import * as api from "./api";
   import type { Scene } from "./api";
   import { PALETTE, app, newId } from "./app.svelte";
+  import { features } from "./features.svelte";
   import Modal from "./Modal.svelte";
   import Swatches from "./Swatches.svelte";
   import { t, tn, pieces } from "./i18n.svelte";
@@ -61,6 +62,7 @@
   <!-- svelte-ignore a11y_autofocus -->
   <label class="field"><span>{t("scene.name")}</span><input autofocus bind:value={name} placeholder={t("scene.namePlaceholder")} /></label>
   {#if fromPresets}
+    {#if features.on("presets") || presets.length}
     <div class="field">
       <span>{t("scene.presets")}</span>
       {#if presets.length}
@@ -80,7 +82,8 @@
       {/if}
       {#if presets.length > 1}<small class="muted">{t("scene.laterWins")}</small>{/if}
     </div>
-    {#if app.show.effects?.length}
+    {/if}
+    {#if (features.on("macros") && app.show.effects?.length) || effects.length}
       <div class="field">
         <span>{t("live.effects")}</span>
         {#if effects.length}

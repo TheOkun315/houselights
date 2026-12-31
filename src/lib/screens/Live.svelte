@@ -14,6 +14,7 @@
   import { features } from "../features.svelte";
   import RoomsNext from "../RoomsNext.svelte";
   import ClockBar from "../ClockBar.svelte";
+  import HiddenHere from "../HiddenHere.svelte";
   import HandBar from "../HandBar.svelte";
   import HandoverNote from "../HandoverNote.svelte";
   import ProPresenterBar from "../ProPresenterBar.svelte";
@@ -332,6 +333,9 @@
   /** The names of the scenes that were on before the last press, for the button that goes back to them. */
   const before = $derived((app.live?.before ?? []).map((id) => show.scenes.find((s) => s.id === id)?.name).filter(Boolean).join(", "));
 
+  /** Those whose tool is on, and whatever is running: that has to be there to be stopped. */
+  const macros = $derived(show.macros.filter((m) => features.on(m.song ? "songs" : "macros") || live?.macros.includes(m.id)));
+
   /** Looking for a scene, cue or macro by name. */
   let finding = $state(false);
   const manyButtons = $derived(show.scenes.length + show.cues.length + show.macros.length > 12);
@@ -400,12 +404,14 @@
           <span>↶ {t("live.before")}</span>{#if before}<small>{before}</small>{/if}</button>
       {/if}
       {#if editing && show.fixtures.length}<button class="quiet" title={t("first.intro")} onclick={() => (first = true)}>{t("first.open")}</button>{/if}
-      {#if editing}<button onclick={() => (creating = true)}>{t("live.newScene")}</button>{/if}
+      {#if editing && (features.on("presets") || features.on("macros"))}<button onclick={() => (creating = true)}>{t("live.newScene")}</button>{/if}
       {#if !app.locked}<button class={{ on: editing }} aria-pressed={editing} onclick={() => (editing = !editing)}>{editing ? t("live.doneEditing") : t("live.editButtons")}</button>{/if}
     </div>
     {#if editing}
       <p class="editing-banner" role="status">{#each pieces("live.editingBanner") as p}{#if p.slot === "title"}<b>{t("live.editingButtons")}</b>{:else}{p.text}{/if}{/each}</p>
       <div class="presets">
+        <HiddenHere which="presets" />
+        {#if features.on("presets")}
         <div class="row">
           <b class="grow">{t("live.presets")}</b>
           <span class="muted small">{t("live.presetsHelp")}</span>
@@ -417,6 +423,8 @@
             <span class="muted small">{#each pieces("live.noPresets") as p}{#if p.slot === "stage"}<button class="quiet" onclick={() => (app.tab = "Stage")}>{t("live.stage")}</button>{:else if p.slot === "save"}<b>{t("live.savePreset")}</b>{:else}{p.text}{/if}{/each}</span>
           {/each}
         </div>
+        {/if}
+        {#if features.on("macros")}
         <div class="row">
           <b class="grow">{t("live.effects")}</b>
           <span class="muted small">{t("live.effectsHelp")}</span>
@@ -429,6 +437,7 @@
             <span class="muted small">{t("live.noEffects")}</span>
           {/each}
         </div>
+        {/if}
         <div class="row">
           <b class="grow">{t("live.faders")}</b>
           <span class="muted small">{t("live.fadersHelp")}</span>
@@ -475,15 +484,19 @@
       {/each}
     </div>
 
+    <HiddenHere which="macros" />
+    <HiddenHere which="songs" />
+    {#if features.on("macros") || features.on("songs") || macros.length}
     <div class="row head">
       <h2 class="grow">{t("live.macros")}</h2>
       {#if !app.locked}
-      <button onclick={() => (songing = true)}>{t("song.button")}</button>
-      <button onclick={() => (macro = { id: newId("macro"), name: "", color: PALETTE[5], repeat: false, steps: [] })}>{t("live.newMacro")}</button>
+      {#if features.on("songs")}<button onclick={() => (songing = true)}>{t("song.button")}</button>{/if}
+      {#if features.on("macros")}<button onclick={() => (macro = { id: newId("macro"), name: "", color: PALETTE[5], repeat: false, steps: [] })}>{t("live.newMacro")}</button>{/if}
       {/if}
     </div>
     <div class={["grid", { editing }]}>
-      {#each show.macros as m, i (m.id)}
+      {#each macros as m (m.id)}
+        {const i = $derived(show.macros.indexOf(m))}
         {const active = $derived(live?.macros.includes(m.id))}
         {const progress = $derived(live?.macroProgress?.find((p) => p.id === m.id))}
         <!-- svelte-ignore a11y_no_static_element_interactions (the button inside works by keyboard; dragging is extra) -->
@@ -499,6 +512,7 @@
         <p class="empty wide"><img class="art" src="/art/empty-macros.png" alt="" width="180" height="120" />{t("live.noMacros")}</p>
       {/each}
     </div>
+    {/if}
 
   </div>
 

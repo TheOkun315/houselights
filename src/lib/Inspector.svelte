@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { features } from "./features.svelte";
+  import HiddenHere from "./HiddenHere.svelte";
   import PresetList from "./PresetList.svelte";
   import * as api from "./api";
   import { DESCRIPTION_LENGTH } from "./api";
@@ -342,6 +344,7 @@
     <!-- Always the same words, so that the presets below stay where they are whatever is selected. -->
     <p class="muted small">{app.editingPreset !== null ? t("inspector.presetMode") : t("inspector.empty")}</p>
   {/if}
+  {#if !features.on("presets")}<div class="block"><HiddenHere which="presets" /></div>{:else}
   <div class="block presets">
     <div class="row"><h3 class="grow">{t("inspector.presets")}</h3>
       {#if app.show.presets.length}<button class={["quiet", { on: app.editingPreset !== null }]} onclick={() => (app.editingPreset = app.editingPreset ?? app.show.presets[0].id)}>{t("inspector.edit")}</button>{/if}
@@ -353,6 +356,7 @@
       <p class="muted small">{t("inspector.presetHelp")}</p>
     {/if}
   </div>
+  {/if}
   <div class="block record">
     {#if updateMessage}<p class="small" role="status">{updateMessage}</p>{/if}
     <button class="primary" disabled={!app.show.fixtures.length} onclick={() => (recording = true)}>{t("inspector.recordScene")}</button>

@@ -254,6 +254,8 @@ pub fn build(app: &App) -> tauri::Result<()> {
     let fullscreen = PredefinedMenuItem::fullscreen(app, Some(&label(handle, "menu.fullscreen")))?;
     let window = Submenu::with_items(app, label(handle, "menu.window"), true, &[&item("service", "menu.service", None)?, &line()?, &minimize, &fullscreen])?;
     let help = Submenu::new(app, label(handle, "menu.help"), true)?;
+    help.append(&item("help", "help.menu", Some("Cmd+?"))?)?;
+    help.append(&line()?)?;
     help.append(&item("example", "menu.example", None)?)?;
     help.append(&item("practice", "menu.practice", None)?)?;
     help.append(&line()?)?;
@@ -359,6 +361,12 @@ pub fn handle(app: &AppHandle, id: &str) {
             app.state::<ShowFiles>().clear_recent();
             refresh_recent(app);
         }
+        "help" => {
+            if let Err(error) = crate::help::open(app, "") {
+                show_window(app);
+                let _ = app.emit("notice", error);
+            }
+        }
         "settings" => {
             show_window(app);
             let _ = app.emit("menu", id);
@@ -434,6 +442,7 @@ pub fn hide_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.hide();
     }
+    crate::help::close(app);
     let _ = app.set_activation_policy(ActivationPolicy::Accessory);
 }
 
