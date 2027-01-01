@@ -13,10 +13,10 @@ build() {  # <source> <program> <flags>
   echo 'int main() { for (setup();;) loop(); }' >> "$to.cpp"
   clang++ -std=c++20 -O1 -fsanitize=address,undefined -Wno-deprecated-declarations "$@" -I esp -I ../include -I ../../link "$to.cpp" -o "$to"
 }
-build ../src/main.cpp "$OUT" '-DHUB_BOARD="xiao"' &
+build ../src/main.cpp "$OUT" '-DHUB_BOARD="xiao"' -DPAIR_BUTTON_PIN=28 &
 one=$!
 if [ "${1:-}" = "--build" ]; then
-  GONE=6000 build ../src/main.cpp "$OUT-wired" '-DHUB_BOARD="xiao"' -DFRONT_TX_PIN=1 -DFRONT_RX_PIN=2 &
+  GONE=6000 build ../src/main.cpp "$OUT-wired" '-DHUB_BOARD="xiao"' -DPAIR_BUTTON_PIN=28 -DFRONT_TX_PIN=1 -DFRONT_RX_PIN=2 &
   two=$!
   build ../../front/src/main.cpp "$OUT-front" '-DFRONT_BOARD="esp32"' -DFROM_HUB=1 -DTO_HUB=2
   wait $two

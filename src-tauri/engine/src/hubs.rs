@@ -42,7 +42,7 @@ pub const NAME_LENGTH: usize = 40;
 const WIFI_PORT: u16 = 7703;
 /// The hub program LightUsher carries. Must match VERSION in the hub's main.cpp (a test checks), and
 /// hub/prebuilt/xiao-update.bin must be that build.
-pub const HUB_PROGRAM: u32 = 21;
+pub const HUB_PROGRAM: u32 = 22;
 /// The first program that proves the key over Wi-Fi as it is done here.
 const WIFI_PROGRAM: u32 = 4;
 pub(crate) static UPDATE_XIAO: &[u8] = include_bytes!("../../../hub/prebuilt/xiao-update.bin");
@@ -1117,6 +1117,13 @@ fn hear(state: &mut State, device: &str, line: &str) -> bool {
         }
         return false;
     }
+    // Somebody held the hub's own button: what joins now was added on purpose, just as with the button in the window.
+    if let Some(seconds) = line.strip_prefix("PAIRING:").and_then(|s| s.parse::<u64>().ok()) {
+        if state.hubs.iter().any(|c| c.device == device && c.hub.main) {
+            state.pairing_until = (seconds > 0).then(|| Instant::now() + Duration::from_secs(seconds.min(180)));
+        }
+        return false;
+    }
     if let Some(said) = line.strip_prefix("TIMES:") {
         times::hear(state, device, said);
         return false;
@@ -1374,6 +1381,12 @@ mod tests {
         assert_eq!((room_of("A1b2C3").as_deref(), building().panels["A1B2C3"].as_str()), (Some("Little ones"), "Little ones"));
         set_panel_room("A1B2C3", None).unwrap();
         assert!(room_of("a1b2c3").is_none() && set_panel_room("", None).is_err());
+
+        // Somebody holds the hub's own button: the window shows it, and holding it again stops it.
+        writeln!(hub, "PAIRING:120").unwrap();
+        until("adding, from the hub's own button", &|b| b.pairing);
+        writeln!(hub, "PAIRING:0").unwrap();
+        until("stopped there too", &|b| !b.pairing);
 
         pair(true).unwrap();
         wait_for(&mut hub, "PAIR:120\n");

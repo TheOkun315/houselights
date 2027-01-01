@@ -14,6 +14,7 @@
 //   NAME:<name>           up to 20 letters, shown on the screen
 //   MAIN:<1|0>            this hub starts the network (1) or joins one (0); forgets its network and restarts
 //   PAIR:<seconds>        lets new switches in, 0 to 180; only the main hub
+//   (by itself)        -> PAIRING:<seconds>   somebody held the hub's own button: it lets new switches in, or with 0 stops that
 //   LIGHTS             -> LIGHT:<address>:<endpoint>:<on|off|?> for each one it knows, then LIGHTS:<count>
 //   SET:<address>:<endpoint>:<on|off>
 //                      -> the light's own answer, LIGHT:...: never taken for granted
@@ -86,12 +87,13 @@
 #define HUB_BOARD "c5"
 #endif
 
-static const char *VERSION = "21";
+static const char *VERSION = "22";
 static const uint16_t WIFI_PORT = 7703;
 static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SEARCH_MS = 300000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000, MAIN_ASK_MS = 15000, MAIN_GONE_MS = 50000, DEAF_MS = 60000, TAKING_MS = 60000, FRONT_GONE_MS = 60000, JOINED_BY_MS = 20000;
 static const int SCREEN_SDA = SCREEN_SDA_PIN, SCREEN_SCL = SCREEN_SCL_PIN, SCREEN_ADDRESS = 0x3C;
 static const uint32_t HELLO_MS = 1000, WIFI_HELLO_MS = 4000, PANEL_HELLO_MS = 1500, HOST_MS = 5000, ASK_MS = 20000;
 static const int PAIR_MOST = 180;
+static const int BUTTON_SECONDS = 120;    // as long as LightUsher's own button
 static const size_t LIGHTS_MOST = 64, TIMES_MOST = 24;
 static const size_t LINE_MOST = 1400, STRANGER_MOST = 300;  // an AT line may name every light
 
@@ -529,6 +531,33 @@ static void startScreen() {
   // SSD1306, 128x64: its own charge pump on, picture memory left to right, right way up, dimmed (it is on all year).
   screenThere = tell({0xAE, 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0x00, 0x40, 0x8D, 0x14, 0x20, 0x00, 0xA1, 0xC8, 0xDA, 0x12, 0x81, 0x20,
                       0xD9, 0xF1, 0xDB, 0x40, 0xA4, 0xA6, 0xAF});
+}
+
+/** Lets new switches in for so long, or with 0 stops that. Only the main hub, with its network there. */
+static void letIn(int seconds) {
+  if (seconds) Zigbee.openNetwork(seconds);
+  else Zigbee.closeNetwork();
+  pairUntil = seconds ? (millis() + seconds * 1000) | 1 : 0;
+  joinUntil = (millis() + seconds * 1000 + JOIN_GRACE_MS) | 1;
+}
+
+/** The board's own BOOT button, held for a second: lets new switches in without any Mac, held again it stops that. Not at a mere touch, so nobody
+ * opens the network in passing. At power-up the chip itself asks this button whether to wait for a program: then it is not for us. */
+static void serviceButton() {
+#ifdef PAIR_BUTTON_PIN
+  static uint32_t since, noticeAt;
+  static bool done = true;  // one still held from the start does nothing
+  if (noticeAt && int32_t(millis() - noticeAt) > 4000) notice = nullptr, noticeAt = 0;
+  if (digitalRead(PAIR_BUTTON_PIN)) return void((since = 0, done = false));
+  if (!since) since = millis() | 1;
+  if (done || int32_t(millis() - since) < 1000) return;  // since may be a moment ahead: 0 means not held
+  done = true;
+  if (notice) return;  // an update, or no Zigbee: that says enough
+  if (!isMain) return void((notice = "Main hub only", noticeAt = millis() | 1));
+  if (!zigbeeRuns) return;
+  letIn(pairUntil ? 0 : BUTTON_SECONDS);
+  sayAll("PAIRING:" + std::to_string(pairUntil ? BUTTON_SECONDS : 0) + "\n");
+#endif
 }
 
 /** A board with a coloured light of its own: it blinks blue while something may join, is amber when something is wrong, and dark when all is well. */
@@ -1278,10 +1307,7 @@ static void onLine(const std::string &line) {
     if (!isMain) return answer("ERR:only the main hub lets new switches in");
     if (!zigbeeRuns) return answer("ERR:no Zigbee network");
     int seconds = constrain(atoi(rest.c_str()), 0, PAIR_MOST);
-    if (seconds) Zigbee.openNetwork(seconds);
-    else Zigbee.closeNetwork();
-    pairUntil = seconds ? (millis() + seconds * 1000) | 1 : 0;
-    joinUntil = (millis() + seconds * 1000 + JOIN_GRACE_MS) | 1;
+    letIn(seconds);
     return answer("OK:pairing %d", seconds);
   }
   if (kind == "LIGHTS") {
@@ -1669,6 +1695,9 @@ void setup() {
   // without a Mac or the internet nobody else would tell the time, and no set time would come any more.
   int64_t since = int64_t(time(nullptr)) / 60 - doneMinute;
   if ((doneMinute ^ DONE_MARK) == doneCheck && since >= -60 && since <= 10) clockKnown = true;
+#ifdef PAIR_BUTTON_PIN
+  pinMode(PAIR_BUTTON_PIN, INPUT_PULLUP);
+#endif
   startScreen();
   serviceScreen();
 
@@ -1733,6 +1762,7 @@ void loop() {
   doJobs();
   askOne();
   serviceDeaf();
+  serviceButton();
   serviceScreen(), serviceStatusLight();
   delay(5);
 }

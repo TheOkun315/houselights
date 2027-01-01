@@ -102,9 +102,9 @@ struct FakeWires {
   size_t write(const uint8_t *d, size_t n) { return ::write(at, d, n) > 0 ? n : 0; }
 };
 inline FakeWires Serial1;
-enum { SERIAL_8N1, INPUT_PULLDOWN };
+enum { SERIAL_8N1, INPUT_PULLDOWN, INPUT_PULLUP };
 inline void pinMode(int, int) {}
-inline int digitalRead(int) { return 1; }
+inline int digitalRead(int) { return access("button", F_OK) != 0; }  // a file "button": somebody holds it
 inline void delayMicroseconds(int) {}
 inline uint32_t esp_random() { return arc4random(); }
 inline void configTime(int, int, const char *) {}

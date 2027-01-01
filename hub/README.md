@@ -91,7 +91,9 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
 7. Set times: under **Building › Set times**, let the switch go on two minutes from now, close LightUsher and wait. Then once more
    with the hub's plug pulled for a few seconds first: with internet it finds the time again by itself.
 
-With LightUsher open instead: the hub shows up on **Building**, and **Add a switch or plug** does step 2.
+With LightUsher open instead: the hub shows up on **Building**, and **Add a switch or plug** does step 2. So does the BOOT button on the main hub's own
+board, held for a second, also with the Mac off (program 22; C6: pin 9, XIAO ESP32-C5: pin 28). Held while the power comes on, it makes the chip wait for a
+program over USB instead: take the power away and give it again.
 
 **Without a board:** `bash hub/firmware/host/run.sh` runs the same program on a Mac with a made-up plug, and
 `python3 hub/firmware/host/test_hub.py` checks what it lets in, what it refuses and how it takes an update. Only that Mac reaches it;

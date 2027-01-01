@@ -17,6 +17,9 @@ The first hub is the main one. Extra ones are repeaters that carry its signal fu
 ## Keep it up to date
 **Update hub** sends a new program over Wi-Fi.
 
+## Add a switch without the Mac
+Hold the small BOOT button on the main hub's board for a second. For two minutes a switch or plug in pairing mode can join. Hold it again to stop.
+
 ## If the main hub is broken
 Press **Make it the main hub** on a repeater. It takes the old one's lights and set times.
 

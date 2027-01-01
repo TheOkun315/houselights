@@ -17,6 +17,9 @@ El primer hub es el principal. Los demás son repetidores que llevan su señal m
 ## Mantenerlo al día
 **Actualizar hub** envía el programa nuevo por Wi-Fi.
 
+## Agregar un interruptor sin la Mac
+Mantén presionado un segundo el botón pequeño BOOT en la placa del hub principal. Durante dos minutos puede unirse un interruptor o enchufe en modo de emparejamiento. Mantenlo presionado otra vez para terminar.
+
 ## Si el hub principal se rompe
 Presiona **Convertir en hub principal** en un repetidor. Toma las luces y horas programadas del otro.
 

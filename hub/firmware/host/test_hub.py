@@ -488,6 +488,36 @@ class TheHub(unittest.TestCase):
         time.sleep(1)
         self.assertFalse(os.path.exists(file))
 
+    def test_its_own_button_lets_switches_in(self):
+        self.start(HUB_KEEP="1")
+        button = os.path.join(self.folder, "button")
+
+        def hold(seconds):
+            open(button, "w").close()
+            time.sleep(seconds)
+            os.remove(button)
+            time.sleep(0.1)
+
+        time.sleep(0.5)
+        hold(0.4)
+        self.assertIsNone(self.usb.until("PAIRING:", 0.8), "a touch in passing does nothing")
+        hold(2.4)
+        self.assertEqual(self.usb.until("PAIRING:"), "PAIRING:120")
+        self.assertIsNone(self.usb.until("PAIRING:", 1), "once, however long it is held")
+        hold(1.3)
+        self.assertEqual(self.usb.until("PAIRING:"), "PAIRING:0")
+        self.stop()
+        os.mkdir(os.path.join(self.folder, "other"))
+        self.start(os.path.join(self.folder, "other"), HUB_KEEP="1")  # one that knows no light yet
+        button = os.path.join(self.folder, "button")
+        self.type("MAIN:0")
+        self.hub.wait(3)
+        self.stop()
+        self.start(self.folder, HUB_KEEP="1")
+        time.sleep(0.5)
+        hold(1.3)
+        self.assertIsNone(self.usb.until("PAIRING:", 1), "a repeater lets nobody in")
+
     def test_a_deaf_hub_starts_again_while_adding(self):
         """Nobody could join it. One that has heard anything since its start waits until the adding is over."""
         env = dict(HUB_KEEP="1", HUB_DEAF_MS="2500")

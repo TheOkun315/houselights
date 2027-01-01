@@ -6,6 +6,12 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.99.2
+
+- **A building hub has its own button for adding a switch or plug**: the small BOOT button on its board, held for a second. It works with the Mac off too. Its light and its screen
+  say that something may join for two minutes, and so does LightUsher; held again, it stops. A mere touch does nothing, and on a repeater the screen says "Main hub only".
+  Hub program 22.
+
 ## 0.99.1
 
 What a third building hub, made of an ESP32-C6 and an ESP32-C3, showed on the day it was built. Hub program 21.
