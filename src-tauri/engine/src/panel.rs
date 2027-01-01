@@ -487,9 +487,11 @@ fn scan(engine: &Weak<Engine>, shared: &Arc<Mutex<Shared>>, recorder: &Recorder)
 fn open(device: &str) -> serialport::Result<Box<dyn serialport::SerialPort>> {
     // Pseudo-terminals (the simulated panel in tests) reject any baud rate; 0 leaves it alone.
     let baud = if device.starts_with("/dev/ttys") { 0 } else { 115_200 };
-    // The two control lines can hold a board in reset, so keep them low, as the helper does.
-    let mut port = serialport::new(device, baud).timeout(Duration::from_millis(200)).dtr_on_open(false).open()?;
+    let mut port = serialport::new(device, baud).timeout(Duration::from_millis(200)).open()?;
+    // macOS raises both control lines, and they can hold a board in reset, so both go down. RTS first: RTS alone means "start again" to these boards,
+    // and a hub that starts again may hear nothing for minutes (31 Dec 2026).
     let _ = port.write_request_to_send(false);
+    let _ = port.write_data_terminal_ready(false);
     Ok(port)
 }
 

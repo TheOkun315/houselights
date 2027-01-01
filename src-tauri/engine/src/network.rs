@@ -5,7 +5,8 @@
 //! crate `sacn` 0.12.0 (src/packet.rs). UNTESTED with a real box.
 
 use std::io::{ErrorKind, Result};
-use std::net::{Ipv4Addr, SocketAddrV4, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, SocketAddrV4, UdpSocket};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::{Frame, Frames, MAX_UNIVERSES, UNIVERSE_SIZE};
 
@@ -16,6 +17,25 @@ pub const SACN_UNIVERSES: std::ops::RangeInclusive<u16> = 1..=63999;
 
 pub const ART_NET_SIZE: usize = 18 + UNIVERSE_SIZE;
 pub const SACN_SIZE: usize = 126 + UNIVERSE_SIZE;
+
+/// Tests only ever talk to this Mac. Listening to the network as well would make the macOS firewall ask about every new test program.
+static ONLY_THIS_MAC: AtomicBool = AtomicBool::new(cfg!(test));
+
+/// For tests outside this crate: called before anything listens.
+#[doc(hidden)]
+pub fn only_this_mac() {
+    ONLY_THIS_MAC.store(true, Ordering::Relaxed);
+}
+
+/// Where to listen for phones, panels, hubs and OSC: on every network this Mac is on.
+pub(crate) fn everywhere() -> Ipv4Addr {
+    if ONLY_THIS_MAC.load(Ordering::Relaxed) { Ipv4Addr::LOCALHOST } else { Ipv4Addr::UNSPECIFIED }
+}
+
+/// Where to send from, to reach this address.
+pub(crate) fn side_of(to: IpAddr) -> Ipv4Addr {
+    if to.is_loopback() { Ipv4Addr::LOCALHOST } else { Ipv4Addr::UNSPECIFIED }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Format {
@@ -47,8 +67,8 @@ impl Sender {
         });
         // Art-Net sends from its own port too. If another program has it, boxes still listen.
         let own = if format == Format::ArtNet { ART_NET_PORT } else { 0 };
-        let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, own))
-            .or_else(|_| UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)))?;
+        let side = side_of(to.into());
+        let socket = UdpSocket::bind((side, own)).or_else(|_| UdpSocket::bind((side, 0)))?;
         // A full network queue must not hold up the next frame.
         socket.set_nonblocking(true)?;
         Ok(Self { socket, to: SocketAddrV4::new(to, port), format, universe, sequence: [0; MAX_UNIVERSES], driven: [false; MAX_UNIVERSES], multicast: address.is_none(), sender: sender_id() })

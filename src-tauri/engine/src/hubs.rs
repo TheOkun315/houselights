@@ -42,10 +42,11 @@ pub const NAME_LENGTH: usize = 40;
 const WIFI_PORT: u16 = 7703;
 /// The hub program LightUsher carries. Must match VERSION in the hub's main.cpp (a test checks), and
 /// hub/prebuilt/xiao-update.bin must be that build.
-pub const HUB_PROGRAM: u32 = 19;
+pub const HUB_PROGRAM: u32 = 21;
 /// The first program that proves the key over Wi-Fi as it is done here.
 const WIFI_PROGRAM: u32 = 4;
 pub(crate) static UPDATE_XIAO: &[u8] = include_bytes!("../../../hub/prebuilt/xiao-update.bin");
+pub(crate) static UPDATE_C6MINI: &[u8] = include_bytes!("../../../hub/prebuilt/c6mini-update.bin");
 /// The program for the board that does the Wi-Fi of a hub of two boards. Must match VERSION in hub/front/src/main.cpp.
 pub(crate) const FRONT_PROGRAM: u32 = 3;
 pub(crate) static UPDATE_FRONT_ESP32: &[u8] = include_bytes!("../../../hub/prebuilt/front-esp32-update.bin");
@@ -156,6 +157,8 @@ pub struct Hub {
     pub two_boards: bool,
     /// An extra hub that knows the lights: whether it is standing in for the main hub, which it does not hear. None for any other hub.
     pub stands_in: Option<bool>,
+    /// An extra hub that never got onto the lights' network. (Programs before 20 do not say.)
+    pub not_joined: bool,
     /// It can become the main hub of the building's network as it is, with every light.
     pub can_take_place: bool,
     #[serde(skip)]
@@ -329,7 +332,10 @@ pub fn building() -> Building {
         place,
         place_guessed: by_sun && state.kept.place.is_none(),
         sun: place.and_then(times::today),
-        hubs: state.hubs.iter().map(|c| Hub { can_take_place: can_take_place(&state, &c.hub), ..c.hub.clone() }).collect(),
+        // One that has just been plugged in is there twice for a moment, over USB and still over Wi-Fi: the window takes each hub once.
+        hubs: (state.hubs.iter().filter(|c| c.hub.usb || !state.hubs.iter().any(|other| other.hub.usb && other.hub.id == c.hub.id)))
+            .map(|c| Hub { can_take_place: can_take_place(&state, &c.hub), ..c.hub.clone() })
+            .collect(),
         away: (state.kept.hubs.iter())
             .filter(|(id, _)| !state.hubs.iter().any(|c| c.hub.id == **id))
             .map(|(id, hub)| AwayHub { id: id.clone(), name: hub.name.clone() })
@@ -878,7 +884,11 @@ fn address_of(id: &str) -> String {
 }
 
 fn program_for(board: &str) -> Option<&'static [u8]> {
-    (board == "xiao").then_some(UPDATE_XIAO)
+    match board {
+        "xiao" => Some(UPDATE_XIAO),
+        "c6mini" => Some(UPDATE_C6MINI),
+        _ => None,
+    }
 }
 
 fn newer_front(hub: &Hub) -> Option<&'static [u8]> {
@@ -933,7 +943,7 @@ pub fn find_wireless() {
 fn shared_port() -> std::io::Result<UdpSocket> {
     let socket = socket2::Socket::new(socket2::Domain::IPV4, socket2::Type::DGRAM, None)?;
     socket.set_reuse_port(true)?;
-    socket.bind(&SocketAddr::from(([0, 0, 0, 0], WIFI_PORT)).into())?;
+    socket.bind(&SocketAddr::from((crate::network::everywhere(), WIFI_PORT)).into())?;
     Ok(socket.into())
 }
 
@@ -1058,7 +1068,7 @@ fn hear(state: &mut State, device: &str, line: &str) -> bool {
             let old = std::mem::replace(&mut connected.hub, hub);
             let hub = &mut connected.hub;
             (hub.usb, hub.wifi, hub.board, hub.lights) = (old.usb, old.wifi, old.board, old.lights);
-            (hub.two_boards, hub.front, hub.stands_in) = (old.two_boards, old.front, old.stands_in);
+            (hub.two_boards, hub.front, hub.stands_in, hub.not_joined) = (old.two_boards, old.front, old.stands_in, old.not_joined);
             hub.can_update = can_update(hub);
         }
         want_copy(state, device);
@@ -1099,6 +1109,7 @@ fn hear(state: &mut State, device: &str, line: &str) -> bool {
                 crate::journal::note(format!("Building hub {}: does not hear the main hub, and stands in for it", connected.hub.name));
             }
             connected.hub.stands_in = stands_in;
+            connected.hub.not_joined = said.ends_with(":2");
             if connected.told_lights.as_ref().unwrap_or(&String::new()) != &lights || (stands_in.is_none() && !lights.is_empty()) {
                 connected.out.push(format!("KNOW:{lights}\n"));
                 connected.told_lights = Some(lights);
@@ -1170,7 +1181,12 @@ pub fn talk<P: Read + Write>(port: &mut P, device: &str, hello: &str, on: impl F
         let mut state = state();
         hub.main &= !state.kept.replaced.contains(&hub.id);
         state.hubs.retain(|c| c.device != device);
-        state.hubs.push(Connected::new(device, hub.clone()));
+        let mut connected = Connected::new(device, hub.clone());
+        // It started again while something was to join: that goes on.
+        if let Some(rest) = state.pairing_until.filter(|_| hub.main).and_then(|until| until.checked_duration_since(Instant::now())) {
+            connected.out.push(format!("PAIR:{}\n", rest.as_secs() + 1));
+        }
+        state.hubs.push(connected);
         // The main hub first: it is asked first.
         state.hubs.sort_by_key(|c| !c.hub.main);
     }
@@ -1549,6 +1565,26 @@ mod tests {
     }
 
     #[test]
+    fn a_hub_that_starts_again_goes_on_letting_in() {
+        use std::os::unix::net::UnixStream;
+        let _turn = test_turn();
+        for (role, wanted) in [("main", true), ("extra", false)] {
+            state().pairing_until = Some(Instant::now() + Duration::from_secs(90));
+            let (mut here, there) = UnixStream::pair().unwrap();
+            here.set_read_timeout(Some(Duration::from_millis(20))).unwrap();
+            there.set_read_timeout(Some(Duration::from_millis(600))).unwrap();
+            let end = Instant::now() + Duration::from_millis(500);
+            let talks = std::thread::spawn(move || talk(&mut here, "test", &format!("HELLO:houselights-hub:{HUB_PROGRAM}:A1B2:{role}:Hall"), || Instant::now() < end));
+            let mut said = String::new();
+            let _ = std::io::Read::read_to_string(&mut &there, &mut said);
+            talks.join().unwrap();
+            assert_eq!(said.contains("PAIR:90\n"), wanted, "{said}");
+            state().hubs.clear();
+        }
+        test_over();
+    }
+
+    #[test]
     fn a_building_has_one_main_hub_and_helpers_join_it() {
         let _turn = test_turn();
         test_hub();
@@ -1602,6 +1638,11 @@ mod tests {
         assert_eq!(state().hubs[1].hub.stands_in, None);
         assert_eq!(say("STANDBY:2:1"), Vec::<String>::new());
         assert_eq!(state().hubs[1].hub.stands_in, Some(false));
+        say("STANDBY:2:2");
+        assert!(state().hubs[1].hub.not_joined);
+        assert_eq!(state().hubs[1].hub.stands_in, Some(false), "it stands in for nobody");
+        say("STANDBY:2:1");
+        assert!(!state().hubs[1].hub.not_joined);
         forget("00158D0001A2B3C5:1").unwrap();
         state().hubs[1].out.clear();
         assert_eq!(say("STANDBY:2:1"), ["KNOW:00158D0001A2B3C4:1\n"], "told again when they change");
@@ -1632,6 +1673,10 @@ mod tests {
         assert!(too().is_empty(), "it has answered");
         hear(&mut state(), "wifi:EXTRA", "LIGHT:00158D0001A2B3C4:1:off");
         assert_eq!(is(), Some(true), "from its list");
+        let cable = Hub { usb: true, ..state().hubs[1].hub.clone() };
+        state().hubs.push(Connected::new("/dev/cu.extra", cable));
+        assert_eq!(building().hubs.iter().map(|h| (h.id.as_str(), h.usb)).collect::<Vec<_>>(), [("TEST", false), ("EXTRA", true)], "each hub once");
+        state().hubs.pop();
         state().hubs.remove(0);
         hear(&mut state(), "wifi:EXTRA", "STANDBY:1:0");
         assert_eq!(state().hubs[0].hub.stands_in, Some(true));
@@ -1666,16 +1711,18 @@ mod tests {
         let source = include_str!("../../../hub/firmware/src/main.cpp");
         assert!(source.contains(&format!("static const char *VERSION = \"{HUB_PROGRAM}\";")));
         assert!(source.contains(&format!("WIFI_PORT = {WIFI_PORT};")));
-        // An ESP32 program, for the C5 (chip 23), that knows its board and Wi-Fi.
-        assert_eq!((UPDATE_XIAO[0], u16::from_le_bytes([UPDATE_XIAO[12], UPDATE_XIAO[13]])), (0xE9, 23));
+        // An ESP32 program, for the C5 (chip 23) or the C6 (chip 13), that knows its board and Wi-Fi.
+        for (program, chip, board) in [(UPDATE_XIAO, 23, &b"xiao\0"[..]), (UPDATE_C6MINI, 13, b"c6mini\0")] {
+            assert_eq!((program[0], u16::from_le_bytes([program[12], program[13]])), (0xE9, chip));
+            for word in [b"CHALLENGE:", board] {
+                assert!(program.windows(word.len()).any(|w| w == word));
+            }
+        }
         let front = include_str!("../../../hub/front/src/main.cpp");
         assert!(front.contains(&format!("static const char *VERSION = \"{FRONT_PROGRAM}\";")) && front.contains(&format!("PORT = {WIFI_PORT};")));
         for (program, chip, board) in [(UPDATE_FRONT_ESP32, 0, &b"esp32\0"[..]), (UPDATE_FRONT_C3, 5, b"c3\0")] {
             assert_eq!((program[0], u16::from_le_bytes([program[12], program[13]])), (0xE9, chip));
             assert!(program.windows(board.len()).any(|w| w == board));
-        }
-        for word in [&b"CHALLENGE:"[..], b"xiao\0"] {
-            assert!(UPDATE_XIAO.windows(word.len()).any(|w| w == word));
         }
     }
 

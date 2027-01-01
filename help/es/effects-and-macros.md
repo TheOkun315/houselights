@@ -23,6 +23,7 @@ Los destellos del **Estrobo** pueden causar convulsiones. Avisa primero a la con
 ## Cuando no funciona
 - **Un efecto no para:** presiona otra vez su botón o su escena, o **Blackout**. **Pánico** detiene todos los efectos.
 - **Una macro que se repite no para:** presiona su botón otra vez.
+- **Para detener una macro a la mitad:** presiona **Detener** junto a su botón. Las luces se quedan como están.
 - **Los efectos van a otra velocidad:** mira **Tap** en [Canciones](#songs).
 
 Prueba cada efecto en un ensayo; se han probado poco en luces reales.

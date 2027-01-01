@@ -95,6 +95,7 @@ export type Action =
   | { do: "go" | "back" | "stopCues" | "panic" }
   | { do: "goToCue"; cue: string }
   | { do: "runMacro"; macro: string }
+  | { do: "stopMacro"; macro: string }
   | { do: "setMaster"; level: number | null; fade: number }
   | { do: "blackout"; on: boolean | null }
   | { do: "setIntensity"; target: Target; level: number | null; fade: number }
@@ -455,7 +456,7 @@ export const haAdd = (ids: string[]) => invoke<void>("ha_add", { ids });
 export const signalWord = (dbm: number) => (dbm >= -67 ? "strong" : dbm >= -75 ? "fair" : "weak");
 /** A building hub. `wifi` is null for a program that knows none. */
 export type BuildingHub = {
-  id: string; name: string; main: boolean; program: string; usb: boolean; canUpdate: boolean; twoBoards: boolean; standsIn: boolean | null; canTakePlace: boolean; lights: number | null;
+  id: string; name: string; main: boolean; program: string; usb: boolean; canUpdate: boolean; twoBoards: boolean; standsIn: boolean | null; notJoined: boolean; canTakePlace: boolean; lights: number | null;
   wifi: { state: "off" | "joining" | "on" | "no-network" | "wrong-password"; address: string; signal: number | null; network: string } | null;
 };
 /** Over USB only; afterwards the hub needs no cable to this Mac. An empty network turns its Wi-Fi off. */

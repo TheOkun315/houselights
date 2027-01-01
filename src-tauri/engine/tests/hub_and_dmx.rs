@@ -73,6 +73,7 @@ fn a_broken_hub_never_disturbs_the_stage_lights() {
     let folder = std::env::temp_dir().join(format!("houselights-hub-dmx-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     hubs::use_folder(&folder);
+    houselights_engine::network::only_this_mac();
     hubs::find_wireless();
     let show = Show::parse(
         r##"{"fixtures": [{"id":"a","name":"A","profile":"generic-dimmer","address":5}],

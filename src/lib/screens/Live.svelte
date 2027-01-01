@@ -347,7 +347,7 @@
       return;
     }
     // T taps the tempo, like the Tap button in the top bar.
-    if (e.key.toLowerCase() === "t" && !e.metaKey && !e.ctrlKey && !e.altKey && !typing() && !document.querySelector("dialog[open]") && (show.effects ?? []).some((fx) => fx.beats)) {
+    if (e.key.toLowerCase() === "t" && !e.metaKey && !e.ctrlKey && !e.altKey && !typing() && !document.querySelector("dialog[open]") && app.beats) {
       e.preventDefault();
       app.perform({ do: "tapTempo" });
       return;
@@ -394,7 +394,7 @@
     {#if !app.apart}<ClockBar />{/if}
     <LiveFaders />
     <PanelMessages />
-    {#if !app.apart && features.on("building")}<RoomsNext within={30} />{/if}
+    {#if !app.apart}<RoomsNext within={30} />{/if}
     <div class="row head">
       <h2 class="grow">{t("live.scenes")}</h2>
       {#if !editing}
@@ -506,7 +506,9 @@
             <span>{active && progress && progress.steps > 1 && !editing ? t("live.macroStep", { step: progress.done + 1, steps: progress.steps, n: Math.ceil(progress.nextIn) }) : active ? ((m.repeat || m.song) && !editing ? t("live.runningPressToStop") : t("live.running")) : m.repeat ? tn("live.stepsRepeats", m.steps.length) : tn("live.steps", m.steps.length)}</span>
             {#if active && progress && progress.steps > 1}<i class="progress" style:width="{(100 * progress.done) / progress.steps}%"></i>{/if}
           </button>
-          {#if editing}{@render tools("macros", m.id, i, () => (macro = m))}{/if}
+          {#if editing}{@render tools("macros", m.id, i, () => (macro = m))}
+          <!-- A repeating macro and a song stop with their own button; this one would start again. -->
+          {:else if active && !m.repeat && !m.song}<button class="off" aria-label={t("live.stopMacro", { name: m.name })} onclick={() => app.perform({ do: "stopMacro", macro: m.id })}>{t("live.stop")}</button>{/if}
         </div>
       {:else}
         <p class="empty wide"><img class="art" src="/art/empty-macros.png" alt="" width="180" height="120" />{t("live.noMacros")}</p>

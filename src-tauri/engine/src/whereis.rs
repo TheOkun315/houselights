@@ -21,7 +21,7 @@ pub fn start(engine: &Arc<Engine>) {
     let engine = Arc::downgrade(engine);
     let _ = std::thread::Builder::new().name("where is the Mac".into()).spawn(move || {
         while engine.strong_count() > 0 {
-            match UdpSocket::bind(("0.0.0.0", PORT)) {
+            match UdpSocket::bind((crate::network::everywhere(), PORT)) {
                 Ok(socket) => serve(&socket, &engine, crate::panel::panel_key),
                 // Another copy of LightUsher is still closing.
                 Err(_) => std::thread::sleep(Duration::from_secs(10)),
@@ -74,7 +74,7 @@ fn answer(key: &str, number: &str, here: IpAddr, port: u16) -> String {
 
 /// Answers from the address this Mac has on the panel's network, which is the one the panel is told.
 fn tell(panel: SocketAddr, key: &str, number: &str, port: u16) -> Option<IpAddr> {
-    let socket = UdpSocket::bind(("0.0.0.0", 0)).ok()?;
+    let socket = UdpSocket::bind((crate::network::side_of(panel.ip()), 0)).ok()?;
     socket.connect(panel).ok()?;
     let here = socket.local_addr().ok()?.ip();
     socket.send(answer(key, number, here, port).as_bytes()).ok()?;

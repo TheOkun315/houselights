@@ -6,14 +6,14 @@
   import { t } from "./i18n.svelte";
 
   const offer = $derived(!app.service && !app.locked && !features.chosen("building") && !!app.status.building?.hubs.length);
-  const unsaid = $derived(app.service || app.locked ? [] : features.unsaid(app.show));
+  const unsaid = $derived(app.service || app.locked ? [] : features.unsaid(app.show, app.status.file.path));
 </script>
 
 {#if unsaid.length}
   <div class="offer" role="status">
     <span>{t("features.uses", { tools: unsaid.map((which) => t(`settings.${which}`)).join(", ") })}</span>
     <button class="primary" onclick={() => unsaid.forEach((which) => features.set(which, true))}>{t("building.turnOn")}</button>
-    <button class="quiet" onclick={() => features.leave(app.show)}>{t("features.leave")}</button>
+    <button class="quiet" onclick={() => features.leave(app.show, app.status.file.path)}>{t("features.leave")}</button>
   </div>
 {/if}
 {#if offer}

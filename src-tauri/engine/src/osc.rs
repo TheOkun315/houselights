@@ -165,7 +165,7 @@ fn listen(engine: &Weak<Engine>, shared: &Mutex<Shared>) {
 }
 
 fn bind(port: u16, network: bool) -> std::io::Result<UdpSocket> {
-    let host = if network { Ipv4Addr::UNSPECIFIED } else { Ipv4Addr::LOCALHOST };
+    let host = if network { crate::network::everywhere() } else { Ipv4Addr::LOCALHOST };
     let socket = UdpSocket::bind((host, port))?;
     socket.set_read_timeout(Some(Duration::from_millis(250)))?;
     Ok(socket)

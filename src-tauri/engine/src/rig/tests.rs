@@ -322,6 +322,23 @@ fn macros_run_their_steps_in_order() {
 }
 
 #[test]
+fn a_running_macro_can_be_stopped_and_the_lights_stay() {
+    let mut show = with_macro(false, vec![(0.0, intensity(1.0)), (1.0, intensity(0.2))]);
+    let other = Macro { id: "other".into(), ..show.macros[0].clone() };
+    show.macros.push(other);
+    let mut bench = Bench::new(show);
+    bench.act(Action::RunMacro { r#macro: "m".into() });
+    bench.act(Action::RunMacro { r#macro: "other".into() });
+    assert_eq!(bench.after(Duration::from_millis(50))[9], 255);
+    bench.act(Action::StopMacro { r#macro: "other".into() });
+    assert_eq!(bench.rig.view(None, bench.now).macros, ["m"], "only that one");
+    bench.act(Action::StopMacro { r#macro: "m".into() });
+    bench.act(Action::StopMacro { r#macro: "gone".into() });
+    assert_eq!(bench.after(SECOND * 3)[9], 255, "they stay as they were");
+    assert!(bench.rig.view(None, bench.now).macros.is_empty());
+}
+
+#[test]
 fn repeating_macros_loop_until_pressed_again_even_without_waits() {
     let mut bench = Bench::new(with_macro(true, vec![(0.5, intensity(1.0)), (0.5, intensity(0.0))]));
     bench.act(Action::RunMacro { r#macro: "m".into() });

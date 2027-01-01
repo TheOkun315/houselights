@@ -86,9 +86,9 @@
 #define HUB_BOARD "c5"
 #endif
 
-static const char *VERSION = "19";
+static const char *VERSION = "21";
 static const uint16_t WIFI_PORT = 7703;
-static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SEARCH_MS = 300000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000, MAIN_ASK_MS = 15000, MAIN_GONE_MS = 50000, DEAF_MS = 60000, TAKING_MS = 60000, FRONT_GONE_MS = 60000;
+static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SEARCH_MS = 300000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000, MAIN_ASK_MS = 15000, MAIN_GONE_MS = 50000, DEAF_MS = 60000, TAKING_MS = 60000, FRONT_GONE_MS = 60000, JOINED_BY_MS = 20000;
 static const int SCREEN_SDA = SCREEN_SDA_PIN, SCREEN_SCL = SCREEN_SCL_PIN, SCREEN_ADDRESS = 0x3C;
 static const uint32_t HELLO_MS = 1000, WIFI_HELLO_MS = 4000, PANEL_HELLO_MS = 1500, HOST_MS = 5000, ASK_MS = 20000;
 static const int PAIR_MOST = 180;
@@ -402,7 +402,8 @@ static void serviceDeaf() {
     if (deafStarts) deafStarts = 0, deafCheck = DEAF_MARK;
   }
   static const uint32_t TIMES[] = {1, 10, 60, 360};
-  bool adding = joinUntil && (int32_t)(joinUntil - millis()) > 0;
+  // Adding waits for no restart, unless nothing at all has come in since the last one: then nobody can join either.
+  bool adding = airAt && joinUntil && (int32_t)(joinUntil - millis()) > 0;
   if (askedInVain < 3 || !trialOver || adding || !jobs.empty() || millis() - since < DEAF_MS * TIMES[std::min<uint32_t>(deafStarts, 3)]) return;
   // Not with a change of the list that could not be saved yet, nor while it is given another hub's place: that one has stepped down for it.
   if (listChanged || (takingAt && millis() - takingAt < TAKING_MS)) return;
@@ -413,6 +414,18 @@ static void serviceDeaf() {
   Serial.flush();
   delay(50);
   ESP.restart();
+}
+
+/** Takes a light out of Zigbee's own table, with the lock held. The library only strikes it off its list, and reads the whole table again whenever
+    something joins: on 31 Dec 2026 a hub that had been the main one for a while came back like that as a light, each time. */
+static void unbind(const zb_device_params_t *d) {
+  esp_zb_zdo_bind_req_param_t r;
+  memset(&r, 0, sizeof r);
+  esp_zb_get_long_address(r.src_address);
+  r.src_endp = OWN_ENDPOINT, r.cluster_id = ESP_ZB_ZCL_CLUSTER_ID_ON_OFF, r.dst_addr_mode = ESP_ZB_ZDO_BIND_DST_ADDR_MODE_64_BIT_EXTENDED;
+  memcpy(r.dst_address_u.addr_long, d->ieee_addr, 8);
+  r.dst_endp = d->endpoint, r.req_dst_addr = esp_zb_get_short_address();
+  esp_zb_zdo_device_unbind_req(&r, [](esp_zb_zdp_status_t, void *) {}, nullptr);
 }
 
 /** New switches appear in the library's list once they are bound. */
@@ -427,7 +440,7 @@ static void takeNew() {
     auto forgotten = std::find_if(gone.begin(), gone.end(), [&](Light &l) { return l.endpoint == d->endpoint && !memcmp(l.address, d->ieee_addr, 8); });
     if (forgotten != gone.end()) {
       if (!adding) {
-        lights.removeBoundDevice(d);
+        unbind(d), lights.removeBoundDevice(d);
         continue;
       }
       gone.erase(forgotten);
@@ -495,10 +508,10 @@ static void serviceStandIn() {
   askPlain(ESP_ZB_ZCL_CLUSTER_ID_BASIC, ESP_ZB_ZCL_ATTR_BASIC_ZCL_VERSION_ID, nullptr, 0, OWN_ENDPOINT);
 }
 
-/** STANDBY:<lights it knows>:<1 while it hears the main hub, 0 while it stands in>, on an extra hub. */
+/** STANDBY:<lights it knows>:<1 while it hears the main hub, 0 while it stands in, 2 when it never got onto the lights' network>, on an extra hub. */
 static std::string standbyLine() {
   std::lock_guard<std::mutex> hold(listLock);
-  return "STANDBY:" + std::to_string(list.size()) + (mainThere() ? ":1\n" : ":0\n");
+  return "STANDBY:" + std::to_string(list.size()) + (!Zigbee.connected() && millis() > JOINED_BY_MS ? ":2\n" : mainThere() ? ":1\n" : ":0\n");
 }
 
 // ---- The screen: every step is allowed to fail, the hub works without one
@@ -516,6 +529,23 @@ static void startScreen() {
   // SSD1306, 128x64: its own charge pump on, picture memory left to right, right way up, dimmed (it is on all year).
   screenThere = tell({0xAE, 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0x00, 0x40, 0x8D, 0x14, 0x20, 0x00, 0xA1, 0xC8, 0xDA, 0x12, 0x81, 0x20,
                       0xD9, 0xF1, 0xDB, 0x40, 0xA4, 0xA6, 0xAF});
+}
+
+/** A board with a coloured light of its own: it blinks blue while something may join, is amber when something is wrong, and dark when all is well. */
+static void serviceStatusLight() {
+#ifdef STATUS_LED_PIN
+  static int shown = -1;
+  bool asksMain;  // one that knows no lights yet does not
+  {
+    std::lock_guard<std::mutex> hold(listLock);
+    asksMain = !isMain && !list.empty();
+  }
+  bool wrong = !zigbeeRuns || (!isMain && millis() > JOINED_BY_MS && !Zigbee.connected()) || (asksMain && !mainThere());
+  int look = pairUntil ? (millis() / 500) & 1 : wrong ? 2 : 0;
+  if (look == shown) return;
+  shown = look;
+  rgbLedWrite(STATUS_LED_PIN, look == 2 ? 24 : 0, look == 2 ? 8 : 0, look == 1 ? 40 : 0);  // of 255: these lights are bright
+#endif
 }
 
 static void serviceScreen() {
@@ -1284,7 +1314,7 @@ static void onLine(const std::string &line) {
         // The library's list too, or takeNew() would bring it straight back.
         ZigbeeStill still;
         for (auto *d : lights.getBoundDevices())
-          if (!memcmp(d->ieee_addr, address, 8) && (!only || d->endpoint == only)) lights.removeBoundDevice(d);
+          if (!memcmp(d->ieee_addr, address, 8) && (!only || d->endpoint == only)) unbind(d), lights.removeBoundDevice(d);
       }
       std::lock_guard<std::mutex> hold(listLock);
       for (size_t i = list.size(); i--;) {
@@ -1703,6 +1733,6 @@ void loop() {
   doJobs();
   askOne();
   serviceDeaf();
-  serviceScreen();
+  serviceScreen(), serviceStatusLight();
   delay(5);
 }

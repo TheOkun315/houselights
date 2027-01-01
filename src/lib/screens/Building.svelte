@@ -82,9 +82,12 @@
 
   async function update(id: string) {
     updating = id;
-    await app.attempt(() => api.hubUpdate(id));
+    // With its new program it is often away once more, for some five seconds.
+    if (await app.attempt(() => api.hubUpdate(id))) await new Promise((done) => setTimeout(done, 8000));
     updating = null;
   }
+
+  const troubled = (h: api.BuildingHub) => h.notJoined || ["no-network", "wrong-password"].includes(h.wifi?.state ?? "");
 
   function where(h: api.BuildingHub): string {
     const wifi = h.wifi;
@@ -211,17 +214,18 @@
       {#each hubs as h (h.id)}
         <div class="hub">
           <DraftInput owner={h.id} value={h.name} maxlength={20} aria-label={t("rooms.hubName")} placeholder={t("rooms.hubName")} save={(id, name) => app.attempt(() => api.hubName(id, name))} />
-          <span class={{ small: true, muted: !["no-network", "wrong-password"].includes(h.wifi?.state ?? ""), warn: ["no-network", "wrong-password"].includes(h.wifi?.state ?? "") }} role="status">
-            {updating === h.id ? t("rooms.hubUpdating") : `${h.main ? t("rooms.hubMain") : h.standsIn == null ? t("rooms.hubHelper") : t(h.standsIn ? "hubs.standsIn" : "hubs.standby")}${h.twoBoards ? `, ${t("hubs.twoBoards")}` : ""} · ${where(h)}`}
+          <span class={{ small: true, muted: !troubled(h), warn: troubled(h) }} role="status">
+            {updating === h.id ? t("rooms.hubUpdating") : h.notJoined ? t("hubs.notJoined", { add: t("rooms.add") }) : `${h.main ? t("rooms.hubMain") : h.standsIn == null ? t("rooms.hubHelper") : t(h.standsIn ? "hubs.standsIn" : "hubs.standby")}${h.twoBoards ? `, ${t("hubs.twoBoards")}` : ""} · ${where(h)}`}
           </span>
           {#if h.canUpdate}<button type="button" class="primary" disabled={!!updating} onclick={() => update(h.id)}>{t("rooms.hubUpdate")}</button>{/if}
           {#if h.usb && h.wifi && joining !== h.id}
-            {#if savedWifi && h.main && h.wifi.network !== savedWifi}<button type="button" onclick={() => app.attempt(() => api.hubWifiSame(h.id))}>{t("rooms.hubSameWifi", { network: savedWifi })}</button>{/if}
+            {#if savedWifi && h.wifi.network !== savedWifi}<button type="button" onclick={() => app.attempt(() => api.hubWifiSame(h.id))}>{t("rooms.hubSameWifi", { network: savedWifi })}</button>{/if}
             <button type="button" class="quiet" onclick={() => { joining = h.id; network = h.wifi?.network ?? ""; password = ""; }}>{t("remote.setUpWifi")}</button>
           {/if}
           <!-- Two main hubs would be two networks. One with lights stays: as a helper it would forget them. -->
           {#if h.main && mains > 1 && h.lights === 0}<button type="button" class={h.usb && !h.wifi?.network ? "primary" : "quiet"} title={t("rooms.hubHelperHelp")} onclick={() => app.attempt(() => api.hubMain(h.id, false))}>{t("rooms.hubMakeHelper")}</button>{/if}
-          {#if h.canTakePlace && taking?.id !== h.id}<button type="button" class={mains === 0 ? "primary" : "quiet"} disabled={!!taking?.busy} onclick={() => (taking = { id: h.id, busy: false })}>{t("rooms.hubMakeMain")}</button>
+          {#if updating}<!-- The main hub may be away for its update: nobody takes its place now. -->
+          {:else if h.canTakePlace && taking?.id !== h.id}<button type="button" class={mains === 0 ? "primary" : "quiet"} disabled={!!taking?.busy} onclick={() => (taking = { id: h.id, busy: false })}>{t("rooms.hubMakeMain")}</button>
           {:else if !h.main && mains === 0 && !h.canTakePlace}<button type="button" class="quiet" title={t("rooms.hubMainHelp")} onclick={() => app.attempt(() => api.hubMain(h.id, true))}>{t("rooms.hubMakeMain")}</button>{/if}
         </div>
         {#if taking?.id === h.id}
@@ -247,8 +251,8 @@
       {#each away as h (h.id)}
         <div class="hub">
           <b>{h.name}</b>
-          <span class="warn small" role="status">{t("rooms.hubAway")}</span>
-          <button type="button" class="quiet" onclick={() => app.attempt(() => api.hubForget(h.id))}>{t("messages.remove")}</button>
+          <span class={{ small: true, warn: updating !== h.id, muted: updating === h.id }} role="status">{t(updating === h.id ? "rooms.hubUpdating" : "rooms.hubAway")}</span>
+          {#if updating !== h.id}<button type="button" class="quiet" onclick={() => app.attempt(() => api.hubForget(h.id))}>{t("messages.remove")}</button>{/if}
         </div>
       {/each}
       {#each boards.filter((b) => !begun.includes(b.device) || installs[b.device]?.done) as b (b.device)}

@@ -9,7 +9,7 @@ Stage and house lights for churches, run from a Mac, touch panels on the wall, o
 
 ![LightUsher during a made-up service: the stage, the scenes and the cue list](site/img/live.jpg)
 
-Version 0.99.0 Beta; touch panel program 54. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version. Before 1.0 the app is in beta; after that, 1.0.x is for fixes, 1.x adds features, and 2.0 is for a show file conversion. The panels have their own program number.
+Version 0.99.1 Beta; touch panel program 54. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version. Before 1.0 the app is in beta; after that, 1.0.x is for fixes, 1.x adds features, and 2.0 is for a show file conversion. The panels have their own program number.
 
 A Mac app that controls DMX stage lights through a DMXking ultraDMX MAX, or through other DMX interfaces (see [below](#other-dmx-interfaces)). It keeps running in the background while ProPresenter is in front, and takes button presses from the touch panel.
 

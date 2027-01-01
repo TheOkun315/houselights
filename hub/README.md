@@ -65,7 +65,8 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
 - **Home Assistant** can switch the hubs' lights too, also with the Mac off, with the add-on in [home-assistant/](home-assistant/README.md) (hub program 19).
 - **A hub that hears nobody starts again by itself** (hub program 17). After 2 of some 190 restarts the first real hub was deaf: it sent, but Zigbee threw away all that
   came in, and nobody took what it sent. The next start put it right. So a hub that has asked its lights in vain for a minute starts again; if that does not help (every
-  light may be off at the wall), after ten minutes, an hour, and every six hours. The cause is not found yet.
+  light may be off at the wall), after ten minutes, an hour, and every six hours. The cause is not found yet, but there are fewer restarts: until 0.99.1 every time LightUsher opened a hub's USB port it started
+  the hub again. Since hub program 20 it also puts itself right while something is being added. Seen on a real hub on 31 Dec 2026: lamps back 20 seconds after it began.
 - **A main hub that is broken for good can be replaced without adding a single light again** (hub program 14). Once a day, and when lights have come or gone,
   the main hub gives LightUsher a copy of its place on the network: its Zigbee address, the network's key and the list of who is there. The
   hub seals it with the hubs' own key; LightUsher keeps it in `main-hub-copy.json`, which only this user of the Mac can read. **Building › Make it the
@@ -74,8 +75,8 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
   repeater, and until then the lights ignore it for the same reason. While both are there, the button changes their places.
   Tried on real boards and plugs (31 Dec 2026) with a copy that was hours and 50 restarts old: the first light answered 7 seconds after the order, then 6 of 6,
   6 of 6 again after a power cut, and the same on the way back. The button changed two real hubs' places and back, 12 of 12 orders each time.
-  A hub that steps down takes a new Zigbee address (hub program 16), for the other one now has its old one, and joins as a repeater within a minute or so. UNTESTED: a
-  copy from a C5 on a C6, a copy that is months old, wall switches.
+  A hub that steps down takes a new Zigbee address (hub program 16), for the other one now has its old one, and joins as a repeater within a minute or so. From a
+  C5 to a C6 it goes as well: 70 of 70 orders. UNTESTED: a copy that is months old, wall switches.
 
 ## Trying the first one with a wall switch
 
@@ -98,7 +99,7 @@ with `HUB_ADDRESS=<the Mac's address>` in front, real panels on the Wi-Fi do too
 
 **After changing the program:** raise `VERSION` in `main.cpp` and `HUB_PROGRAM` in `src-tauri/engine/src/hubs.rs`, then `bash hub/build.sh`,
 which builds it and puts both files LightUsher carries into `hub/prebuilt`: the program, and what a new board needs before it. Other boards
-than the XIAO are updated with PlatformIO.
+than the XIAO and the C6 "Super Mini" are updated with PlatformIO.
 
 ## One radio for Wi-Fi and Zigbee
 
@@ -114,8 +115,9 @@ same](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c5/api-guides/c
 ## Two boards: one for Zigbee, one for Wi-Fi
 
 A second, ordinary board does the Wi-Fi, and the hub's own radio is all for the lights. **240 of 240 orders to two plugs were confirmed within a second**
-(31 Dec 2026: 120 over the Mac's USB power, 120 on a charger). Tried with a XIAO ESP32-C5 and a 30-pin ESP32 (WROOM-32); an ESP32-C6 with an
-ESP32-C3 comes next.
+(31 Dec 2026: 120 over the Mac's USB power, 120 on a charger). Tried with a XIAO ESP32-C5 and a 30-pin ESP32 (WROOM-32); with an ESP32-C6 and an
+ESP32-C3, 130 of 130, most within 0.1 s (70 on
+the Mac's USB power, 60 on a charger).
 
 | Hub (XIAO ESP32-C5) | Wi-Fi board (ESP32, 30 pins) |
 |---|---|
@@ -138,7 +140,7 @@ ESP32-C3 comes next.
   really has to go back.
 - When the Wi-Fi board has been silent for a minute, the hub does the Wi-Fi itself until it is back.
 
-**With an ESP32-C6 and an ESP32-C3 "Super Mini"** (UNTESTED; the smallest and cheapest pair, both with their antenna on the board):
+**With an ESP32-C6 and an ESP32-C3 "Super Mini"** (the smallest and cheapest pair, both with their antenna on the board; tried since 31 Dec 2026):
 
 | C6 | goes to |
 |---|---|
@@ -148,8 +150,12 @@ ESP32-C3 comes next.
 | 20 | C3 4 |
 | 3V3, GND, 6, 7 | the little screen: VCC, GND, SDA, SCL |
 
-Turn the two antennas away from each other. The programs, each board by itself on USB: `pio run -d hub/firmware -e c6mini -t upload` and
-`pio run -d hub/front -e c3 -t upload`. LightUsher does not install the C6's yet.
+Turn the two antennas away from each other. The C6's coloured light blinks blue while something may join, is amber when something is wrong (no network, or the main hub is silent), and dark when
+all is well (the blue and the dark seen on a real board). The green light and the C3's red one hang on the power and cannot be switched: a case covers them. Each board gets its program by itself on USB, in LightUsher like any new board (UNTESTED for an
+empty C6) or with `pio run -d hub/firmware -e c6mini -t upload` and `pio run -d hub/front -e c3 -t upload`. An empty C3 starts again every few seconds: if the
+upload does not catch it, hold its BOOT button while plugging it in. Then **Building**: **Make it a repeater**, **Same Wi-Fi as the panels**, and **Add a switch
+or plug** if it says that it is not on the lights' network yet. For the first minutes an answer of a light may not find its way to a new repeater; the light does
+what it is asked.
 
 New switches may join without swapping a key of their own with the hub: many plugs never do, and were sent away again after 15 seconds.
 What they say is still locked with the network's key.

@@ -32,6 +32,8 @@ const LAYOUT_E32R40T: &[u8] = include_bytes!("../../../panel/prebuilt/e32r40t-pa
 /// What a hub needs before its program (`hub/`, the XIAO ESP32-C5), from 0x2000 to 0x10000: the loader, the memory layout and the start note.
 /// The hub's own memory lies after its programs, and is never written here: a hub whose program is put on again keeps its lights.
 const START_HUB: &[u8] = include_bytes!("../../../hub/prebuilt/xiao-start.bin");
+/// The same for an ESP32-C6 "Super Mini", from 0.
+const START_C6MINI: &[u8] = include_bytes!("../../../hub/prebuilt/c6mini-start.bin");
 /// The same for the board that does a hub's Wi-Fi: an ESP32 (from 0x1000) or an ESP32-C3 (from 0).
 const START_FRONT_ESP32: &[u8] = include_bytes!("../../../hub/prebuilt/front-esp32-start.bin");
 const START_FRONT_C3: &[u8] = include_bytes!("../../../hub/prebuilt/front-c3-start.bin");
@@ -111,13 +113,14 @@ impl Program {
         let s3 = chip == Chip::Esp32s3;
         // All boards with their own USB look alike until they are asked: each is sent to where it belongs.
         let wrong = || match (self, chip) {
-            (Program::Hub, _) => Err("This is not a hub's board: a hub needs a XIAO ESP32-C5. If it is a touch panel, set it up under Touch panels".into()),
+            (Program::Hub, _) => Err("This is not a hub's board: a hub needs a XIAO ESP32-C5 or an ESP32-C6. If it is a touch panel, set it up under Touch panels".into()),
             (Program::HubWifi, _) => Err("This board cannot do a hub's Wi-Fi: that takes an ordinary ESP32 or an ESP32-C3".into()),
-            (_, Chip::Esp32c5) => Err("This is a hub's board, not a touch panel. Set it up under Zigbee hubs".into()),
+            (_, Chip::Esp32c5 | Chip::Esp32c6) => Err("This is a hub's board, not a touch panel. Set it up under Zigbee hubs".into()),
             _ => Err(format!("This board has an {chip} chip, which is not what that program is for")),
         };
         Ok(match self {
             Program::Hub if chip == Chip::Esp32c5 => vec![(0x2000, START_HUB), (0x10000, crate::hubs::UPDATE_XIAO)],
+            Program::Hub if chip == Chip::Esp32c6 => vec![(0, START_C6MINI), (0x10000, crate::hubs::UPDATE_C6MINI)],
             Program::Hub | Program::HubWifi if chip == Chip::Esp32c3 => vec![(0, START_FRONT_C3), (0x10000, crate::hubs::UPDATE_FRONT_C3)],
             Program::HubWifi if chip == Chip::Esp32 => vec![(0x1000, START_FRONT_ESP32), (0x10000, crate::hubs::UPDATE_FRONT_ESP32)],
             Program::Fresh { .. } if s3 => vec![(0, FULL_ES3C40P)],
@@ -270,7 +273,7 @@ mod tests {
         assert_eq!(image.len(), 0x10000 - 0x2000 + crate::hubs::UPDATE_XIAO.len());
         assert!(address as usize + image.len() < 0x610000, "it stays clear of the hub's memory");
         assert_eq!(&image[0x8000 - 0x2000..][..2], &[0xAA, 0x50], "the memory layout");
-        for (program, chip, from, size) in [(Program::HubWifi, Chip::Esp32, 0x1000, crate::hubs::UPDATE_FRONT_ESP32.len()), (Program::Hub, Chip::Esp32c3, 0, crate::hubs::UPDATE_FRONT_C3.len())] {
+        for (program, chip, from, size) in [(Program::Hub, Chip::Esp32c6, 0, crate::hubs::UPDATE_C6MINI.len()), (Program::HubWifi, Chip::Esp32, 0x1000, crate::hubs::UPDATE_FRONT_ESP32.len()), (Program::Hub, Chip::Esp32c3, 0, crate::hubs::UPDATE_FRONT_C3.len())] {
             let (address, image) = program.image(chip).unwrap();
             assert_eq!((address, image.len(), image[0], image[0x10000 - from as usize]), (from, 0x10000 - from as usize + size, 0xE9, 0xE9));
         }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "LightUsher",
-  "version": "0.99.0",
+  "version": "0.99.1",
   "identifier": "com.houselights.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",

@@ -1106,7 +1106,8 @@
       {/each}
     </details>
 
-    {#if features.on("songs") || features.on("macros")}
+    <!-- While the microphone is being tested its stop stays in sight. -->
+    {#if features.on("songs") || features.on("macros") || metering}
     <details class="group" bind:open={soundOpen}>
       <summary class="row">
         <h2>{t("remote.soundInput")}</h2>

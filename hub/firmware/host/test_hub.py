@@ -467,6 +467,47 @@ class TheHub(unittest.TestCase):
         self.type(f"CLOCK:{now + 188}:UTC0")  # and the next one is
         self.assertTrue(self.usb.until(f"LIGHT:{light}:on", 5))
 
+    def test_what_is_forgotten_leaves_zigbees_table_too(self):
+        """A hub that was once the main one stood in that table, and came back as a light whenever something joined (31 Dec 2026)."""
+        self.start(HUB_KEEP="1")
+        ghost, file = "0001010101010101", os.path.join(self.folder, "ghost")
+        open(file, "w").close()
+        self.type("PAIR:60")
+        time.sleep(1)
+        self.assertIn(ghost + ":1", self.lights())
+        self.type(f"FORGET:{ghost}")
+        self.assertTrue(self.usb.until("OK:forgotten"))
+        self.assertFalse(os.path.exists(file))
+        self.type("PAIR:60")
+        time.sleep(1)
+        self.assertNotIn(ghost + ":1", self.lights())
+        # One that an earlier program only struck off its list goes at the next start.
+        self.stop()
+        open(file, "w").close()
+        self.start(self.folder, HUB_KEEP="1")
+        time.sleep(1)
+        self.assertFalse(os.path.exists(file))
+
+    def test_a_deaf_hub_starts_again_while_adding(self):
+        """Nobody could join it. One that has heard anything since its start waits until the adding is over."""
+        env = dict(HUB_KEEP="1", HUB_DEAF_MS="2500")
+        self.start(**env)
+        self.type("PAIR:1")
+        light = self.usb.until("LIGHT:")[6:].rsplit(":", 1)[0]
+        time.sleep(0.6)
+        self.stop()
+        open(os.path.join(self.folder, "deaf"), "w").close()
+        self.start(self.folder, HUB_STAYS_DEAF="1", **env)
+        self.type(f"PAIR:60\nSET:{light}:on")
+        self.assertEqual(self.hub.wait(20), 7)
+        self.start(self.folder, **env)
+        self.type(f"PAIR:60\nSET:{light}:on")
+        self.assertTrue(self.usb.until(f"LIGHT:{light}:on"))
+        open(os.path.join(self.folder, "deaf"), "w").close()
+        self.type(f"SET:{light}:off")
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.hub.wait(6)
+
     def test_a_hub_that_hears_nobody_starts_again(self):
         """As the real one did on 31 Dec 2026: it sent, but heard nothing until its next start."""
         self.start(HUB_KEEP="1", HUB_DEAF_MS="2500")

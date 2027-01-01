@@ -23,6 +23,7 @@ If you do not see them, turn on **Effects and macros** under **LightUsher › Se
 ## When it does not work
 - **An effect keeps running:** press its button or its scene again, or **Blackout**. **Panic** stops every effect.
 - **A repeating macro will not stop:** press its button again.
+- **To stop a macro halfway:** press **Stop** beside its button. The lights stay as they are.
 - **Effects follow the wrong speed:** see **Tap** in [Songs](#songs).
 
 Try every effect in a rehearsal first; effects have had little testing on real lights.

@@ -299,7 +299,7 @@ fn serve(engine: &Weak<Engine>, state: &Mutex<WebState>, panels: &Arc<Mutex<Seen
             bound = wanted;
             *lock(state) = match wanted {
                 None => WebState::Off,
-                Some(port) => match TcpListener::bind((Ipv4Addr::UNSPECIFIED, port)).and_then(|listener| {
+                Some(port) => match TcpListener::bind((crate::network::everywhere(), port)).and_then(|listener| {
                     listener.set_nonblocking(true)?;
                     Ok(listener)
                 }) {
@@ -1784,7 +1784,7 @@ mod tests {
         drop(engine);
         let stopped = Instant::now();
         loop {
-            if let Ok(listener) = TcpListener::bind((Ipv4Addr::UNSPECIFIED, port)) { drop(listener); break; }
+            if let Ok(listener) = TcpListener::bind((crate::network::everywhere(), port)) { drop(listener); break; }
             assert!(stopped.elapsed() < Duration::from_secs(3), "listener did not close");
             std::thread::sleep(Duration::from_millis(20));
         }

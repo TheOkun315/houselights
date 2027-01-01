@@ -24,6 +24,7 @@ Presiona **Convertir en hub principal** en un repetidor. Toma las luces y horas 
 - **No responde:** sin corriente o sin Wi-Fi.
 - **Conectada, pero no responde por USB:** desconéctala y conéctala otra vez, o usa **Volver a instalar el programa del hub**.
 - **Una luz responde despacio:** cuelga un repetidor entre el hub y la luz.
+- **Un hub dice «Todavía no está en la red de las luces»:** presiona **Agregar un interruptor o enchufe** y se une solo.
 - **No encuentra la red:** el hub debe estar en la misma red que la Mac; una red de invitados suele separar los equipos.
 
 Nunca pongas letreros de salida ni luces de emergencia en un hub.

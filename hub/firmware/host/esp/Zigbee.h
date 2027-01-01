@@ -93,9 +93,12 @@ struct FakeZigbee {
   }
   void openNetwork(int) {
     if (keyNeeded || !own) return;
-    join();
+    join(), readTable();
     if (getenv("HUB_KEEP") && !getenv("HUB_NO_TABLE")) if (std::string all = zigbeeFile(); all[0] != 'T') all[0] = 'T', keepZigbee(all);
   }
+  /** A file "ghost": something in the stack's table that is no light, and joins no more. The library reads the table at the start, and when something joins. */
+  static zb_device_params_t *ghost() { static zb_device_params_t g = {{1, 1, 1, 1, 1, 1, 1, 0}, 1, 0xFFFF}; return &g; }
+  void readTable() { if (std::ifstream("ghost")) own->bound.remove(ghost()), own->bound.push_back(ghost()); }
   void closeNetwork() {}
   void factoryReset(bool) { ::remove("zigbee"), ESP.restart(); }
   void addEndpoint(ZigbeeSwitch *s) { own = s; }
@@ -115,6 +118,7 @@ struct FakeZigbee {
     if (!own) return true;  // a helper
     own->bound.clear();
     if (zigbeeFile()[0] == 'T') join();
+    readTable();
     return !(zigbeeStill = getenv("HUB_NO_ZIGBEE"));
   }
 };
@@ -134,6 +138,18 @@ inline int esp_zb_nwk_get_next_neighbor(esp_zb_nwk_info_iterator_t *at, esp_zb_n
   return 0;
 }
 inline void esp_zb_get_long_address(uint8_t *to) { for (int i = 0; i < 8; i++) to[i] = zigbeeMac[7 - i]; }
+enum esp_zb_zdp_status_t { ESP_ZB_ZDP_STATUS_SUCCESS };
+enum { ESP_ZB_ZDO_BIND_DST_ADDR_MODE_64_BIT_EXTENDED = 3 };
+struct esp_zb_zdo_bind_req_param_t {
+  esp_zb_ieee_addr_t src_address; uint8_t src_endp; uint16_t cluster_id; uint8_t dst_addr_mode;
+  union { uint16_t addr_short; esp_zb_ieee_addr_t addr_long; } dst_address_u;
+  uint8_t dst_endp; uint16_t req_dst_addr;
+};
+inline void esp_zb_zdo_device_unbind_req(esp_zb_zdo_bind_req_param_t *r, void (*said)(esp_zb_zdp_status_t, void *), void *with) {
+  if (!zigbeeStill) abort();
+  if (!memcmp(r->dst_address_u.addr_long, FakeZigbee::ghost()->ieee_addr, 8) && r->dst_endp == 1 && r->cluster_id == 6) ::remove("ghost");
+  said(ESP_ZB_ZDP_STATUS_SUCCESS, with);
+}
 
 // Speaking to one light by its address, with the lock held.
 enum { ESP_ZB_APS_ADDR_MODE_16_ENDP_PRESENT = 2, ESP_ZB_ZCL_CLUSTER_ID_BASIC = 0, ESP_ZB_ZCL_ATTR_BASIC_ZCL_VERSION_ID = 0 };

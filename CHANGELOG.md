@@ -6,6 +6,32 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.99.1
+
+What a third building hub, made of an ESP32-C6 and an ESP32-C3, showed on the day it was built. Hub program 21.
+
+- **A hub of an ESP32-C6 and an ESP32-C3 works**: 130 of 130 orders to real plugs as the main hub, which it became in place of a C5 with every light.
+- **Opening LightUsher no longer restarts a board on USB.** For a moment both its signal lines stood in the way that means "start again". A hub or a panel on this
+  Mac's USB now runs straight through it.
+- **A hub that hears nobody puts itself right sooner**, also while a switch or plug is being added, and the adding then goes on.
+- **A repeater that never got onto the lights' network says so**, with what to press. It used to say "ready", or even that it was taking over.
+- **While a hub takes an update, LightUsher says so**, and does not offer to put another one in its place.
+- **"Same Wi-Fi as the panels" is there for repeaters too.**
+- **What was removed stays removed.** A light taken off the list, or a hub that once was the main one, could come back as a nameless light when something else joined.
+- **Its coloured light says how it is**: blinking blue while something may join, amber when something is wrong, dark when all is well.
+- **The ESP32-C6 "Super Mini" is a hub's board like the XIAO ESP32-C5**: LightUsher puts the program on a new one and updates it over Wi-Fi.
+- **No red line across the window when a hub is plugged in**: for a moment it was there twice, over USB and over Wi-Fi.
+
+From a review of 0.99.0 by ChatGPT:
+
+- **Undo in the help window stays in the help window.** It took back what was typed in the search, and could also take back a change to the show behind it.
+- **A macro that is running can be stopped**: **Stop** beside its button, on Live and in the service view. The lights stay as they are. Pressing the macro itself starts it again,
+  as before; a repeating one and a song still stop with their own button.
+- What a hidden tool is doing stays in reach: the building's next set time with **Skip**, **Tap** and **Follow** (and the T key) while something runs by the beat, and the stop of
+  a microphone test.
+- **Leave hidden** is remembered for the show's file, not for its name: two shows may both be called "My show".
+- The help comes up in the language chosen now, also when its window was open already.
+
 ## 0.99.0
 
 Two things that make LightUsher easier to learn.

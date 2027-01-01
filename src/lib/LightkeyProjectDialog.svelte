@@ -70,7 +70,9 @@
   let off = $state<InShow[]>([]);
 
   async function make() {
-    if (await app.bringIn((show) => merged(show).show, name)) { bring(coming, off, app.show); onclose(); }
+    // Into an empty show it becomes a new one, without a file.
+    const file = hasContent(app.show) ? app.status.file.path : null;
+    if (await app.bringIn((show) => merged(show).show, name)) { bring(coming, off, app.show, file); onclose(); }
   }
 </script>
 

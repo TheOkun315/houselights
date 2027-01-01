@@ -849,7 +849,7 @@ impl Rig {
             Action::Back => self.cue_after(-1).is_some(),
             Action::BackFrom { cue } => self.cue.as_ref() == Some(cue) && self.cue_after(-1).is_some(),
             Action::GoToCue { cue } => self.show.cues.iter().any(|c| c.id == *cue),
-            Action::StopCues | Action::RunMacro { .. } | Action::SetMaster { .. } => false,
+            Action::StopCues | Action::RunMacro { .. } | Action::StopMacro { .. } | Action::SetMaster { .. } => false,
             Action::Blackout { on } => on.unwrap_or(!self.blackout),
             Action::Panic => true,
             Action::LookBefore => self.can_go_before(now),
@@ -922,6 +922,7 @@ impl Rig {
             Action::LookBefore => {}
             Action::SafeLook => self.safe_look(now),
             Action::RunMacro { r#macro } => self.run_macro(r#macro, now),
+            Action::StopMacro { r#macro } => self.runs.retain(|run| run.id != *r#macro),
             Action::SetMaster { level: Some(level), fade } if level.is_finite() => {
                 self.master.go(level.clamp(0.0, 1.0) * 255.0, seconds(*fade), now);
             }

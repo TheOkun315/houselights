@@ -431,6 +431,8 @@ pub enum Action {
     /// starts something, nothing starts by itself (0.83.0).
     SafeLook,
     RunMacro { r#macro: String },
+    /// Ends a running macro where it is; the lights stay as they are. Only from the window: no show, rule or message keeps one.
+    StopMacro { r#macro: String },
     /// `level` is 0 to 1. When missing, it comes from the OSC message.
     SetMaster { #[serde(default)] level: Option<f32>, #[serde(default)] fade: f32 },
     /// Switches over when `on` is missing.
@@ -966,6 +968,7 @@ impl Show {
             | Action::ToggleScene { scene, .. } => scenes.contains(scene),
             Action::GoToCue { cue } => cues.contains(cue),
             Action::RunMacro { r#macro } => macros.contains(r#macro),
+            Action::StopMacro { .. } => false,
             Action::SetIntensity { target, .. } | Action::SetColor { target, .. } => target_exists(target),
             Action::MoveFader { fader, .. } => fader == STAGE || groups.contains(fader),
             _ => true,

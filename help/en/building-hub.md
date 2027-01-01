@@ -24,6 +24,7 @@ Press **Make it the main hub** on a repeater. It takes the old one's lights and 
 - **Not answering:** no power or no Wi-Fi.
 - **Plugged in, but not answering over USB:** unplug it and plug it in again, or use **Install the hub program again**.
 - **A light answers slowly:** hang a repeater between the hub and the light.
+- **A hub says "Not on the lights' network yet":** press **Add a switch or plug**, and it joins by itself.
 - **The network is not found:** the hub must be on the same network as the Mac; a guest network usually keeps devices apart.
 
 Never put exit signs or emergency lights on a hub.

@@ -20,8 +20,12 @@ pub fn open(app: &AppHandle, topic: &str) -> Result<(), String> {
     let page = page(&languages.chosen(), &app.package_info().version.to_string(), topic);
     let failed = |e: String| format!("Could not open the help: {e}");
     if let Some(window) = app.get_webview_window(WINDOW) {
-        if !topic.is_empty() {
-            let now = window.url().map_err(|e| failed(e.to_string()))?;
+        let now = window.url().map_err(|e| failed(e.to_string()))?;
+        // Another language was chosen since it was opened: the same topic in that one.
+        let other_language = !now.path().ends_with(page.split('?').next().unwrap_or_default());
+        if !topic.is_empty() || other_language {
+            let page = if topic.is_empty() { crate::help::page(&languages.chosen(), &app.package_info().version.to_string(), now.fragment().unwrap_or_default()) } else { page };
+            let _ = window.set_title(&languages.t("help.menu"));
             let to = now.join(&format!("/{page}")).map_err(|e| failed(e.to_string()))?;
             window.navigate(to).map_err(|e| failed(e.to_string()))?;
         }
@@ -41,6 +45,13 @@ pub fn open(app: &AppHandle, topic: &str) -> Result<(), String> {
 /// Nothing but the help is ever shown in its window.
 fn is_help(url: &Url) -> bool {
     matches!((url.scheme(), url.host_str()), ("tauri", Some("localhost")) | ("http", Some("localhost" | "127.0.0.1"))) && url.path().starts_with("/help/")
+}
+
+/// Edit > Undo and Redo while the help window is in front: for what was typed in its search. False when another window is.
+pub fn takes(app: &AppHandle, command: &str) -> bool {
+    let Some(window) = app.get_webview_window(WINDOW).filter(|w| w.is_focused().unwrap_or(false)) else { return false };
+    let _ = window.eval(if command == "undo" { "document.execCommand('undo')" } else { "document.execCommand('redo')" });
+    true
 }
 
 pub fn close(app: &AppHandle) {

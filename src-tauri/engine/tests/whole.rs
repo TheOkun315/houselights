@@ -22,6 +22,7 @@ fn show(port: u16) -> Show {
 }
 
 fn free_port() -> u16 {
+    houselights_engine::network::only_this_mac();
     UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
 }
 

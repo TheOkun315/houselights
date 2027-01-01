@@ -7,8 +7,9 @@
 import type { Show, Status } from "./api";
 
 const KEY = "houselights.features";
-/** What was left hidden, by the name of the show: not asked about again. */
+/** What was left hidden, by the show's file: not asked about again. Two shows may have the same name. */
 const LEFT = "houselights.features.left";
+const UNSAVED = "";
 export type Feature = "presets" | "macros" | "songs" | "times" | "building";
 /** The ones a show can use; the building's lights are in no show. */
 export const IN_SHOWS = ["presets", "macros", "songs", "times"] as const satisfies readonly Feature[];
@@ -44,12 +45,24 @@ class Features {
     return IN_SHOWS.filter((which) => !this.on(which) && uses(show, which) > 0);
   }
   /** The same, without what somebody has already left hidden in this show. */
-  unsaid(show: Show): InShow[] {
-    return this.hidden(show).filter((which) => !this.#left[show.name]?.includes(which));
+  unsaid(show: Show, file: string | null): InShow[] {
+    return this.hidden(show).filter((which) => !this.#left[file ?? UNSAVED]?.includes(which));
   }
-  leave(show: Show) {
-    this.#left = { ...this.#left, [show.name]: this.hidden(show) };
-    localStorage.setItem(LEFT, JSON.stringify(this.#left));
+  leave(show: Show, file: string | null) {
+    this.#keep({ ...this.#left, [file ?? UNSAVED]: this.hidden(show) });
+  }
+  /** The show is in another file now: saved for the first time, or under another name. */
+  moved(from: string | null, to: string | null) {
+    const left = this.#left[from ?? UNSAVED];
+    if (from !== to && left) this.#keep({ ...this.#left, [to ?? UNSAVED]: left });
+  }
+  /** Another show without a file begins. */
+  begin() {
+    if (this.#left[UNSAVED]) this.#keep({ ...this.#left, [UNSAVED]: [] });
+  }
+  #keep(left: Record<string, Feature[]>) {
+    this.#left = left;
+    localStorage.setItem(LEFT, JSON.stringify(left));
   }
   /** The first start with switches. Before there were any everything showed, so whoever has used LightUsher keeps all of it; a new Mac begins with
    *  lights, scenes and cues. */
@@ -63,8 +76,8 @@ class Features {
 export const features = new Features();
 
 /** After an import: turns on what came in and was left ticked. What was unticked is hidden on purpose, so the bar does not ask about it again. */
-export function bring(what: Parts, off: InShow[], show: Show) {
+export function bring(what: Parts, off: InShow[], show: Show, file: string | null) {
   const hidden = features.hidden(what);
   hidden.filter((which) => !off.includes(which)).forEach((which) => features.set(which, true));
-  if (hidden.some((which) => off.includes(which))) features.leave(show);
+  if (hidden.some((which) => off.includes(which))) features.leave(show, file);
 }

@@ -327,6 +327,13 @@ class App {
     return !!(await this.load(() => { const merged = merge(this.show); return api.replaceShow({ ...merged, name }); }));
   }
 
+  /** Something may go by the beat: a tool on this Mac that does, or what runs right now, hidden or not. */
+  get beats(): boolean {
+    const effects = this.show.effects ?? [], counts = (m: Show["macros"][number]) => m.steps.some((s) => s.beats != null);
+    if ((features.on("songs") || features.on("macros")) && (effects.some((e) => e.beats) || this.show.macros.some(counts))) return true;
+    return effects.some((e) => e.beats && this.live?.effects?.includes(e.id)) || this.show.macros.some((m) => this.live?.macros.includes(m.id) && counts(m));
+  }
+
   /** What this window shows and does is not on the stage. */
   get apart() {
     return !!(this.status.practising || this.status.example);
@@ -407,12 +414,19 @@ class App {
       await this.travel(id);
     } else if (id === "save" || id === "saveAs") {
       await this.commitTyping();
-      this.attempt(id === "save" ? api.saveShowFile : api.saveShowAs);
+      const was = this.status.file.path;
+      if (await this.attempt(id === "save" ? api.saveShowFile : api.saveShowAs)) {
+        // The next status says which file it is in now.
+        setTimeout(() => features.moved(was, this.status.file.path), 600);
+      }
     } else if (id === "new" || id === "example" || id === "open" || id.startsWith("recent:")) {
       const recent = id.startsWith("recent:") ? this.status.file.recent[Number(id.slice(7))] : undefined;
       if (id.startsWith("recent:") && !recent) return;
       if (!(await this.mayReplace())) return;
-      if (id === "new") this.load(api.newShow);
+      if (id === "new") {
+        features.begin();
+        this.load(api.newShow);
+      }
       else if (id === "example") {
         if (await this.load(api.openExample)) this.tab = "Live";
       }

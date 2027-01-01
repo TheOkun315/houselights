@@ -371,6 +371,8 @@ pub fn handle(app: &AppHandle, id: &str) {
             show_window(app);
             let _ = app.emit("menu", id);
         }
+        // In the help window they belong to its search field: the show behind it stays as it is.
+        "undo" | "redo" if crate::help::takes(app, id) => {}
         // The UI handles these, because it may have a text field to undo in or unsaved input.
         "new" | "example" | "practice" | "open" | "save" | "saveAs" | "versions" | "cueSheet" | "handover" | "service" | "undo" | "redo" => {
             let _ = app.emit("menu", id);

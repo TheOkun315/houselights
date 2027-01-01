@@ -85,6 +85,7 @@
                 <b>{m.name}</b>
                 <small>{active ? t(m.repeat || m.song ? "live.runningPressToStop" : "live.running") : tn("live.steps", m.steps.length)}</small>
               </button>
+              {#if active && !m.repeat && !m.song}<button class="off" aria-label={t("live.stopMacro", { name: m.name })} onclick={() => app.perform({ do: "stopMacro", macro: m.id })}>{t("live.stop")}</button>{/if}
             </div>
           {/each}
         </div>

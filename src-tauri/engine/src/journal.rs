@@ -161,8 +161,9 @@ pub fn words(action: &Action, show: &Show) -> String {
         Action::StopCues => "Stop auto".into(),
         Action::LookBefore => "Look before".into(),
         Action::SafeLook => "Safe look".into(),
-        Action::RunMacro { r#macro } => {
-            format!("Macro {}", show.macros.iter().find(|m| m.id == *r#macro).map_or_else(|| r#macro.clone(), |m| m.name.clone()))
+        Action::RunMacro { r#macro } | Action::StopMacro { r#macro } => {
+            let name = show.macros.iter().find(|m| m.id == *r#macro).map_or(r#macro, |m| &m.name);
+            format!("{} {name}", if matches!(action, Action::StopMacro { .. }) { "Stop macro" } else { "Macro" })
         }
         Action::SetMaster { level: Some(level), .. } => format!("Master {}%", (level.clamp(0.0, 1.0) * 100.0).round()),
         Action::SetMaster { level: None, .. } => "Master".into(),

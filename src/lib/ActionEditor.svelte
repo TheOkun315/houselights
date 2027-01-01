@@ -40,6 +40,9 @@
         return { do: kind, cue: show.cues[0].id };
       case "runMacro":
         return { do: kind, macro: show.macros[0].id };
+      // Only the button beside a running macro does this: it is not offered here.
+      case "stopMacro":
+        return { do: kind, macro: "" };
       case "setMaster":
         return { do: kind, level, fade: 0 };
       case "blackout":

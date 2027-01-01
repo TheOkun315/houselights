@@ -16,7 +16,7 @@
     if (which === "presets" && !on) app.editingPreset = null;
     features.set(which, on);
     // Said right here, under the tick: the bar at the top does not ask about it as well.
-    if (!on) features.leave(app.show);
+    if (!on) features.leave(app.show, app.status.file.path);
   }
   const building = $derived(app.status.building);
   const times = $derived(building?.times.length ?? 0);
