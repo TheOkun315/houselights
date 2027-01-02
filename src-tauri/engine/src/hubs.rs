@@ -105,6 +105,8 @@ struct Kept {
     times: Vec<RoomTime>,
     /// Where the building is, for sunrise and sunset.
     place: Option<Place>,
+    /// The town that was picked for it, as it was shown; empty when its coordinates were typed.
+    place_name: String,
     /// Main hubs whose place another one has. One that comes back is made a repeater: two with one address are one too many.
     replaced: BTreeSet<String>,
     /// The moment (Unix seconds) whose set times were left out last, below zero when they come after all: for a hub that was away when it was said.
@@ -210,6 +212,8 @@ pub struct Building {
     pub clock: Option<HubClock>,
     /// Where the building is, or the city of this Mac's time zone, once a time goes by the sun.
     pub place: Option<Place>,
+    /// The town it is in, when that is known.
+    pub place_name: String,
     pub place_guessed: bool,
     /// Today's sunrise and sunset there, in Unix seconds.
     pub sun: Option<[i64; 2]>,
@@ -346,6 +350,7 @@ pub fn building() -> Building {
     Building {
         home_assistant,
         place,
+        place_name: if state.kept.place.is_some() { state.kept.place_name.clone() } else if by_sun { times::guess_name().to_owned() } else { String::new() },
         place_guessed: by_sun && state.kept.place.is_none(),
         sun: place.and_then(times::today),
         // One that has just been plugged in is there twice for a moment, over USB and still over Wi-Fi: the window takes each hub once.

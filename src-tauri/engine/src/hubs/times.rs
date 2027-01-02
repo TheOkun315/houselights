@@ -21,6 +21,9 @@ const SAY_CLOCK: Duration = Duration::from_secs(3600);
 /// A hub that still has other times after being told is told again after this, not at every word: it writes them down.
 const TELL_AGAIN: Duration = Duration::from_secs(60);
 
+/// Longer than any town with its state and country.
+const PLACE_NAME_MOST: usize = 120;
+
 /// Every week on these days, a room or the whole building goes on or off.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -53,11 +56,21 @@ pub struct Place {
 
 /// The city this Mac's time zone is named after, until somebody says where the building is.
 pub(super) fn guess() -> Option<Place> {
-    static GUESS: std::sync::OnceLock<Option<Place>> = std::sync::OnceLock::new();
-    *GUESS.get_or_init(|| {
+    guessed().as_ref().map(|(place, _)| *place)
+}
+
+/// What that city is called.
+pub(super) fn guess_name() -> &'static str {
+    guessed().as_ref().map_or("", |(_, name)| name)
+}
+
+fn guessed() -> &'static Option<(Place, String)> {
+    static GUESS: std::sync::OnceLock<Option<(Place, String)>> = std::sync::OnceLock::new();
+    GUESS.get_or_init(|| {
         let link = std::fs::read_link("/etc/localtime").ok()?;
-        let name = link.to_str()?.split_once("zoneinfo/")?.1.to_owned();
-        place_of(&std::fs::read_to_string("/usr/share/zoneinfo/zone.tab").ok()?, &name)
+        let zone = link.to_str()?.split_once("zoneinfo/")?.1.to_owned();
+        let place = place_of(&std::fs::read_to_string("/usr/share/zoneinfo/zone.tab").ok()?, &zone)?;
+        Some((place, zone.rsplit('/').next()?.replace('_', " ")))
     })
 }
 
@@ -96,15 +109,16 @@ pub(super) fn today(place: Place) -> Option<[i64; 2]> {
     Some([sun_at(noon, place, Sun::Rise)?, sun_at(noon, place, Sun::Set)?])
 }
 
-/// Where the building is, in degrees. The hub hears of it with its next times.
-pub fn set_place(north: f64, east: f64) -> Result<(), String> {
+/// Where the building is, in degrees, and the town that was picked for it, if one was. The hub hears of the place with its next times.
+pub fn set_place(north: f64, east: f64, name: &str) -> Result<(), String> {
     if !(north.abs() <= 90.0 && east.abs() <= 180.0) {
         return Err("That is no place on earth".into());
     }
     let mut state = state();
     let place = Some(Place { north: (north * 100.0).round() as i32, east: (east * 100.0).round() as i32 });
-    let old = std::mem::replace(&mut state.kept.place, place);
-    save_or(state, |kept| if kept.place == place { kept.place = old })
+    let name: String = name.trim().chars().filter(|c| !c.is_control()).take(PLACE_NAME_MOST).collect();
+    let old = (std::mem::replace(&mut state.kept.place, place), std::mem::replace(&mut state.kept.place_name, name.clone()));
+    save_or(state, |kept| if kept.place == place && kept.place_name == name { (kept.place, kept.place_name) = old })
 }
 
 /// What the hub does by itself counts only once it is saved: the window says it failed, so no light may come on by it later.
@@ -320,12 +334,12 @@ mod tests {
         use_folder(&folder);
         let evening = vec![time("18:00", &[7], None, true)];
         set_times(evening.clone()).unwrap();
-        set_place(33.0, -112.0).unwrap();
+        set_place(33.0, -112.0, "").unwrap();
         // The folder is gone, and a file is in its place: nothing can be written there.
         std::fs::remove_file(folder.join("building.json")).unwrap();
         std::fs::remove_dir(&folder).unwrap();
         std::fs::write(&folder, "").unwrap();
-        assert!(set_times(vec![time("03:00", &[], None, true)]).is_err() && set_place(1.0, 1.0).is_err());
+        assert!(set_times(vec![time("03:00", &[], None, true)]).is_err() && set_place(1.0, 1.0, "").is_err());
         let kept = state().kept.clone();
         std::fs::remove_file(&folder).unwrap();
         assert_eq!((kept.times, kept.place), (evening, Some(Place { north: 3300, east: -11200 })));
@@ -413,8 +427,8 @@ mod tests {
         use_folder(&folder);
         test_hub();
         test_light("00158D0001A2B3C4:1", "Porch", "Outside", true);
-        assert!(set_place(91.0, 0.0).is_err() && set_place(f64::NAN, 0.0).is_err());
-        set_place(33.4484, -112.074).unwrap();
+        assert!(set_place(91.0, 0.0, "").is_err() && set_place(f64::NAN, 0.0, "").is_err());
+        set_place(33.4484, -112.074, " Phoenix, Arizona ").unwrap();
         state().hubs[0].hub.program = "7".into();
         let by_sun = |sun, from| RoomTime { sun: Some(sun), from, ..time("22:00", &[1], None, true) };
         set_times(vec![by_sun(Sun::Set, -15), by_sun(Sun::Rise, 500), time("22:00", &[1], None, false), time("22:00", &[1], Some("Balcony"), true)]).unwrap();
@@ -433,7 +447,8 @@ mod tests {
         assert_eq!(next(sun_at(noon(29), place, Sun::Set).unwrap() - 15 * 60), [0; 0]);
         assert_eq!(next(noon(28) + 10 * 3600), [2]);
         // Another place is news for it; without the sun the place is not.
-        set_place(40.0, -112.0).unwrap();
+        assert_eq!(building().place_name, "Phoenix, Arizona");
+        set_place(40.0, -112.0, "").unwrap();
         assert!(says(&format!("TIMES:{label}:1:0:0:0:0:0"))[0].ends_with(":3:4000:-11200\n"));
         // An older program is told only what it knows, rather than nothing at all.
         state().hubs[0].hub.program = "6".into();
@@ -441,7 +456,7 @@ mod tests {
         assert!(asked[0].ends_with(":1\n") && asked[1..] == ["AT:2200:1:off:*\n"], "{asked:?}");
         assert!(!building().clock.unwrap().sun);
         use_folder(&folder);
-        assert_eq!(building().place, Some(Place { north: 4000, east: -11200 }));
+        assert_eq!((building().place, building().place_name.as_str()), (Some(Place { north: 4000, east: -11200 }), ""));
         std::fs::remove_dir_all(&folder).unwrap();
         test_over();
     }

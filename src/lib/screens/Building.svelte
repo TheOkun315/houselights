@@ -9,9 +9,9 @@
   import Fold from "../Fold.svelte";
   import { locale, message, t, tn } from "../i18n.svelte";
   import { Latest } from "../latest";
-  import { readPlace } from "../place";
   import Rooms from "../Rooms.svelte";
   import RoomsNext from "../RoomsNext.svelte";
+  import TownField from "../TownField.svelte";
 
   const building = $derived(app.status.building);
   // In the order they came, so a light does not jump away from under the pointer when its room is typed.
@@ -72,12 +72,7 @@
   const by = $derived(times.some((time) => time.sun));
   const place = $derived(building?.place);
   const hour = (at: number) => new Date(at * 1000).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" });
-  let noPlace = $state(false);
-  async function goTo(text: string) {
-    const at = readPlace(text);
-    noPlace = !at;
-    return at ? app.attempt(() => api.roomsPlace(...at)) : undefined;
-  }
+  const goTo = async (north: number, east: number, name: string) => (await app.attempt(async () => (await api.roomsPlace(north, east, name), true))) ?? false;
   const hubSays = $derived.by(() => {
     if (!main && !clock) return { bad: true, text: t("rooms.timesNoHub") };
     if (!clock) return { bad: true, text: t("rooms.timesOld") };
@@ -256,13 +251,12 @@
         {/each}
         {#if times.length && lights.some((l) => l.id.startsWith("ha:"))}<p class="muted small">{t("ha.times")}</p>{/if}
         {#if by}
-          <div class="row">
+          <div class="place">
             <label class="small" for="building-place">{t("rooms.place")}</label>
-            <DraftInput id="building-place" owner="place" value={place ? `${place.north / 100}, ${place.east / 100}` : ""} maxlength={60} placeholder="33.45, -112.07" save={(_, text) => goTo(text)} />
-            <span class="muted small grow" role="status">{building?.sun ? t("rooms.sunToday", { rise: hour(building.sun[0]), set: hour(building.sun[1]) }) : ""}</span>
+            <TownField id="building-place" value={building?.placeName || (place ? `${place.north / 100}, ${place.east / 100}` : "")} save={goTo} />
           </div>
-          {#if noPlace}<p class="small warn" role="alert">{t("rooms.notPlace")}</p>
-          {:else if building?.placeGuessed && place}<p class="muted small">{t("rooms.placeGuessed")}</p>{/if}
+          {#if building?.sun}<p class="muted small" role="status">{t("rooms.sunToday", { rise: hour(building.sun[0]), set: hour(building.sun[1]) })}</p>{/if}
+          {#if building?.placeGuessed && place}<p class="muted small">{t("rooms.placeGuessed")}</p>{/if}
         {/if}
         <div class="row">
           <button type="button" disabled={times.length >= 20} onclick={() => { changing = times.length; void change((all) => all.push({ at: "22:00", sun: null, from: 0, days: [], room: null, on: false })); }}>{t("clock.add")}</button>
@@ -397,6 +391,8 @@
   .time > button { margin-left: auto; }
   .days { display: flex; flex-wrap: wrap; gap: 4px; flex-basis: 100%; }
   .days button { min-width: 44px; padding-inline: 6px; }
+  .place { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .place label { line-height: 38px; }
   .hub { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .hub span { flex: 1; min-width: 180px; }
   .warn { color: var(--accent); }

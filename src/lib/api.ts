@@ -272,6 +272,8 @@ export type Status = {
     clock: { told: boolean; knowsTime: boolean; sun: boolean; next: number; rows: number[]; skipped: number; ran: number; lights: number; missed: number } | null;
     /** Where the building is, in hundredths of a degree; guessed from the time zone until somebody says. */
     place: { north: number; east: number } | null;
+    /** The town it is in, as it was picked, or the time zone's city; empty when only coordinates are known. */
+    placeName?: string;
     placeGuessed: boolean;
     /** Today's sunrise and sunset there, in Unix seconds, once a time goes by them. */
     sun: [number, number] | null;
@@ -441,7 +443,10 @@ export const roomsDescribe = (id: string, what: { name?: string; room?: string }
 /** Every week on these days (1 is Monday) a room, or the whole building (null), goes on or off. The main hub does it by itself. */
 /** `from`: so many minutes after sunrise or sunset, or before it when below 0. */
 export type RoomTime = { at: string; sun: "rise" | "set" | null; from: number; days: number[]; room: string | null; on: boolean };
-export const roomsPlace = (north: number, east: number) => invoke<void>("rooms_place", { north, east });
+export const roomsPlace = (north: number, east: number, name: string) => invoke<void>("rooms_place", { north, east, name });
+/** A town that what was typed can mean; `north` and `east` in hundredths of a degree, `country` as in "US". */
+export type Town = { name: string; region: string; country: string; north: number; east: number };
+export const findTown = (text: string) => invoke<Town[]>("find_town", { text });
 export const roomsTimes = (times: RoomTime[]) => invoke<void>("rooms_times", { times });
 export const roomsSkip = (at: number, skip: boolean) => invoke<void>("rooms_skip", { at, skip });
 export const roomsForget = (id: string) => invoke<void>("rooms_forget", { id });

@@ -50,6 +50,7 @@ pub mod show;
 pub mod started;
 pub mod song;
 pub mod store;
+pub mod towns;
 pub mod usb_reset;
 pub mod versions;
 pub mod web;

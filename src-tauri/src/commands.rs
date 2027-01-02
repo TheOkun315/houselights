@@ -117,6 +117,7 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         rooms_forget,
         rooms_times,
         rooms_place,
+        find_town,
         rooms_skip,
         hub_wifi,
         hub_wifi_same,
@@ -1417,10 +1418,16 @@ async fn rooms_times(times: Vec<houselights_engine::hubs::RoomTime>) -> Result<(
     houselights_engine::hubs::set_times(times)
 }
 
-/// Where the building is, in degrees north and east, for sunrise and sunset.
+/// Where the building is, in degrees north and east, for sunrise and sunset, and the town that was picked.
 #[tauri::command]
-async fn rooms_place(north: f64, east: f64) -> Result<(), String> {
-    houselights_engine::hubs::set_place(north, east)
+async fn rooms_place(north: f64, east: f64, name: String) -> Result<(), String> {
+    houselights_engine::hubs::set_place(north, east, &name)
+}
+
+/// The towns that what was typed can mean, in `plain` letters (place.ts). From a list in the app, so it needs no internet.
+#[tauri::command]
+async fn find_town(text: String) -> Result<Vec<houselights_engine::towns::Town>, String> {
+    houselights_engine::towns::find(&text)
 }
 
 /// Leaves out what is set for this one moment, or not after all.

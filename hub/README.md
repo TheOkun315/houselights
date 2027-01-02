@@ -55,7 +55,7 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
 - **Keep the key to the church's own panels and Mac.** Any device that has the building's key can switch every light.
 - **After a power cut** with no internet and the Mac off, set times wait until the hub learns the time. A restart without a power cut keeps the clock (hub program 18).
 - **Sunrise and sunset:** a set time can follow the sun, up to 120 minutes before or after. The main hub works out each day's
-  times itself from the building's coordinates, also with the Mac off; it needs hub program 7. UNTESTED on a real board.
+  times itself from where the building is (a town picked in LightUsher, or coordinates), also with the Mac off; it needs hub program 7. UNTESTED on a real board.
 - **When the main hub fails, a repeater takes over** (hub program 13). LightUsher tells it which lights there are, and the set times. It asks the main hub
   every 15 seconds whether it is there; after 50 seconds of silence it does the set times by itself, also with the Mac off. With Wi-Fi of its
   own it also does what LightUsher asks. When the main hub is back it steps back. Tried on real plugs (31 Dec 2026): with the main hub's radio off,

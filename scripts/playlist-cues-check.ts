@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { fromPlaylist, offers } from "../src/lib/playlistCues.ts";
 import { pastRows } from "../src/lib/pastCues.ts";
 import { find } from "../src/lib/find.ts";
-import { readPlace } from "../src/lib/place.ts";
+import { plain, readPlace } from "../src/lib/place.ts";
 
 const scene = (id: string, name: string) => ({ id, name });
 const show = {
@@ -66,6 +66,7 @@ assert.deepEqual(past.map((r) => [r.scene, r.use]), [["walk", true], ["sermon", 
 assert.deepEqual(fromPlaylist(show, past, { replace: true, follow: false }, newId).cues.map((c) => [c.name, c.scene]), [["Welcome", "walk"], ["worship", "worship"], ["Walk out", "walk"]]);
 assert.deepEqual(["33.448, -112.074", "33.44838° N, 112.07404° W", "-33.9 151.2", "33.4, 212", "33", "", "33°26'54\"N 112°04'26\"W", "Phoenix", "33.45 N, 112.07 N", "33.45 N, -112.07 E", "33.45 S 151.2 E", "33.45, -112.07 (church)"].map(readPlace),
   [[33.448, -112.074], [33.44838, -112.07404], [-33.9, 151.2], null, null, null, null, null, null, null, [-33.45, 151.2], null]);
+assert.deepEqual(["São Paulo", "St. John's", "Đà Lạt", "  Winston-Salem, NC ", "서울", "Coeur d’Alene"].map(plain), ["sao paulo", "st johns", "da lat", "winston salem nc", "서울", "coeur dalene"]);
 const names = (text: string) => find({ ...show, macros: [{ id: "m", name: "Big WORSHIP end" }] } as any, text).map((f) => f.key);
 assert.deepEqual(names("wor"), ["scene worship", "scene quiet", "macro m"]);
 assert.deepEqual([names("oracion"), names("reflective wor"), names(" 2"), names("ship"), names("zzz"), names("...")], [["scene oracion"], ["scene quiet"], ["cue c2"], ["scene worship", "scene quiet", "macro m"], [], []]);

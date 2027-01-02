@@ -6,6 +6,16 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.102.0
+
+**Sunrise and sunset by your town, instead of coordinates.** In **Building › Set times**, type a city with its state or country beside
+**The building is at**, such as "Salem, Oregon" or "salem or", and press it in the list.
+
+- About 172,000 towns of the whole world are in the app, so the search works without internet. Towns from about 1,000 people up are in it; for a
+  smaller one, pick a neighbour: the sun sets there at nearly the same time.
+- Coordinates pasted from a map still work. Until a town is picked, it is the city of the Mac's time zone, and the field now says which one that is.
+- The towns are from GeoNames (geonames.org, CC BY 4.0).
+
 ## 0.101.0
 
 **The Building screen folds, like Remote.** The rooms' buttons stay on top; the parts that are set up once are one line each.

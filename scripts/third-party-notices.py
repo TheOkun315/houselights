@@ -30,7 +30,8 @@ out = ["# Third-party notices", "",
        "## Data and fonts", "",
        "- **Open Fixture Library** (open-fixture-library.org): the built-in fixture library "
        "(`src-tauri/engine/assets/open-fixture-library.zip`), MIT License.",
-       "- **Inter** (rsms/inter), the touch panels' typeface: SIL Open Font License 1.1, "
+       "- **GeoNames** (www.geonames.org): the towns that Building's set times search (`src-tauri/engine/assets/towns.zip`, made smaller by `scripts/towns.ts`), Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0).
+- **Inter** (rsms/inter), the touch panels' typeface: SIL Open Font License 1.1, "
        "see `panel/firmware/tools/fonts/Inter-LICENSE.txt`.",
        "- **Material Symbols Rounded** (Google), a subset for the panels' icons: Apache License 2.0, "
        "see `panel/firmware/tools/fonts/MaterialSymbols-LICENSE.txt`.", "",

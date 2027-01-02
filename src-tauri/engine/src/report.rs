@@ -127,7 +127,7 @@ fn without_private(value: &mut Value) {
                     "handover" if !value.is_null() => *value = "(left out)".into(),
                     // Sunrise and sunset would tell where, too.
                     "place" | "sun" if value.is_object() || value.is_array() => *value = "(left out)".into(),
-                    "network" | "ssid" | "pin" | "password" if value.as_str().is_some_and(|text| !text.is_empty()) => *value = "(left out)".into(),
+                    "network" | "ssid" | "pin" | "password" | "placeName" if value.as_str().is_some_and(|text| !text.is_empty()) => *value = "(left out)".into(),
                     _ => without_private(value),
                 }
             }
@@ -163,7 +163,7 @@ mod tests {
             "messages": [{ "text": "Come to the nursery" }],
             "here": [{ "text": "Come to the nursery door" }],
             "handover": { "text": "The key is under the mat", "at": 1 },
-            "building": { "place": { "north": 3345, "east": -11207 }, "sun": [1798295400, 1798331220], "times": [{ "sun": "set" }] },
+            "building": { "place": { "north": 3345, "east": -11207 }, "placeName": "Salem, Oregon", "sun": [1798295400, 1798331220], "times": [{ "sun": "set" }] },
             "file": { "path": format!("{}/Documents/Service.json", home.display()) },
         });
         let to = folder.join("Report.zip");
@@ -178,7 +178,7 @@ mod tests {
         for i in 0..zip.len() {
             zip.by_index(i).unwrap().read_to_string(&mut everything).unwrap();
         }
-        for private in ["86421357", "70529", "Office Wi-Fi", "nursery", "the mat", "3345", "1798295400", "somebody/", "somebody else"] {
+        for private in ["86421357", "70529", "Office Wi-Fi", "nursery", "the mat", "3345", "Salem", "1798295400", "somebody/", "somebody else"] {
             assert!(!everything.contains(private), "{private} is in the report");
         }
         for helps in ["Lobby", NOTE_DONE, "\"sun\": \"set\"", "10.0.0.9", "~/Documents/Service.json", "day 20", "the end", "crashed"] {
