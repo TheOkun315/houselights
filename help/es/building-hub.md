@@ -20,6 +20,20 @@ El primer hub es el principal. Los demás son repetidores que llevan su señal m
 ## Agregar un interruptor sin la Mac
 Mantén presionado un segundo el botón pequeño BOOT en la placa del hub principal. Durante dos minutos puede unirse un interruptor o enchufe en modo de emparejamiento. Mantenlo presionado otra vez para terminar.
 
+## Sin LightUsher: la página propia del hub
+1. Presiona un momento el botón pequeño BOOT en la placa del hub. Su pantalla muestra un código.
+2. Un hub nuevo también abre su propia red Wi-Fi pequeña; la pantalla muestra su nombre, y el código es su contraseña. Únete con tu teléfono. Un hub que ya está en tu Wi-Fi muestra una dirección: ábrela en un navegador.
+3. En la página, elige la red Wi-Fi, agrega luces y ponles nombre, y permite o desconecta LightUsher y Home Assistant. Las dos pueden usar el hub al mismo tiempo.
+
+El código sirve diez minutos. Para agregar ese hub a LightUsher, abre **Edificio**: aparece allí. Escribe un código y presiona **Agregar este hub**.
+
+## Dos maneras de empezar de nuevo
+- **Olvidar Wi-Fi y aplicaciones** en la página del hub conserva las luces y sus nombres.
+- **Borrar todo** en esa página también olvida todas las luces. Lo confirmas manteniendo presionado el botón del hub 3 segundos. Sin la página: mantén presionado el botón 10 segundos, suéltalo y mantenlo presionado otra vez 3 segundos.
+
+## Si hay dos hubs principales
+Las luces solo escuchan a un hub principal. Cuando LightUsher ve dos, lo avisa en Edificio. Pulsa **Conservar este** en el hub al que responden tus luces. El otro pasa a ser repetidor.
+
 ## Si el hub principal se rompe
 Presiona **Convertir en hub principal** en un repetidor. Toma las luces y horas programadas del otro.
 

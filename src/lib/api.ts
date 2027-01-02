@@ -260,6 +260,8 @@ export type Status = {
     hubs: BuildingHub[];
     /** Hubs on Wi-Fi that do not answer now. */
     away: { id: string; name: string }[];
+    /** Hubs on the network that can be added with the code on their screen. */
+    strangers?: { id: string; name: string }[];
     /** `reached`: what switches it is there, a hub, or Home Assistant for its own (their ids begin with "ha:"). */
     lights: { id: string; name: string; room: string; on: boolean | null; silent: boolean; reached: boolean }[];
     homeAssistant: { status: "notConfigured" | "connecting" | "connected" | "notReached" | "signInRefused" | "invalidReply" | "privateFileError"; address: string };
@@ -279,7 +281,8 @@ export type Status = {
   /** The panel program version LightUsher carries, for updates over Wi-Fi. */
   panelProgram?: number;
   /** Boards on USB with a panel's chip but no panel program; program installs over USB by device. */
-  blankBoards?: { device: string; kind: string; id: string; known: string | null; hub: string | null }[];
+  /** `chip`: its chip, as in "esp32c3", when it has no program and said so. */
+  blankBoards?: { device: string; kind: string; id: string; known: string | null; hub: string | null; chip?: string | null }[];
   /** Boards on USB that do a hub's Wi-Fi. */
   wifiBoards?: { device: string; program: number; hasHub: boolean; canUpdate: boolean }[];
   installs?: Record<string, { percent: number; done: boolean; error: string | null; silent: boolean }>;
@@ -456,7 +459,7 @@ export const haAdd = (ids: string[]) => invoke<void>("ha_add", { ids });
 export const signalWord = (dbm: number) => (dbm >= -67 ? "strong" : dbm >= -75 ? "fair" : "weak");
 /** A building hub. `wifi` is null for a program that knows none. */
 export type BuildingHub = {
-  id: string; name: string; main: boolean; program: string; usb: boolean; canUpdate: boolean; twoBoards: boolean; standsIn: boolean | null; notJoined: boolean; canTakePlace: boolean; lights: number | null;
+  id: string; name: string; main: boolean; program: string; usb: boolean; canUpdate: boolean; twoBoards: boolean; standsIn: boolean | null; notJoined: boolean; canTakePlace: boolean; unanswered: boolean; lights: number | null;
   wifi: { state: "off" | "joining" | "on" | "no-network" | "wrong-password"; address: string; signal: number | null; network: string } | null;
 };
 /** Over USB only; afterwards the hub needs no cable to this Mac. An empty network turns its Wi-Fi off. */
@@ -466,6 +469,7 @@ export const hubName = (id: string, name: string) => invoke<void>("hub_name", { 
 export const hubMain = (id: string, main: boolean) => invoke<void>("hub_main", { id, main });
 /** The main hub of the same network, with every light, in the place of the old one. */
 export const hubTakePlace = (id: string) => invoke<void>("hub_take_place", { id });
+export const hubJoin = (id: string, code: string) => invoke<void>("hub_join", { id, code });
 export const hubForget = (id: string) => invoke<void>("hub_forget", { id });
 /** Puts the hub program on a new board on USB. */
 /** What LightUsher does on this Mac, whatever show is open. `atLogin` is null where macOS cannot say. */

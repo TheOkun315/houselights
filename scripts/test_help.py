@@ -117,6 +117,9 @@ class Help(unittest.TestCase):
     def test_bold_words_are_the_app_s_words(self):
         for lang in PAGES:
             values = set(strings(lang).values())
+            # The hub's own page has words of its own, in these two languages.
+            with open(os.path.join(ROOT, "hub", "page", "page.html"), encoding="utf-8") as page:
+                values |= set(re.findall(r':"((?:[^"\\\\]|\\\\.)*)"', page.read()))
             patterns = [re.compile(re.sub(r"\\\{\w+\\\}", ".+", re.escape(v))) for v in values
                         if "{" in v and len(re.sub(r"\{\w+\}|\W", "", v)) > 3]
             starts = [v.split("{")[0].strip(" (¿") for v in values if "{" in v]

@@ -17,6 +17,14 @@
   const rooms = $derived([...new Set(lights.map((l) => l.room).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
   const hubs = $derived(building?.hubs ?? []);
   const away = $derived(building?.away ?? []);
+  /** Hubs on the network that are not this LightUsher's: the code on their screen adds them. */
+  const strangers = $derived(building?.strangers ?? []);
+  let codes = $state<Record<string, string>>({}), adding = $state<string | null>(null);
+  async function addHub(id: string) {
+    adding = id;
+    if ((await app.attempt(() => api.hubJoin(id, codes[id] ?? ""))) !== undefined) delete codes[id];
+    adding = null;
+  }
   const mains = $derived(hubs.filter((h) => h.main).length);
 
   // Set times. The hub does them by itself, so what is shown of them is what it said.
@@ -65,6 +73,9 @@
   // The repeater that is to become the main hub: asked first, then under way.
   let taking = $state<{ id: string; busy: boolean } | null>(null);
 
+  /** One of two main hubs that both have lights, here or away: only one of them may stay. */
+  const rival = (h: api.BuildingHub) => h.main && h.canTakePlace && !!h.lights;
+
   async function takePlace(id: string) {
     taking = { id, busy: true };
     await app.attempt(() => api.hubTakePlace(id));
@@ -99,7 +110,8 @@
 
   // Boards on USB that say nothing: new ones, or a hub whose USB is stuck. A 4" panel's board looks the same until it is asked what it is.
   const panelIds = $derived(new Set((app.status.wifiPanels ?? []).map((p) => p.id)));
-  const boards = $derived((app.status.blankBoards ?? []).filter((b) => b.hub != null || (b.kind === "4-inch panel" && b.known == null && !panelIds.has(b.id))));
+  // One without a program says which chip it is: an ESP32-S3 is a touch panel's.
+  const boards = $derived((app.status.blankBoards ?? []).filter((b) => b.hub != null || /^esp32c/.test(b.chip ?? "") || (!b.chip && (b.kind === "4-inch panel" && b.known == null && !panelIds.has(b.id)))));
   /** An ordinary ESP32 may be a hub's Wi-Fi board, or a touch panel: only the person knows. */
   const maybeWifi = $derived((app.status.blankBoards ?? []).filter((b) => b.kind === "2.8-inch panel" && b.known == null));
   const wifiBoards = $derived(app.status.wifiBoards ?? []);
@@ -211,6 +223,7 @@
         </div>
       {/if}
       <h2>{t("rooms.hubsTitle")}</h2>
+      {#if hubs.some(rival) && !taking?.busy}<p class="small warn" role="alert">{t("hubs.twoMain")}</p>{/if}
       {#each hubs as h (h.id)}
         <div class="hub">
           <DraftInput owner={h.id} value={h.name} maxlength={20} aria-label={t("rooms.hubName")} placeholder={t("rooms.hubName")} save={(id, name) => app.attempt(() => api.hubName(id, name))} />
@@ -225,14 +238,15 @@
           <!-- Two main hubs would be two networks. One with lights stays: as a helper it would forget them. -->
           {#if h.main && mains > 1 && h.lights === 0}<button type="button" class={h.usb && !h.wifi?.network ? "primary" : "quiet"} title={t("rooms.hubHelperHelp")} onclick={() => app.attempt(() => api.hubMain(h.id, false))}>{t("rooms.hubMakeHelper")}</button>{/if}
           {#if updating}<!-- The main hub may be away for its update: nobody takes its place now. -->
-          {:else if h.canTakePlace && taking?.id !== h.id}<button type="button" class={mains === 0 ? "primary" : "quiet"} disabled={!!taking?.busy} onclick={() => (taking = { id: h.id, busy: false })}>{t("rooms.hubMakeMain")}</button>
+          {:else if rival(h) && h.unanswered}<span class="small warn">{t("hubs.noAnswer")}</span>
+          {:else if h.canTakePlace && taking?.id !== h.id}<button type="button" class={mains === 0 || rival(h) ? "primary" : "quiet"} disabled={!!taking?.busy} onclick={() => (taking = { id: h.id, busy: false })}>{t(rival(h) ? "hubs.keepMain" : "rooms.hubMakeMain")}</button>
           {:else if !h.main && mains === 0 && !h.canTakePlace}<button type="button" class="quiet" title={t("rooms.hubMainHelp")} onclick={() => app.attempt(() => api.hubMain(h.id, true))}>{t("rooms.hubMakeMain")}</button>{/if}
         </div>
         {#if taking?.id === h.id}
           <div class="row">
-            <span class="small grow" role="status">{t(taking.busy ? "hubs.taking" : mains === 0 ? "hubs.takeGone" : "hubs.takeSwap")}</span>
+            <span class="small grow" role="status">{t(taking.busy ? "hubs.taking" : rival(h) ? "hubs.keepHint" : mains === 0 ? "hubs.takeGone" : "hubs.takeSwap")}</span>
             {#if !taking.busy}
-              <button type="button" class="primary" onclick={() => takePlace(h.id)}>{t("rooms.hubMakeMain")}</button>
+              <button type="button" class="primary" onclick={() => takePlace(h.id)}>{t(rival(h) ? "hubs.keepMain" : "rooms.hubMakeMain")}</button>
               <button type="button" class="quiet" onclick={() => (taking = null)}>{t("modal.cancel")}</button>
             {/if}
           </div>
@@ -248,6 +262,16 @@
           </div>
         {/if}
       {/each}
+      {#each strangers as h (h.id)}
+        <div class="hub">
+          <b>{h.name}</b>
+          <span class="muted small" role="status">{t("hubs.stranger")}</span>
+          <!-- Not a form of its own: it stands inside the window's. -->
+          <input class="code" placeholder={t("hubs.code")} aria-label={t("hubs.code")} maxlength={9} autocomplete="off" spellcheck="false" bind:value={codes[h.id]}
+            onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); void addHub(h.id); } }} />
+          <button type="button" class="primary" disabled={adding !== null || (codes[h.id] ?? "").replace(/[^a-z0-9]/gi, "").length !== 8} onclick={() => addHub(h.id)}>{t("hubs.addHub")}</button>
+        </div>
+      {/each}
       {#each away as h (h.id)}
         <div class="hub">
           <b>{h.name}</b>
@@ -260,6 +284,10 @@
           {#if b.hub != null}
             <p><b>{b.hub}</b> <span class="bad-text small">{t("hubs.stuck")}</span></p>
             <button class="quiet" title={t("hubs.againHint")} onclick={() => install(b.device)}>{t("hubs.again")}</button>
+          {:else if b.chip}
+            {const helper = $derived(b.chip === "esp32c3")}
+            <p><b>{t("hubs.emptyBoard", { chip: b.chip.toUpperCase().replace("ESP32", "ESP32-") })}</b> <span class="muted small">{t(helper ? "hubs.emptyHelper" : "hubs.emptyMain")}</span></p>
+            <button class="primary" onclick={() => install(b.device, helper)}>{t(helper ? "hubs.wifiInstall" : "hubs.install")}</button>
           {:else}
             <p><b>{t("hubs.newBoard")}</b> <span class="muted small">{t("hubs.newBoardHint")}</span></p>
             <button class="primary" onclick={() => install(b.device)}>{t("hubs.install")}</button>

@@ -6,6 +6,29 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.100.0
+
+**A building hub can stand on its own.** It now has a web page, so it can be set up with a phone and used without LightUsher, for example with Home Assistant alone.
+Hub program 24, its Wi-Fi board's program 4. Tried on two real hubs, the main one among them, and with both programs on a Mac; **not yet tried**: joining the hub's own little Wi-Fi with a real phone.
+
+- **Press the button on the hub's board briefly** and its screen shows a code, good for ten minutes. A new hub opens a little Wi-Fi network of its own, with that code as the password;
+  one that is on your Wi-Fi shows its address. The page is in English and Spanish.
+- **On the page:** choose the Wi-Fi (one that does not work is given up, and the one before comes back), add, name, switch and remove lights, and allow or disconnect LightUsher and Home
+  Assistant. Both can use the hub at the same time, and the lights stay whatever you change.
+- **Two ways to start over:** "Forget Wi-Fi and apps" keeps the lights; "Erase everything" also forgets them, and has to be confirmed with the button on the hub.
+- **LightUsher lists hubs it finds on the network** on Building, and adds one with the code from its screen. No cable needed.
+- **The hub knows what its lights are called**, and a name given on its page is the name in LightUsher too.
+- **The hub's screen shows Home Assistant** beside LightUsher.
+- A XIAO ESP32-C5 finds the board that does its Wi-Fi on either pair of pins, D6 and D7 or D9 and D10, so that it fits the printed base. Not tried on a real board yet.
+- **Changing the main hub no longer stops halfway** when the old one is on Wi-Fi with two boards: its last answer was lost, and the building was left without a main hub (the others kept the
+  lights going, and the button on Building repaired it).
+- **Two main hubs can be settled.** When two hubs were both set as the main one, neither could be picked on Building, and a third that took the place sent only one of them away. Now
+  Building says so, one button keeps the right one, and every other one becomes a repeater, now or when it is plugged in again.
+- **A new board without any program is found.** An empty ESP32-C3 starts over every second or two and drops off USB each time, so LightUsher never offered to set it up. Now it says which
+  board it is, and whether it becomes the hub (MAIN) or its Wi-Fi board (HELPER).
+- **The hub's screen is half as bright**, and its picture moves by a dot every five minutes, so that it does not burn in.
+- Everything said on the page travels encrypted, with a key made for each visit. Ordinary parts of it were reviewed by ChatGPT, and what it found was fixed before this release.
+
 ## 0.99.2
 
 - **A building hub has its own button for adding a switch or plug**: the small BOOT button on its board, held for a second. It works with the Mac off too. Its light and its screen

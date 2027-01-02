@@ -61,12 +61,16 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
   own it also does what LightUsher asks. When the main hub is back it steps back. Tried on real plugs (31 Dec 2026): with the main hub's radio off,
   14 of 14 orders were confirmed, most within 0.12 s. Meanwhile nothing new can join, and a press on a wall switch shows up to 20 seconds
   later. A set time that comes before it is sure that the main hub is gone is done as soon as it is (hub program 18; real boards: 23 seconds late).
-  UNTESTED: hours without the main hub, and room panels, which look for whichever hub is the main one.
+  With a main hub held off for 42 minutes two repeaters carried out 75 of 75 orders and both set times to the second (31 Dec 2026).
+  UNTESTED: days without the main hub, and room panels, which look for whichever hub is the main one.
 - **Home Assistant** can switch the hubs' lights too, also with the Mac off, with the add-on in [home-assistant/](home-assistant/README.md) (hub program 19).
 - **A hub that hears nobody starts again by itself** (hub program 17). After 2 of some 190 restarts the first real hub was deaf: it sent, but Zigbee threw away all that
   came in, and nobody took what it sent. The next start put it right. So a hub that has asked its lights in vain for a minute starts again; if that does not help (every
   light may be off at the wall), after ten minutes, an hour, and every six hours. The cause is not found yet, but there are fewer restarts: until 0.99.1 every time LightUsher opened a hub's USB port it started
   the hub again. Since hub program 20 it also puts itself right while something is being added. Seen on a real hub on 31 Dec 2026: lamps back 20 seconds after it began.
+- **Two main hubs are one too many.** Lights listen to one of them only. Building says so when it sees two; **Keep this one** keeps the one the lights answer, and the others become repeaters, now or
+  when they are plugged in again. A hub that no light answers cannot be kept: plug in the other one first. Tried on real boards (1 Jan 2027). With both plugged in, the wrong one overhears the lights'
+  answers to the other, and is then not told apart: choose the one that switches them.
 - **A main hub that is broken for good can be replaced without adding a single light again** (hub program 14). Once a day, and when lights have come or gone,
   the main hub gives LightUsher a copy of its place on the network: its Zigbee address, the network's key and the list of who is there. The
   hub seals it with the hubs' own key; LightUsher keeps it in `main-hub-copy.json`, which only this user of the Mac can read. **Building › Make it the
@@ -77,6 +81,16 @@ A hub needs a computer once. Afterwards it hangs anywhere on any USB charger, an
   6 of 6 again after a power cut, and the same on the way back. The button changed two real hubs' places and back, 12 of 12 orders each time.
   A hub that steps down takes a new Zigbee address (hub program 16), for the other one now has its old one, and joins as a repeater within a minute or so. From a
   C5 to a C6 it goes as well: 70 of 70 orders. UNTESTED: a copy that is months old, wall switches.
+
+## Its own page (without LightUsher)
+
+A short press of the BOOT button (C6: pin 9, XIAO ESP32-C5: pin 28) shows a code of eight letters and digits for ten minutes. Without a Wi-Fi the hub opens a network of its own,
+`LightUsher-XXXX`, with the code as its password; its address there is `http://192.168.4.1`. On a Wi-Fi the page is at the hub's address. Over USB, `PAGE` is the same press and
+`CODE:` says the code. The page (`page/page.html`, packed by `page/make.py`) speaks the same lines as LightUsher, over a WebSocket: see the top of `firmware/src/main.cpp`.
+
+Login: both sides make a key for the visit (X25519, `link/x25519.h`) and prove the code, hashed a thousand times; five wrong codes close the page. Every line after that is hidden and
+sealed. Somebody who recorded a visit and finds out its code later still cannot read it. The page itself comes over plain http, as on most devices at home: somebody who can change
+what the network carries while you use it could change the page. On the hub's own network that takes the code.
 
 ## Trying the first one with a wall switch
 

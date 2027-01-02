@@ -5,6 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 PIO="${PIO:-$HOME/.platformio/penv/bin/pio}"
+python3 page/make.py
 "$PIO" run -d firmware -e xiao -e c6mini &
 hub=$!
 "$PIO" run -d front -e esp32 -e c3

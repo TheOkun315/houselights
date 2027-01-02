@@ -2,10 +2,11 @@
 
     python3 hub/firmware/host/test_hub.py        (about half a minute; LightUsher may stay open: its port is not used)
 """
-import calendar, hashlib, hmac, math, os, socket, subprocess, sys, tempfile, time, unittest
+import calendar, gzip, hashlib, hmac, math, os, socket, subprocess, sys, tempfile, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.setdefault("HUB_PORT", "7713"))
+WEB = int(os.environ.setdefault("WEB_PORT", "7790"))
 HUB = os.path.join(HERE, f"../.pio/host/hub{PORT}")
 KEY = "00112233445566778899aabbccddeeff"
 ALL = []
@@ -78,6 +79,125 @@ class Caller(Lines):
         self.net.sendall(line.encode() + b"\n")
 
 
+def curve(k, u=9):
+    """X25519, RFC 7748."""
+    p = 2 ** 255 - 19
+    k = int.from_bytes(k, "little") & ~7 & (1 << 255) - 1 | 1 << 254
+    a, b, c, d = 1, u, 0, 1
+    for t in range(254, -1, -1):
+        if k >> t & 1:
+            a, b, c, d = b, a, d, c
+        e, f, g, h = a + c, a - c, b + d, b - d
+        ee, ff, i, j = e * e % p, f * f % p, h * e % p, g * f % p
+        w = ee - ff
+        b, d, a, c = (i + j) ** 2 % p, u * (i - j) ** 2 % p, ee * ff % p, w * (ee + 121665 * w) % p
+        if k >> t & 1:
+            a, b, c, d = b, a, d, c
+    return (a * pow(c, p - 2, p) % p).to_bytes(32, "little")
+
+
+class Browser(Lines):
+    """A browser with the hub's own page open: a WebSocket, and after the code everything under seal."""
+
+    def __init__(self, code=None):
+        self.net = socket.create_connection(("127.0.0.1", WEB), 3)
+        self.net.settimeout(0.05)
+        ALL.append(self.net)
+        self.net.sendall(b"GET /talk HTTP/1.1\r\nHost: hub\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n")
+        self.raw, self.session, self.sent, self.got = b"", None, 0, 0
+        while b"\r\n\r\n" not in self.raw:
+            self.raw += self.net.recv(1000)
+        head, self.raw = self.raw.split(b"\r\n\r\n", 1)
+        assert b"s3pPLMBiTxaQ9kYGzzhZRbK+xOo=" in head, head  # the example of the standard
+        super().__init__(self.receive)
+        self.challenge = self.until("CHALLENGE:")[10:]
+        if code:
+            k = self.mac(code.encode(), self.challenge.encode())
+            for _ in range(1000):
+                k = self.mac(code.encode(), k)
+            mine = os.urandom(32)
+            self.send(f"PAGE:{curve(mine).hex()}")
+            door = self.until("DOOR:", 2)
+            self.answer = None
+            if door:
+                halves = f"{curve(mine).hex()}:{door[5:]}".encode()
+                self.send(f"OPEN:{self.mac(k, b'page:' + halves).hex()}")
+                self.answer = self.until("OK:page:", 2)
+            if self.answer:
+                assert self.answer[8:] == self.mac(k, b"house:" + halves).hex()
+                shared = curve(mine, int.from_bytes(bytes.fromhex(door[5:]), "little") & (1 << 255) - 1)
+                self.session = self.mac(k, b"session:" + shared.hex().encode())
+                early, self.rest = self.rest, b""  # what it said in the same breath is under seal already
+                self.rest = self.open(early)
+
+    @staticmethod
+    def mac(key, text):
+        return hmac.new(key, text, hashlib.sha256).digest()
+
+    def hide(self, to, number, text):
+        out = b""
+        for i in range(0, len(text), 32):
+            out += bytes(a ^ b for a, b in zip(text[i:i + 32], self.mac(self.session, f"{to}:{number}:{i // 32}".encode())))
+        return out
+
+    def seal(self, to, number, hidden):
+        return self.mac(self.session, f"seal:{to}:{number}:{hidden}".encode()).hex()[:32]
+
+    def receive(self):
+        try:
+            more = self.net.recv(4096)
+            if not more:
+                return None
+            self.raw += more
+        except TimeoutError:
+            pass
+        except OSError:
+            return None
+        out = b""
+        while len(self.raw) > 1:
+            size, at = self.raw[1], 2
+            if size == 126:
+                size, at = int.from_bytes(self.raw[2:4], "big"), 4
+            if len(self.raw) < at + size:
+                break
+            text, self.raw = self.raw[at:at + size], self.raw[at + size:]
+            if self.session is None:
+                out += text
+                continue
+            out += self.open(text)
+        return out
+
+    def open(self, text):
+        out = b""
+        for line in text.splitlines():  # the tests' lines fit in one message
+            _, hidden, seal = line.decode().split(":")
+            assert seal == self.seal("h", self.got, hidden)
+            out += self.hide("h", self.got, bytes.fromhex(hidden))
+            self.got += 1
+        return out
+
+    def send(self, text):
+        text, mask = text.encode(), os.urandom(4)
+        size = bytes([0x80 | len(text)]) if len(text) < 126 else bytes([0xFE]) + len(text).to_bytes(2, "big")
+        self.net.sendall(b"\x81" + size + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(text)))
+
+    def say(self, line):
+        hidden = self.hide("p", self.sent, line.encode()).hex()
+        self.send(f"SEAL:{hidden}:{self.seal('p', self.sent, hidden)}")
+        self.sent += 1
+
+
+def get(path, **more):
+    with socket.create_connection(("127.0.0.1", WEB), 3) as net:
+        net.settimeout(3)
+        net.sendall(f"GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n".encode())
+        all = b""
+        while more := net.recv(4096):
+            all += more
+    head, body = all.split(b"\r\n\r\n", 1)
+    return head.decode(), body
+
+
 class TheHub(unittest.TestCase):
     program = HUB
     PATIENCE = 10
@@ -102,6 +222,12 @@ class TheHub(unittest.TestCase):
         self.type(f"NET:Church\tlong enough\t{KEY}")
         self.assertEqual(self.usb.until("OK:wifi"), "OK:wifi")
         time.sleep(0.2)
+
+    def test_the_screens_picture_moves_without_loss(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        program = here + "/../.pio/host/test_screen"
+        subprocess.run(["c++", "-std=c++17", "-I", here + "/../include", here + "/test_screen.cpp", "-o", program], check=True)
+        self.assertIn("whole in all 9 places", subprocess.run([program], check=True, capture_output=True, text=True).stdout)
 
     def test_usb_sets_up_wifi_and_says_how_it_went(self):
         self.start()
@@ -487,6 +613,183 @@ class TheHub(unittest.TestCase):
         self.start(self.folder, HUB_KEEP="1")
         time.sleep(1)
         self.assertFalse(os.path.exists(file))
+
+    def press(self, seconds=0.2):
+        button = os.path.join(self.folder, "button")
+        open(button, "w").close()
+        time.sleep(seconds)
+        os.remove(button)
+        time.sleep(0.15)
+
+    def code(self):
+        """What the screen shows is also said over USB."""
+        return self.usb.until("CODE:")[5:]
+
+    def test_page_sets_the_hub_up_without_lightusher(self):
+        self.start(HUB_KEEP="1")
+        time.sleep(0.5)
+        with self.assertRaises(OSError):
+            get("/")
+        self.press()
+        head, body = get("/")
+        self.assertIn("200 OK", head)
+        self.assertIn(b"LightUsher hub", gzip.decompress(body))
+        code = self.code()
+        self.assertRegex(code, "^[A-HJKMNP-Z2-9]{8}$")
+        self.assertEqual(get("/code")[1].decode(), code, "on its own network it tells who is there, for that took the code already")
+        self.assertIn("404", get("/other")[0])
+        page = Browser(code)
+        page.say("HELLO")
+        self.assertEqual(page.until("APPS:"), "APPS:0:0:0:0")
+        self.assertRegex(page.until("HELLO:"), ":main:Hub$")
+        page.say("SCAN")
+        self.assertEqual([page.until("SEEN:") for _ in range(4)], ["SEEN:Church\t-50\t1", "SEEN:Elsewhere\t-65\t1", "SEEN:Café\t-80\t0", "SEEN:"])
+        page.say("WIFI:Church\twrong one")
+        self.assertTrue(page.until("OK:wifi"))
+        time.sleep(0.5)
+        page.say("HELLO")
+        self.assertTrue(page.until("WIFI:xiao\twrong-password"))
+        page.say("WIFI:Church\tlong enough")
+        self.assertEqual(page.until("WIFI:xiao\ton", 6), "WIFI:xiao\ton\t127.0.0.1\t-58\tChurch")
+        time.sleep(2)
+        # LightUsher's key is not this hub's, and nobody else gets in either.
+        self.assertEqual(Caller().until("ERR:"), "ERR:wrong key")
+        self.assertEqual(Caller(key="").until("ERR:"), "ERR:wrong key")
+        # Home Assistant gets a key of its own.
+        page.say("HOUSE")
+        self.assertEqual(page.until("ERR:"), "ERR:Home Assistant is off")
+        page.say("APP:home:on")
+        self.assertEqual(page.until("APPS:"), "APPS:0:0:1:0")
+        page.say("HOUSE")
+        _, house, chip, address = page.until("HOUSE:").split(":")
+        self.assertTrue(len(house) == 64 and len(chip) == 12 and address == "127.0.0.1")
+        home = Caller(prove=False)
+        home.say(f"KEY:{proof('ha:' + home.challenge + ':127.0.0.1', house)}:{'ab' * 16}")
+        self.assertEqual(home.until("OK:key:"), "OK:key:" + proof("house:" + "ab" * 16, house))
+        # A light, by the page alone, with a name.
+        page.say("PAIR:60")
+        light = page.until("LIGHT:")[6:].rsplit(":", 1)[0]
+        page.say(f"SET:{light}:on")
+        self.assertTrue(page.until(f"LIGHT:{light}:on"))
+        self.assertTrue(home.until(f"LIGHT:{light}:on"))
+        page.say(f"CALL:{light}\tLámpara\tHall")
+        self.assertEqual(page.until("CALLED:"), f"CALLED:{light}\tLámpara\tHall")
+        page.say("NET:x\ty\tz")
+        self.assertEqual(page.until("ERR:"), "ERR:not from here")
+        page.say("APP:home:off")
+        self.assertIsNone(home.until("never", 2), "hung up on")
+        # After a restart all of it is still there, and the page is closed again.
+        self.stop()
+        self.start(self.folder, HUB_KEEP="1")
+        self.assertTrue(self.usb.until("WIFI:xiao\ton", 6))
+        time.sleep(0.5)
+        self.assertEqual(Browser("ABCDEFGH").answer, None)
+        self.press()
+        code = self.code()
+        page = Browser(code)
+        page.say("NAMES")
+        self.assertEqual(page.until("CALLED:"), f"CALLED:{light}\tLámpara\tHall")
+        # A network that does not work is given up, and the one before comes back: also after a power cut, for only what worked is kept.
+        page.say("WIFI:Elsewhere\tlong enough")
+        self.assertTrue(page.until("OK:wifi"))
+        self.assertTrue(self.usb.until("WIFI:xiao\tno-network", 3) or self.usb.until("WIFI:xiao\tjoining", 1))
+        self.assertTrue(self.usb.until("WIFI:xiao\ton\t127.0.0.1\t-58\tChurch", 9))
+        time.sleep(0.5)
+        page = Browser(code)
+        self.assertTrue(page.answer)
+        page.say("RESET:apps")
+        self.assertEqual(page.until("OK:"), "OK:restarting")
+        self.hub.wait(5)
+        self.stop()
+        self.start(self.folder, HUB_KEEP="1")
+        self.type("LIGHTS")
+        self.assertTrue(self.usb.until(f"LIGHT:{light}:"), "the lights stay")
+        self.type("HELLO")
+        self.assertEqual(self.usb.until("WIFI:"), "WIFI:xiao\toff\t\t\t")
+
+    def test_page_keeps_lightusher_and_home_assistant_apart(self):
+        self.on_wifi(HUB_KEEP="1")
+        host = Caller()
+        self.assertTrue(host.until("OK:key:"))
+        derived = proof("home-assistant")
+        home = Caller(prove=False)
+        home.say(f"KEY:{proof('ha:' + home.challenge + ':127.0.0.1', derived)}:{'ab' * 16}")
+        self.assertTrue(home.until("OK:key:"))
+        self.press()
+        self.assertIn("204", get("/code")[0], "on the building's network nobody is told the code")
+        page = Browser(self.code())
+        page.say("APPS")
+        self.assertEqual(page.until("APPS:"), "APPS:1:1:1:1")
+        page.say("HOUSE")
+        self.assertEqual(page.until("HOUSE:").split(":")[1], derived, "the same code that LightUsher copies")
+        page.say("APP:lightusher:off")
+        self.assertIsNone(host.until("never", 2), "hung up on")
+        self.assertEqual(Caller().until("ERR:"), "ERR:wrong key")
+        home.say("LIGHTS")
+        self.assertTrue(home.until("LIGHTS:"), "and Home Assistant noticed nothing")
+        again = Caller(prove=False)
+        again.say(f"KEY:{proof('ha:' + again.challenge + ':127.0.0.1', derived)}:{'ab' * 16}")
+        self.assertTrue(again.until("OK:key:"))
+
+    def test_page_lets_nobody_guess_or_meddle(self):
+        self.on_wifi()
+        self.assertEqual(Browser("ABCDEFGH").answer, None)
+        self.press()
+        code = self.code()
+        for _ in range(4):
+            self.assertIsNone(Browser("WRONGONE").answer)
+        page = Browser(code)
+        self.assertTrue(page.answer)
+        # A line that was said before, or changed on the way, ends it.
+        hidden = page.hide("p", 0, b"LIGHTS").hex()
+        line = f"SEAL:{hidden}:{page.seal('p', 0, hidden)}"
+        page.send(line)
+        self.assertEqual(page.until("LIGHTS:"), "LIGHTS:0")
+        page.send(line)
+        self.assertIsNone(page.until("never", 2))
+        for _ in range(5):
+            self.assertIsNone(Browser("WRONGONE").answer)
+        self.assertIsNone(Browser(code).answer, "five wrong ones, and the code is worth nothing")
+        host = Caller()
+        self.assertTrue(host.until("OK:key:"), "LightUsher has nothing to do with that")
+        host.say("RESET:all")
+        self.assertEqual(host.until("ERR:"), "ERR:unknown command")
+
+    def test_erasing_everything_takes_the_button_twice(self):
+        self.start(HUB_KEEP="1")
+        time.sleep(0.3)
+        self.type("PAIR:60")
+        self.assertTrue(self.usb.until("LIGHT:"))
+        # A button that is stuck is no answer to the page's question either.
+        open(os.path.join(self.folder, "button"), "w").close()
+        time.sleep(0.5)
+        os.remove(os.path.join(self.folder, "button"))
+        time.sleep(0.2)
+        page = Browser(self.code())
+        button = os.path.join(self.folder, "button")
+        open(button, "w").close()
+        time.sleep(0.5)
+        page.say("RESET:all")
+        time.sleep(4)
+        self.assertIsNone(self.hub.poll(), "held since before it was asked")
+        os.remove(button)
+        time.sleep(0.5)
+        self.press(1.5)
+        self.assertIsNone(self.hub.poll(), "let go too soon")
+        self.press(3.4)
+        self.assertEqual(self.hub.wait(3), 7)
+        self.stop()
+        self.start(self.folder, HUB_KEEP="1")
+        self.type("LIGHTS")
+        self.assertEqual(self.usb.until("LIGHT"), "LIGHTS:0")
+        # And without the page: ten seconds, let go, and once more.
+        self.type("PAIR:60")
+        self.assertTrue(self.usb.until("LIGHT:"))
+        self.press(10.5)
+        time.sleep(0.3)  # quicker than anybody's finger it would be taken for a bounce
+        self.assertIsNone(self.hub.poll())
+        self.press(3.4)
+        self.assertEqual(self.hub.wait(3), 7)
 
     def test_its_own_button_lets_switches_in(self):
         self.start(HUB_KEEP="1")
@@ -1023,10 +1326,10 @@ class TwoBoards(TheHub):
         self.type(f"NET:Church\tlong enough\t{KEY}")
         self.assertEqual(self.usb.until("WIFI:xiao\ton"), "WIFI:xiao\ton\t127.0.0.1\t-58\tChurch")
         self.type("HELLO")
-        self.assertEqual(self.usb.until("FRONT:"), "FRONT:3\tesp32")
+        self.assertEqual(self.usb.until("FRONT:"), "FRONT:4\tesp32")
         self.type("NET:\t\t")
         self.assertTrue(self.usb.until("WIFI:xiao\toff"))
-        self.assertTrue(self.said.until("HELLO:houselights-hub-wifi:3:esp32:none"))
+        self.assertTrue(self.said.until("HELLO:houselights-hub-wifi:4:esp32:none"))
 
     def test_either_board_may_start_again(self):
         self.on_wifi(HUB_KEEP="1")
@@ -1065,6 +1368,14 @@ class TwoBoards(TheHub):
         self.start_front()
         self.assertTrue(self.usb.until("WIFI:xiao\tjoining", 6))
         self.assertTrue(self.usb.until("WIFI:xiao\ton", 6))
+        self.assertTrue(Caller().until("OK:key:"))
+
+    def test_the_wires_may_be_on_the_other_pins(self):
+        self.start(HUB_WIRED_AT="3")
+        self.assertTrue(self.usb.until("FRONT:4\tesp32", 6))
+        self.type(f"NET:Church\tlong enough\t{KEY}")
+        self.assertTrue(self.usb.until("WIFI:xiao\ton\t127.0.0.1", 6))
+        time.sleep(0.2)
         self.assertTrue(Caller().until("OK:key:"))
 
     def test_strangers_make_room(self):
@@ -1113,7 +1424,7 @@ class TwoBoardsOnBadWires(TwoBoards):
     PATIENCE = 40
 
 
-SHARED = ("test_nobody_gets", "test_lights_over_wifi", "test_two_who", "test_a_program_arrives", "test_lights_go_on")
+SHARED = ("test_page", "test_nobody_gets", "test_lights_over_wifi", "test_two_who", "test_a_program_arrives", "test_lights_go_on")
 for board in (TwoBoards, TwoBoardsOnBadWires):  # what the wires have nothing to do with is not tried again
     for each in dir(TheHub):
         if each.startswith("test_") and each not in vars(TwoBoards) and not each.startswith(SHARED):

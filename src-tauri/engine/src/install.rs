@@ -172,7 +172,7 @@ fn percent(done_before: usize, size: usize, current: usize, steps: usize, total:
 
 /// Writes `program` to the board at `device`, then restarts it. `report` gets the percentage done.
 pub fn install(device: &str, program: Program, report: &mut dyn FnMut(u8)) -> Result<(), String> {
-    let mut flasher = connect(device)?;
+    let mut flasher = connect_soon(device)?;
     let chip = flasher.chip();
     let pieces = program.pieces(chip)?;
     if chip == Chip::Esp32c5 && flasher.flash_detect().ok().flatten().is_some_and(|room| room.size() < HUB_FLASH) {
@@ -194,6 +194,17 @@ pub fn install(device: &str, program: Program, report: &mut dyn FnMut(u8)) -> Re
     flasher.connection().reset_after(true, chip).map_err(|e| format!("Written, but the board did not restart: {e}. Unplug it and plug it in again."))?;
     report(100);
     Ok(())
+}
+
+/// As `connect`, for a board that may be between two starts: one without a program drops off USB every second or two.
+fn connect_soon(device: &str) -> Result<Flasher, String> {
+    let until = std::time::Instant::now() + Duration::from_secs(6);
+    loop {
+        match connect(device) {
+            Err(_) if std::time::Instant::now() < until => std::thread::sleep(Duration::from_millis(100)),
+            result => return result,
+        }
+    }
 }
 
 /// Opens the board at `device` and talks to its loader.

@@ -33,5 +33,6 @@ struct Preferences {
   bool getBool(const char *k, bool other) { return kept.count(k) ? kept[k] == "1" : other; }
   void putLong64(const char *k, int64_t v) { putString(k, std::to_string(v).c_str()); }
   int64_t getLong64(const char *k, int64_t other) { return kept.count(k) ? atoll(kept[k].c_str()) : other; }
+  void clear() { kept.clear(), save(); }
   bool remove(const char *k) { bool was = kept.erase(k); return save(), was; }
 };

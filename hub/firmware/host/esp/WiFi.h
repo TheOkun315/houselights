@@ -2,7 +2,8 @@
 #include "Arduino.h"
 enum { WIFI_REASON_NO_AP_FOUND = 201, WIFI_REASON_AUTH_FAIL = 202, WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT = 15, WIFI_REASON_HANDSHAKE_TIMEOUT = 204 };
 enum { WIFI_POWER_8_5dBm = 34 };
-enum { WIFI_OFF, WIFI_STA, WIFI_PS_MIN_MODEM, WIFI_ALL_CHANNEL_SCAN, WIFI_FAST_SCAN, ARDUINO_EVENT_WIFI_STA_DISCONNECTED, ARDUINO_EVENT_WIFI_STA_GOT_IP, WIFI_SCAN_RUNNING = -1 };
+enum { WIFI_AUTH_OPEN = 0 };
+enum { WIFI_OFF, WIFI_STA, WIFI_AP, WIFI_AP_STA, WIFI_PS_MIN_MODEM, WIFI_ALL_CHANNEL_SCAN, WIFI_FAST_SCAN, ARDUINO_EVENT_WIFI_STA_DISCONNECTED, ARDUINO_EVENT_WIFI_STA_GOT_IP, WIFI_SCAN_RUNNING = -1 };
 typedef int WiFiEvent_t;
 struct WiFiEventInfo_t { struct { uint8_t reason; } wifi_sta_disconnected; };
 struct IPAddress {
@@ -38,8 +39,19 @@ struct FakeWiFi {
     lookAt = millis();
     return WIFI_SCAN_RUNNING;
   }
-  int scanComplete() { return millis() - lookAt < 100 ? WIFI_SCAN_RUNNING : getenv("HUB_MOVED") ? 0 : 1; }
+  int scanComplete() { return millis() - lookAt < 100 ? WIFI_SCAN_RUNNING : around ? around = 0, 3 : getenv("HUB_MOVED") ? 0 : 1; }
   void scanDelete() {}
+  // A look around finds three networks, one of them open.
+  int around = 0;
+  int scanNetworks(bool) { return lookAt = millis(), around = 1, WIFI_SCAN_RUNNING; }
+  String SSID() { return std::string(on ? "Church" : ""); }
+  String SSID(int i) { return std::string(i ? i > 1 ? "Café" : "Elsewhere" : "Church"); }
+  int RSSI(int i) { return -50 - 15 * i; }
+  int encryptionType(int i) { return i == 2 ? 0 : 3; }
+  // The hub's own network, which here is this Mac: "own" says what it is called and its password.
+  bool softAP(const char *name, const char *password) { return std::ofstream("own") << name << "\t" << password << "\n", true; }
+  bool softAPdisconnect(bool) { return ::remove("own"), true; }
+  IPAddress softAPIP() { return {"127.0.0.1"}; }
   void begin(const char *name, const char *password, int channel = 0, const uint8_t * = nullptr) {
     std::ofstream("tries", std::ios::app) << (channel ? "join\n" : "search\n");
     if (getenv("HUB_MOVED")) return;

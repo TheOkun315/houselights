@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LightUsher hub</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--bg:#15171b;--card:#1f2227;--line:#353a42;--text:#eef0f3;--soft:#a9b0ba;--gold:#f2b65c;--red:#ff8f84}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif}
+main{max-width:34rem;margin:0 auto;padding:1rem;display:grid;gap:1rem}
+h1{font-size:1.35rem;margin:.25rem 0 0}h2{font-size:1.05rem;margin:0}p{margin:0}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem;display:grid;gap:.75rem}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:8px;border:1px solid #4a515c;background:#2a2e35;padding:.4rem .8rem}
+input,select{width:100%;background:#14161a}button{cursor:pointer}button.main{background:var(--gold);border-color:var(--gold);color:#211603;font-weight:600}
+button.on{border-color:var(--gold);color:var(--gold);font-weight:600}button.bad{border-color:#8d4a44;color:var(--red)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.soft{color:var(--soft);font-size:.92rem}.bad{color:var(--red)}.row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.row>.grow{flex:1;min-width:9rem}
+.light{border-top:1px solid var(--line);padding-top:.75rem;display:grid;gap:.5rem}#code{font:600 1.6rem/1.2 ui-monospace,monospace;letter-spacing:.2em;text-align:center;text-transform:uppercase}
+label{display:grid;gap:.25rem;font-size:.92rem;color:var(--soft)}label input,label select{color:var(--text);font-size:1rem}
+textarea{width:100%;height:5rem;font:12px ui-monospace,monospace;background:#14161a;color:var(--soft);border:1px solid var(--line);border-radius:8px}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1 id="title">LightUsher hub</h1>
+<p id="news" role="status" class="soft"></p><a id="there" hidden style="color:var(--gold)"></a>
+<form id="door"><section>
+<p data-t="press"></p>
+<label><span data-t="code"></span><input id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+<button class="main" data-t="open"></button></section></form>
+<div id="in" hidden style="display:grid;gap:1rem">
+<section id="wifi"><h2 data-t="wifi"></h2><p id="net"></p>
+<button id="look" data-t="change"></button>
+<form id="join" hidden style="display:grid;gap:.75rem"><label><span data-t="network"></span><select id="nets"></select></label>
+<label id="otherrow" hidden><span data-t="othername"></span><input id="other" maxlength="32" autocapitalize="none" autocomplete="off"></label>
+<label><span data-t="password"></span><input id="word" type="password" maxlength="63" autocomplete="off"></label>
+<label class="row" style="display:flex"><input id="see" type="checkbox" style="width:22px;min-height:22px"><span data-t="see"></span></label>
+<button class="main" data-t="connect"></button></form></section>
+<section id="lights"><h2 data-t="lights"></h2><p id="none" class="soft" data-t="none"></p><div id="list" style="display:grid;gap:.75rem"></div>
+<button id="add" class="main" data-t="add"></button><p id="adding" class="soft" hidden></p></section>
+<section id="apps"><h2 data-t="apps"></h2><p class="soft" data-t="both"></p>
+<div class="row"><div class="grow"><b>LightUsher</b><p id="lu" class="soft"></p></div><button id="luoff" data-t="disconnect"></button></div>
+<div class="row"><div class="grow"><b>Home Assistant</b><p id="ha" class="soft"></p></div><button id="haswitch"></button></div>
+<button id="hacode" data-t="hacode"></button><div id="codebox" hidden style="display:grid;gap:.5rem"><p class="soft" data-t="hapaste"></p><textarea id="text" readonly></textarea></div></section>
+<section><h2 data-t="thishub"></h2><label><span data-t="name"></span><input id="name" maxlength="20"></label>
+<button id="forget" data-t="forget"></button><p class="soft" data-t="forgetnote"></p>
+<button id="erase" class="bad" data-t="erase"></button><p class="soft" data-t="erasenote"></p></section></div>
+</main><script>
+"use strict";
+const T={en:{press:"On the hub, press its button briefly. Its screen then shows a code.",code:"Code on the hub's screen",open:"Open",wifi:"Wi-Fi",change:"Choose a Wi-Fi network",network:"Network",othername:"Name of the network",
+password:"Password",see:"Show the password",connect:"Connect",lights:"Lights and plugs",none:"None yet.",add:"Add a light or plug",apps:"Apps",both:"Both can use the hub at the same time. Its lights stay, whatever you change here.",
+disconnect:"Disconnect",hacode:"Show the code for Home Assistant",hapaste:"Copied, if your browser allows it. In Home Assistant, add the integration “LightUsher building hub” and paste this. Keep it to yourself. After changing names, copy it again.",
+thishub:"This hub",name:"Name",forget:"Forget Wi-Fi and apps",forgetnote:"Keeps the lights and their names.",erase:"Erase everything",erasenote:"Also forgets every light. You confirm it with the button on the hub.",
+wrong:"That code is not right. Look at the hub's screen again: after five tries it needs a new one.",closed:"The hub shows no code now. Press its button briefly and type the new one.",gone:"The hub does not answer. Trying again…",
+lost:"No connection. Are you on the same Wi-Fi as the hub? Reload this page to try again.",on:"On",off:"Off",unknown:"On or off?",room:"Room",remove:"Remove",sure:"Press again to remove",adding:"Put the light or plug in pairing mode now. {n} s left.",stop:"Stop adding",
+here:"Connected",away:"Allowed, not connected now",notlu:"Not set up. In LightUsher, open Building. This hub is listed there: add it with the code {c}",notha:"Off",turnon:"Turn on",turnoff:"Turn off",luask:"LightUsher can then no longer use this hub until you add it again. Press again to disconnect.",
+neton:"Connected to {n}. Address: {a}",netoff:"Not connected yet.",other:"Another name…",looking:"Looking for networks…",trying:"Trying {n}. This can take a minute…",netbad:"That did not work: wrong password?",netnone:"That network was not found.",
+netdone:"Connected to {n}. From now on the hub is at http://{a}. Go back to your own Wi-Fi and open that.",forgetask:"Press again to forget Wi-Fi and apps",restarting:"The hub starts again. Press its button to set it up.",
+hold:"Now hold the button on the hub for 3 seconds. Its screen counts. If you do nothing for a minute, nothing is erased.",repeater:"This hub is a repeater. Lights and apps are set up on the main hub.",nodo:"The hub did not do that: ",noscan:"No networks came back. Try again.",openit:"Open it there"},
+es:{press:"En el hub, presiona su botón un momento. Su pantalla muestra un código.",code:"Código de la pantalla del hub",open:"Abrir",wifi:"Wi-Fi",change:"Elegir una red Wi-Fi",network:"Red",othername:"Nombre de la red",
+password:"Contraseña",see:"Mostrar la contraseña",connect:"Conectar",lights:"Luces y enchufes",none:"Todavía ninguno.",add:"Agregar una luz o un enchufe",apps:"Aplicaciones",both:"Las dos pueden usar el hub al mismo tiempo. Sus luces se quedan, cambies lo que cambies aquí.",
+disconnect:"Desconectar",hacode:"Mostrar el código para Home Assistant",hapaste:"Copiado, si tu navegador lo permite. En Home Assistant, agrega la integración «LightUsher building hub» y pega esto. No lo compartas. Si cambias nombres, cópialo otra vez.",
+thishub:"Este hub",name:"Nombre",forget:"Olvidar Wi-Fi y aplicaciones",forgetnote:"Conserva las luces y sus nombres.",erase:"Borrar todo",erasenote:"También olvida todas las luces. Lo confirmas con el botón del hub.",
+wrong:"Ese código no es correcto. Mira otra vez la pantalla del hub: después de cinco intentos necesita uno nuevo.",closed:"El hub no muestra ningún código ahora. Presiona su botón un momento y escribe el nuevo.",gone:"El hub no responde. Intentando otra vez…",
+lost:"Sin conexión. ¿Estás en la misma red Wi-Fi que el hub? Vuelve a cargar la página para intentarlo otra vez.",on:"Encendida",off:"Apagada",unknown:"¿Encendida?",room:"Sala",remove:"Quitar",sure:"Presiona otra vez para quitar",adding:"Pon ahora la luz o el enchufe en modo de emparejamiento. Quedan {n} s.",stop:"Dejar de agregar",
+here:"Conectada",away:"Permitida, no conectada ahora",notlu:"Sin configurar. En LightUsher, abre Edificio. Este hub aparece allí: agrégalo con el código {c}",notha:"Apagada",turnon:"Activar",turnoff:"Desactivar",luask:"LightUsher ya no podrá usar este hub hasta que lo agregues otra vez. Presiona otra vez para desconectar.",
+neton:"Conectado a {n}. Dirección: {a}",netoff:"Todavía sin conexión.",other:"Otro nombre…",looking:"Buscando redes…",trying:"Probando {n}. Puede tardar un minuto…",netbad:"No funcionó: ¿contraseña incorrecta?",netnone:"No se encontró esa red.",
+netdone:"Conectado a {n}. Desde ahora el hub está en http://{a}. Vuelve a tu Wi-Fi y abre esa dirección.",forgetask:"Presiona otra vez para olvidar Wi-Fi y aplicaciones",restarting:"El hub se reinicia. Presiona su botón para configurarlo.",
+hold:"Ahora mantén presionado el botón del hub 3 segundos. Su pantalla cuenta. Si no haces nada durante un minuto, no se borra nada.",repeater:"Este hub es un repetidor. Las luces y aplicaciones se configuran en el hub principal.",nodo:"El hub no lo hizo: ",noscan:"No llegó ninguna red. Inténtalo otra vez.",openit:"Abrirlo allí",
+"no room for that name":"no hay espacio para ese nombre","what name?":"ese nombre no es posible","network and password":"revisa la red y la contraseña","on or off?":"¿encender o apagar?","which light?":"esa luz ya no está","no Zigbee network":"no hay red Zigbee","only the main hub lets new switches in":"solo el hub principal agrega luces","Home Assistant is off":"Home Assistant está apagado"}};
+const lang=(navigator.language||"en").startsWith("es")?"es":"en",t=(k,v={})=>T[lang][k].replace(/\{(\w)\}/g,(_,x)=>v[x]);
+document.documentElement.lang=lang;const $=i=>document.getElementById(i);
+document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
+
+// SHA-256 and HMAC by hand: a browser lends its own only to https pages.
+const K=[],H0=[];for(let n=2,c=0;c<64;n++){let p=true;for(let i=2;i*i<=n;i++)if(n%i==0){p=false;break}if(p){const f=x=>(x-Math.floor(x))*2**32|0;if(c<8)H0.push(f(Math.sqrt(n)));K.push(f(Math.cbrt(n)));c++}}
+function sha(m){const l=m.length,b=new Uint8Array((l+72)&~63);b.set(m);b[l]=128;const v=new DataView(b.buffer);v.setUint32(b.length-4,l*8);const h=H0.slice(),w=new Int32Array(64),r=(x,n)=>x>>>n|x<<32-n;
+for(let o=0;o<b.length;o+=64){for(let i=0;i<64;i++)w[i]=i<16?v.getInt32(o+i*4):w[i-16]+w[i-7]+(r(w[i-15],7)^r(w[i-15],18)^w[i-15]>>>3)+(r(w[i-2],17)^r(w[i-2],19)^w[i-2]>>>10)|0;
+let[a,c,d,e,f,g,j,k]=h;for(let i=0;i<64;i++){const x=k+(r(f,6)^r(f,11)^r(f,25))+(f&g^~f&j)+K[i]+w[i]|0,y=(r(a,2)^r(a,13)^r(a,22))+(a&c^a&d^c&d)|0;k=j;j=g;g=f;f=e+x|0;e=d;d=c;c=a;a=x+y|0}
+[a,c,d,e,f,g,j,k].forEach((x,i)=>h[i]=h[i]+x|0)}const out=new Uint8Array(32),z=new DataView(out.buffer);h.forEach((x,i)=>z.setInt32(i*4,x));return out}
+const enc=new TextEncoder,dec=new TextDecoder,join=(a,b)=>{const c=new Uint8Array(a.length+b.length);c.set(a);c.set(b,a.length);return c},B=x=>typeof x=="string"?enc.encode(x):x;
+function mac(key,text){const k=new Uint8Array(64);k.set(B(key));return sha(join(k.map(x=>x^92),sha(join(k.map(x=>x^54),B(text)))))}
+// X25519, RFC 7748: a key for this visit that nobody who listens can work out.
+const P=2n**255n-19n;function curve(k,u){const num=b=>b.reduceRight((n,x)=>n<<8n|BigInt(x),0n),m=n=>((n%P)+P)%P;k=Uint8Array.from(k);k[0]&=248;k[31]=k[31]&127|64;const s=num(k),x=u?num(u)&(1n<<255n)-1n:9n;let a=1n,b=x,c=0n,d=1n;
+for(let t=254n;t>=0n;t--){const r=s>>t&1n;if(r)[a,b,c,d]=[b,a,d,c];const e=m(a+c),f=m(a-c),g=m(b+d),h=m(b-d),ee=e*e%P,ff=f*f%P,i=h*e%P,j=g*f%P,w=m(ee-ff);b=m(i+j)**2n%P;d=x*(m(i-j)**2n%P)%P;a=ee*ff%P;c=w*(ee+121665n*w)%P;if(r)[a,b,c,d]=[b,a,d,c]}
+let i=1n,n=P-2n,q=c;while(n){if(n&1n)i=i*q%P;q=q*q%P;n>>=1n}let o=a*i%P;return Uint8Array.from({length:32},()=>{const y=Number(o&255n);o>>=8n;return y})}
+const hex=b=>[...b].map(x=>x.toString(16).padStart(2,"0")).join(""),unhex=s=>Uint8Array.from(s.match(/../g)||[],x=>parseInt(x,16));
+function hide(s,to,n,b){const out=new Uint8Array(b.length);let k;for(let i=0;i<b.length;i++){if(i%32==0)k=mac(s,`${to}:${n}:${i/32}`);out[i]=b[i]^k[i%32]}return out}
+const seal=(s,to,n,h)=>hex(mac(s,`seal:${to}:${n}:${h}`)).slice(0,32);
+
+let ws,code="",session,said,heard,mine,halves,rest,tries=0,ping,main=true,chip="",wifi={},apps=[0,0,0,0],lights=new Map,names=new Map,pairEnds=0,wanted="",fresh=false,wants="";
+const news=(x,bad)=>{$("there").hidden=true;$("news").textContent=x;$("news").className=bad?"bad":"soft"};
+function say(line){if(!session)return;const h=hex(hide(session,"p",said,B(line)));ws.send(`SEAL:${h}:${seal(session,"p",said++,h)}`)}
+function talk(){clearInterval(ping);session=mine=undefined;rest="";let k,plain=new Uint8Array;ws=new WebSocket(`ws://${location.host}/talk`);const own=ws;
+ws.onmessage=e=>{if(own!=ws)return;rest+=e.data;for(let i;(i=rest.indexOf("\n"))>=0;){const l=rest.slice(0,i);rest=rest.slice(i+1);
+if(session){const m=l.match(/^SEAL:([0-9a-f]*):([0-9a-f]{32})$/);if(!m||seal(session,"h",heard,m[1])!=m[2])return own.close();plain=join(plain,hide(session,"h",heard++,unhex(m[1])));
+for(let j;(j=plain.indexOf(10))>=0;){const x=dec.decode(plain.slice(0,j));plain=plain.slice(j+1);hear(x)}}
+else if(l.startsWith("HELLO:"))hear(l);
+else if(l.startsWith("CHALLENGE:")){k=mac(code,l.slice(10));for(let j=0;j<1000;j++)k=mac(code,k);mine=crypto.getRandomValues(new Uint8Array(32));own.send("PAGE:"+hex(curve(mine)))}
+else if(l.startsWith("DOOR:")){halves=hex(curve(mine))+":"+l.slice(5);own.send("OPEN:"+hex(mac(k,"page:"+halves)))}
+else if(l.startsWith("OK:page:")){if(l.slice(8)!=hex(mac(k,"house:"+halves)))return own.close();session=mac(k,"session:"+hex(curve(mine,unhex(halves.slice(65)))));said=heard=0;tries=0;enter()}
+else if(l.startsWith("ERR:")){code="";leave(t(l=="ERR:closed"?"closed":"wrong"),true)}}};
+ws.onclose=()=>{if(own!=ws)return;clearInterval(ping);session=undefined;$("in").inert=true;if(!code)return;if(++tries>20)return leave(t("lost"),true);if(!wanted)news(t("gone"));setTimeout(()=>own==ws&&code&&talk(),2000)}}
+function enter(){$("door").hidden=true;$("in").hidden=false;$("in").inert=false;if(!wanted)news("");lights.clear();names.clear();say("HELLO");say("LIGHTS");say("NAMES");ping=setInterval(()=>say("HELLO"),4000)}
+function leave(x,bad){code="";$("door").hidden=false;$("in").hidden=true;news(x,bad);$("code").value="";$("code").focus()}
+function hear(l){const[kind]=l.split(":",1),r=l.slice(kind.length+1);
+if(kind=="HELLO"){const p=r.split(":");chip=p[2];main=p[3]=="main";const n=p.slice(4).join(":");$("title").textContent=n;document.title=n;if(document.activeElement!=$("name"))$("name").value=n;$("lights").hidden=$("apps").hidden=!main;if(!main&&session&&!wanted)news(t("repeater"))}
+else if(kind=="WIFI"){const p=r.split("\t");wifi={state:p[1],at:p[2],net:p[4]};showWifi()}
+else if(kind=="APPS"){apps=r.split(":").map(Number);showApps()}
+else if(kind=="LIGHT"){const i=r.lastIndexOf(":");lights.set(r.slice(0,i),r.slice(i+1));showLights()}
+else if(kind=="LIGHTS")showLights();
+else if(kind=="FORGOT"){for(const i of[...lights.keys()])if(i==r||i.startsWith(r+":")){lights.delete(i);names.delete(i)}showLights()}
+else if(kind=="CALLED"&&r){const p=r.split("\t");if(p[1]||p[2])names.set(p[0],[p[1],p[2]]);else names.delete(p[0]);showLights()}
+else if(kind=="PAIRING"||l.startsWith("OK:pairing ")){const n=parseInt(kind=="PAIRING"?r:l.slice(11));pairEnds=n?Date.now()+n*1000:0;showAdding()}
+else if(kind=="SEEN")seen(r);
+else if(kind=="HOUSE"){const[k,c,a]=r.split(":"),o={};lights.forEach((_,i)=>o[i]=names.get(i)||["",""]);$("text").value="LightUsher-1-"+hex(enc.encode(JSON.stringify({key:k,hubs:{[c]:a},lights:o})));$("codebox").hidden=false;$("text").select();try{document.execCommand("copy")}catch{}}
+else if(l=="OK:hold"){code="";leave(t("hold"))}
+else if(l=="OK:restarting"){code="";leave(t("restarting"))}
+else if(kind=="ERR")news(t("nodo")+(T[lang][r]||r),true)}
+function showWifi(){$("net").textContent=wifi.state=="on"?t("neton",{n:wifi.net,a:wifi.at}):t("netoff");if(!wanted)return;
+if(wifi.state=="on"&&wifi.net==wanted){news(t("netdone",{n:wanted,a:wifi.at}));const a=$("there");a.href="http://"+wifi.at;a.textContent=t("openit");a.hidden=false;wanted="";$("join").hidden=true}
+else if(wifi.net==wanted&&(wifi.state=="wrong-password"||wifi.state=="no-network"))news(t(wifi.state=="no-network"?"netnone":"netbad"),true);
+else if(wifi.net!=wanted){wanted="";$("join").hidden=false}}
+let scanEnds;function seen(r){clearTimeout(scanEnds);const s=$("nets");if(fresh)s.textContent="",fresh=false;const add=(v,x)=>{const o=document.createElement("option");o.value=v;o.textContent=x;s.append(o)};
+if(r){const[n,db]=r.split("\t");if(n&&![...s.options].some(o=>o.value==n))add(n,n+(db>-60?" ●●●":db>-75?" ●●○":" ●○○"))}else{add("",t("other"));news("");$("otherrow").hidden=!!s.value}}
+function showApps(){const[lu,lun,ha,han]=apps;$("lu").textContent=t(lun?"here":lu?"away":"notlu",{c:code});$("luoff").hidden=!lu;$("ha").textContent=t(han?"here":ha?"away":"notha");$("haswitch").textContent=t(ha?"turnoff":"turnon");$("hacode").hidden=!ha;if(!ha)$("codebox").hidden=true}
+function twice(b,ask,doit){if(b.dataset.ask){delete b.dataset.ask;return doit()}const was=b.textContent;b.dataset.ask=1;b.textContent=ask;setTimeout(()=>{if(b.dataset.ask){delete b.dataset.ask}b.textContent=was},5000)}
+function el(tag,o={}){return Object.assign(document.createElement(tag),o)}
+function showLights(){$("none").hidden=lights.size>0;for(const d of[...$("list").children])if(!lights.has(d.dataset.id))d.remove();
+lights.forEach((state,id)=>{let d=[...$("list").children].find(x=>x.dataset.id==id);if(!d){d=el("div",{className:"light"});d.role="group";d.dataset.id=id;const a=el("div",{className:"row"}),n=el("input",{maxLength:40,className:"grow",placeholder:t("name")}),r=el("input",{maxLength:40,className:"grow",placeholder:t("room")}),b=el("div",{className:"row"}),s=el("button",{className:"grow"}),x=el("button",{textContent:t("remove")});
+n.ariaLabel=t("name");r.ariaLabel=t("room");n.style.width=r.style.width="0";const keep=()=>{const c=v=>v.replace(/[\t\n]/g," ").trim();say(`CALL:${id}\t${c(n.value)}\t${c(r.value)}`)};n.onchange=r.onchange=keep;
+s.onclick=()=>say(`SET:${id}:${lights.get(id)=="on"?"off":"on"}`);x.onclick=()=>twice(x,t("sure"),()=>say(`FORGET:${id}`));a.append(n,r);b.append(s,x);d.append(a,b);$("list").append(d)}
+const[n,r]=d.querySelectorAll("input"),s=d.querySelector("button"),v=names.get(id)||["",""];if(document.activeElement!=n)n.value=v[0];if(document.activeElement!=r)r.value=v[1];s.textContent=t(state=="on"?"on":state=="off"?"off":"unknown");s.className="grow"+(state=="on"?" on":"");s.ariaPressed=state=="on";d.ariaLabel=[v[0],v[1]].filter(Boolean).join(", ")||id;s.ariaLabel=`${d.ariaLabel}: ${s.textContent}`})}
+function showAdding(){const n=Math.ceil((pairEnds-Date.now())/1000),on=n>0;$("adding").hidden=!on;if(on)$("adding").textContent=t("adding",{n});$("add").textContent=t(on?"stop":"add");$("add").className=on?"":"main"}
+setInterval(showAdding,500);
+$("door").onsubmit=e=>{e.preventDefault();code=$("code").value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(code.length!=8)return news(t("wrong"),true);tries=0;news("…");talk()};
+$("look").onclick=()=>{$("join").hidden=false;fresh=true;news(t("looking"));say("SCAN");clearTimeout(scanEnds);scanEnds=setTimeout(()=>news(t("noscan"),true),25000)};$("nets").onchange=()=>$("otherrow").hidden=!!$("nets").value;$("see").onchange=()=>$("word").type=$("see").checked?"text":"password";
+$("join").onsubmit=e=>{e.preventDefault();const n=$("nets").value||$("other").value;if(!n)return $("other").focus();wanted=n;news(t("trying",{n}));say(`WIFI:${n}\t${$("word").value}`)};
+$("add").onclick=()=>say(pairEnds>Date.now()?"PAIR:0":"PAIR:120");$("luoff").onclick=()=>{if(!$("luoff").dataset.ask)$("lu").textContent=t("luask");twice($("luoff"),t("disconnect"),()=>say("APP:lightusher:off"))};
+$("haswitch").onclick=()=>say("APP:home:"+(apps[2]?"off":"on"));$("hacode").onclick=()=>say("HOUSE");
+$("name").onchange=()=>{if($("name").value.trim())say("NAME:"+$("name").value.trim())};$("forget").onclick=()=>twice($("forget"),t("forgetask"),()=>say("RESET:apps"));$("erase").onclick=()=>say("RESET:all");
+fetch("/code").then(r=>r.ok?r.text():"").then(c=>{if(c&&!code){code=c;news("…");talk()}}).catch(()=>{});$("code").focus();
+</script></body></html>

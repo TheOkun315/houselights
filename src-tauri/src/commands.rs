@@ -124,6 +124,7 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         hub_main,
         hub_take_place,
         hub_forget,
+        hub_join,
         hub_update,
         hub_install,
         ha_connect,
@@ -1463,6 +1464,11 @@ fn hub_main(id: String, main: bool) -> Result<(), String> {
 #[tauri::command]
 async fn hub_take_place(id: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || houselights_engine::hubs::take_place(&id)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn hub_join(id: String, code: String) -> Result<(), String> {
+    houselights_engine::hubs::join(&id, &code)
 }
 
 #[tauri::command]

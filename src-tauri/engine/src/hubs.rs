@@ -20,7 +20,10 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
+mod join;
 mod times;
+
+pub use join::join;
 pub use times::{set_place, set_times, skip as skip_time, HubClock, Place, RoomTime, TIMES_PROGRAM};
 
 /// How a hub introduces itself, every second: `HELLO:houselights-hub:<program>:<chip>:<main|extra>:<name>`.
@@ -42,13 +45,13 @@ pub const NAME_LENGTH: usize = 40;
 const WIFI_PORT: u16 = 7703;
 /// The hub program LightUsher carries. Must match VERSION in the hub's main.cpp (a test checks), and
 /// hub/prebuilt/xiao-update.bin must be that build.
-pub const HUB_PROGRAM: u32 = 22;
+pub const HUB_PROGRAM: u32 = 24;
 /// The first program that proves the key over Wi-Fi as it is done here.
 const WIFI_PROGRAM: u32 = 4;
 pub(crate) static UPDATE_XIAO: &[u8] = include_bytes!("../../../hub/prebuilt/xiao-update.bin");
 pub(crate) static UPDATE_C6MINI: &[u8] = include_bytes!("../../../hub/prebuilt/c6mini-update.bin");
 /// The program for the board that does the Wi-Fi of a hub of two boards. Must match VERSION in hub/front/src/main.cpp.
-pub(crate) const FRONT_PROGRAM: u32 = 3;
+pub(crate) const FRONT_PROGRAM: u32 = 4;
 pub(crate) static UPDATE_FRONT_ESP32: &[u8] = include_bytes!("../../../hub/prebuilt/front-esp32-update.bin");
 pub(crate) static UPDATE_FRONT_C3: &[u8] = include_bytes!("../../../hub/prebuilt/front-c3-update.bin");
 /// An updated hub is back on Wi-Fi well within this.
@@ -94,6 +97,8 @@ struct Kept {
     panels: BTreeMap<String, String>,
     /// Lights taken off the list. A hub that was away then, or that knows them from its own table, may still speak of them.
     removed: BTreeSet<String>,
+    /// Lights named here that the main hub has not repeated yet: it was away, and its older name for them does not count.
+    renamed: BTreeSet<String>,
     /// Hubs on Wi-Fi, by chip id.
     hubs: BTreeMap<String, KnownHub>,
     /// What the main hub does by itself every week.
@@ -161,6 +166,8 @@ pub struct Hub {
     pub not_joined: bool,
     /// It can become the main hub of the building's network as it is, with every light.
     pub can_take_place: bool,
+    /// It has lights, and none of them has answered it since it connected.
+    pub unanswered: bool,
     #[serde(skip)]
     board: String,
     /// The program and the kind of the board that does its Wi-Fi.
@@ -191,6 +198,8 @@ pub struct Building {
     pub hubs: Vec<Hub>,
     /// Hubs on Wi-Fi that do not answer now.
     pub away: Vec<AwayHub>,
+    /// Hubs on the network that can be added with the code on their screen.
+    pub strangers: Vec<AwayHub>,
     pub lights: Vec<RoomLight>,
     /// The room each room panel controls, by chip id.
     pub panels: BTreeMap<String, String>,
@@ -214,11 +223,14 @@ struct Connected {
     told: times::Told,
     /// The lights this extra hub was told of since it connected.
     told_lights: Option<String>,
+    names: join::Names,
     /// When it was last asked for a copy of its place, and what came of it so far.
     copy_asked: Option<Instant>,
     copy: Vec<String>,
     /// Its last words that began with OK or ERR.
     answers: Vec<String>,
+    /// A light has told it how it is.
+    answered: bool,
 }
 
 #[derive(Default)]
@@ -241,11 +253,15 @@ struct State {
     /// When each hub was last tried; none while somebody is at it.
     dialled: BTreeMap<String, Option<Instant>>,
     copy: Option<PlaceCopy>,
+    /// Hubs on the network that are not this LightUsher's.
+    strangers: BTreeMap<String, join::Stranger>,
+    /// Ones that were, and have another key now.
+    refused: std::collections::BTreeSet<String>,
 }
 
 impl Connected {
     fn new(device: &str, hub: Hub) -> Self {
-        Connected { device: device.into(), hub, out: vec![], told: times::Told::default(), told_lights: None, copy_asked: None, copy: vec![], answers: vec![] }
+        Connected { device: device.into(), hub, out: vec![], told: times::Told::default(), told_lights: None, names: join::Names::default(), copy_asked: None, copy: vec![], answers: vec![], answered: false }
     }
 }
 
@@ -334,12 +350,13 @@ pub fn building() -> Building {
         sun: place.and_then(times::today),
         // One that has just been plugged in is there twice for a moment, over USB and still over Wi-Fi: the window takes each hub once.
         hubs: (state.hubs.iter().filter(|c| c.hub.usb || !state.hubs.iter().any(|other| other.hub.usb && other.hub.id == c.hub.id)))
-            .map(|c| Hub { can_take_place: can_take_place(&state, &c.hub), ..c.hub.clone() })
+            .map(|c| Hub { can_take_place: can_take_place(&state, &c.hub), unanswered: !c.answered && c.hub.lights.is_some_and(|lights| lights > 0), ..c.hub.clone() })
             .collect(),
         away: (state.kept.hubs.iter())
-            .filter(|(id, _)| !state.hubs.iter().any(|c| c.hub.id == **id))
+            .filter(|(id, _)| !state.hubs.iter().any(|c| c.hub.id == **id) && !state.strangers.contains_key(*id))
             .map(|(id, hub)| AwayHub { id: id.clone(), name: hub.name.clone() })
             .collect(),
+        strangers: join::view(&state),
         lights,
         panels: state.kept.panels.clone(),
         times: state.kept.times.clone(),
@@ -419,9 +436,20 @@ pub fn pair(on: bool) -> Result<(), String> {
 
 /// Gives a light a name or a room; None leaves that one as it is.
 pub fn describe(id: &str, name: Option<&str>, room: Option<&str>) -> Result<(), String> {
-    let tidy = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(NAME_LENGTH).collect::<String>();
     let mut state = state();
-    let Some(given) = state.kept.lights.get_mut(id) else { return Err("That light is not there any more".into()) };
+    if !call(&mut state, id, name, room) {
+        return Err("That light is not there any more".into());
+    }
+    if is_light_id(id) {
+        state.kept.renamed.insert(id.into());
+    }
+    save(state)
+}
+
+/// Names the light, and takes along what goes by its room. False when it is not there.
+fn call(state: &mut State, id: &str, name: Option<&str>, room: Option<&str>) -> bool {
+    let tidy = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(NAME_LENGTH).collect::<String>();
+    let Some(given) = state.kept.lights.get_mut(id) else { return false };
     if let Some(name) = name {
         given.name = tidy(name);
     }
@@ -434,7 +462,7 @@ pub fn describe(id: &str, name: Option<&str>, room: Option<&str>) -> Result<(), 
             state.kept.times.iter_mut().filter(|time| time.room.as_ref() == Some(&old)).for_each(|time| time.room = Some(room.clone()));
         }
     }
-    save(state)
+    true
 }
 
 /// Makes the touch panel with this chip id control one room, or the show again (None).
@@ -485,8 +513,10 @@ pub fn forget(id: &str) -> Result<(), String> {
 
 /// The connected hub with this chip id.
 fn hub_here<'a>(state: &'a mut State, id: &str) -> Result<&'a mut Connected, String> {
-    state.hubs.iter_mut().find(|c| c.hub.id == id).ok_or_else(|| "That hub is not connected".into())
+    state.hubs.iter_mut().find(|c| c.hub.id == id).ok_or_else(|| NOT_CONNECTED.into())
 }
+
+const NOT_CONNECTED: &str = "That hub is not connected";
 
 /// Puts the hub on USB on this Wi-Fi network, with the key that lets LightUsher in there; an empty network turns its Wi-Fi
 /// off again.
@@ -568,8 +598,23 @@ pub fn set_main(id: &str, main: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// Whether this hub could be the main one with the copy there is: a repeater, or a new board without lights.
+/// The other hubs that are the main one too, as far as is known: here, or away and on the list. A building has one (1 Jan 2027: two, and no way
+/// to choose).
+fn rivals(state: &State, id: &str) -> Vec<String> {
+    let here = state.hubs.iter().filter(|c| c.hub.main).map(|c| &c.hub.id);
+    let away = state.kept.hubs.iter().filter(|(hub, known)| known.main && !state.hubs.iter().any(|c| c.hub.id == **hub)).map(|(hub, _)| hub);
+    let mut all: Vec<String> = here.chain(away).filter(|hub| *hub != id && !state.kept.replaced.contains(*hub)).cloned().collect();
+    all.sort();
+    all.dedup();
+    all
+}
+
+/// Whether this hub could be the main one with the copy there is: a repeater, or a new board without lights. Or one of two main hubs with lights:
+/// then it stays what it is, and the other one steps down.
 fn can_take_place(state: &State, hub: &Hub) -> bool {
+    if hub.main && hub.lights.is_some_and(|lights| lights > 0) {
+        return gives_place(hub) && !rivals(state, &hub.id).is_empty();
+    }
     let copy = state.copy.as_ref().filter(|copy| copy.hub != hub.id && !copy.parts.is_empty());
     copy.is_some() && gives_place(hub) && (!hub.main || hub.lights == Some(0)) && (hub.usb || on_wifi(hub))
 }
@@ -606,6 +651,9 @@ fn tell(id: &str, line: String, done: &str) -> Result<(), String> {
 pub fn take_place(id: &str) -> Result<(), String> {
     static TAKING: Mutex<()> = Mutex::new(());
     let _turn = TAKING.lock().unwrap_or_else(|e| e.into_inner());
+    if state().hubs.iter().any(|c| c.hub.id == id && c.hub.main && c.hub.lights.is_some_and(|lights| lights > 0)) {
+        return stay_main(id);
+    }
     // From a main hub that still answers, one of this moment.
     let old = {
         let mut state = state();
@@ -613,8 +661,15 @@ pub fn take_place(id: &str) -> Result<(), String> {
         if !can_take_place(&state, &hub) {
             return Err("There is no copy of the main hub for this one yet".into());
         }
-        let old = state.copy.as_ref().map(|copy| copy.hub.clone()).unwrap_or_default();
-        if let Some(main) = state.hubs.iter_mut().find(|c| c.hub.id == old && c.hub.main && gives_place(&c.hub)) {
+        let mut old = state.copy.as_ref().map(|copy| copy.hub.clone()).unwrap_or_default();
+        // The copy may still be from the main hub before this one: what counts is the one that has the lights now.
+        let is_main = |c: &Connected| c.hub.main && c.hub.id != id && gives_place(&c.hub);
+        if !state.hubs.iter().any(|c| c.hub.id == old && is_main(c)) {
+            if let Some(main) = state.hubs.iter().find(|c| is_main(c) && c.hub.lights.is_some_and(|lights| lights > 0)) {
+                old = main.hub.id.clone();
+            }
+        }
+        if let Some(main) = state.hubs.iter_mut().find(|c| c.hub.id == old && is_main(c)) {
             ask_copy(main);
         }
         old
@@ -623,20 +678,33 @@ pub fn take_place(id: &str) -> Result<(), String> {
     while started.elapsed() < Duration::from_secs(8) && state().hubs.iter().any(|c| c.hub.id == old && c.copy_asked.is_some_and(|at| at >= started - Duration::from_secs(1)) && !c.copy_done()) {
         std::thread::sleep(Duration::from_millis(50));
     }
-    let parts = state().copy.as_ref().map(|copy| copy.parts.clone()).unwrap_or_default();
+    let parts = state().copy.as_ref().filter(|copy| copy.hub == old).map(|copy| copy.parts.clone()).unwrap_or_default();
+    if parts.is_empty() {
+        return Err("The main hub did not send its copy. Try again in a moment".into());
+    }
     for (n, part) in parts.iter().enumerate() {
         tell(id, format!("TAKE:{part}\n"), if n + 1 == parts.len() { "OK:ready" } else { "OK:part" })?;
     }
     // From here on there is no way back but the same one: the old hub first, so that there are never two.
-    if state().hubs.iter().any(|c| c.hub.id == old && c.hub.main) {
-        tell(&old, "RETIRE\n".into(), "OK:restarting")?;
+    let mut olds = rivals(&state(), id);
+    olds.retain(|hub| *hub != old);
+    olds.insert(0, old);
+    for (n, old) in olds.iter().enumerate() {
+        if state().hubs.iter().any(|c| c.hub.id == *old && c.hub.main) {
+            match tell(old, "RETIRE\n".into(), "OK:restarting") {
+                // Gone as soon as it was told: it restarts, and its answer was lost on the way. To stop here left a building without a main hub
+                // (31 Dec 2026). Should it not have heard it, it is told again when it comes back: see step_down(). So is a second one.
+                Err(why) if n == 0 && why != NOT_CONNECTED => return Err(why),
+                _ => {}
+            }
+        }
     }
     // Saved before it happens: if this Mac stops right after, the old one is still told when it comes back.
     let before = {
         let mut state = state();
         let before = state.kept.replaced.clone();
         state.kept.replaced.remove(id);
-        state.kept.replaced.insert(old.clone());
+        state.kept.replaced.extend(olds.iter().cloned());
         save(state)?;
         before
     };
@@ -650,15 +718,47 @@ pub fn take_place(id: &str) -> Result<(), String> {
         return Err(why);
     }
     let mut state = state();
-    if let Some(known) = state.kept.hubs.get_mut(&old) {
-        known.main = false;
-    }
-    if let Some(known) = state.kept.hubs.get_mut(id) {
-        known.main = true;
-    }
+    only_main(&mut state, id);
     let name = state.hubs.iter().find(|c| c.hub.id == id).map(|c| c.hub.name.clone()).unwrap_or_default();
     crate::journal::note(format!("Building hub {name}: is the main hub now"));
     save(state)
+}
+
+fn only_main(state: &mut State, id: &str) {
+    for (hub, known) in state.kept.hubs.iter_mut() {
+        known.main = hub == id;
+    }
+}
+
+/// Of two main hubs this one stays, as it is. The others become repeaters, now or when they are seen again.
+fn stay_main(id: &str) -> Result<(), String> {
+    let others = {
+        let mut state = state();
+        let others = rivals(&state, id);
+        if others.is_empty() {
+            return Ok(());
+        }
+        // The lights go by the other one: to keep this one would leave them without a hub (1 Jan 2027, with the right one unplugged).
+        if state.hubs.iter().any(|c| c.hub.id == id && !c.answered) {
+            return Err("No light answers this hub. Plug in the other main hub and keep that one. If it is broken, take it off the list first".into());
+        }
+        if let Some(old) = state.hubs.iter().find(|c| others.contains(&c.hub.id) && !gives_place(&c.hub)) {
+            return Err(format!("Update {} first: its program cannot step down yet", old.hub.name));
+        }
+        // Saved before they are told, as in take_place().
+        state.kept.replaced.remove(id);
+        state.kept.replaced.extend(others.iter().cloned());
+        only_main(&mut state, id);
+        let name = state.hubs.iter().find(|c| c.hub.id == id).map(|c| c.hub.name.clone()).unwrap_or_default();
+        crate::journal::note(format!("Building hub {name}: stays the main hub, {} steps down", others.len()));
+        save(state)?;
+        others
+    };
+    for other in others {
+        // One that is away, or whose answer was lost, is told when it comes back: see step_down().
+        let _ = tell(&other, "RETIRE\n".into(), "OK:restarting");
+    }
+    Ok(())
 }
 
 fn ask_copy(connected: &mut Connected) {
@@ -683,7 +783,9 @@ fn want_copy(state: &mut State, device: &str) {
     let hub = &state.hubs[at].hub;
     let fresh = state.copy.as_ref().is_some_and(|c| c.hub == hub.id && c.lights == lights && now().saturating_sub(c.at) < COPY_AGAIN);
     let asked = state.hubs[at].copy_asked.is_some_and(|at| at.elapsed() < Duration::from_secs(15)); // it says no while it settles into a new place
-    if hub.main && gives_place(hub) && !lights.is_empty() && !fresh && !asked {
+    // With two main hubs the copy stays the one it is: it is not to change with whoever spoke last.
+    let of_another = state.copy.as_ref().is_some_and(|c| c.hub != hub.id && rivals(state, &hub.id).contains(&c.hub));
+    if hub.main && gives_place(hub) && !lights.is_empty() && !fresh && !asked && !of_another {
         ask_copy(&mut state.hubs[at]);
     }
 }
@@ -742,6 +844,10 @@ pub fn for_home_assistant() -> Result<String, String> {
 /// Takes a hub that is not there any more off the list. It is found again only after USB.
 pub fn forget_hub(id: &str) -> Result<(), String> {
     let mut state = state();
+    // Off the list it is still a main hub, if it was one. With another one in the building it steps down when it is seen again.
+    if state.kept.hubs.get(id).is_some_and(|known| known.main) && !rivals(&state, id).is_empty() {
+        state.kept.replaced.insert(id.into());
+    }
     state.kept.hubs.remove(id);
     save(state)
 }
@@ -811,13 +917,10 @@ impl Wireless {
         None
     }
 
-    /// Connects to the hub `id` at `address`, and has both sides prove the key.
-    fn open(id: &str, address: &str) -> Result<Self, String> {
+    /// Connects to the hub `id` at `address`, which then has asked its question.
+    fn call(id: &str, address: &str) -> Result<Self, String> {
         let silent = || format!("The hub at {address} did not answer");
-        let key = key().ok_or("LightUsher has no key for its hubs")?;
-        let place: SocketAddr = (address.parse())
-            .or_else(|_| address.parse().map(|ip| SocketAddr::new(ip, WIFI_PORT)))
-            .map_err(|_| "The hub's address is not known yet".to_owned())?;
+        let place = place_of(address)?;
         let stream = TcpStream::connect_timeout(&place, Duration::from_secs(4)).map_err(|_| silent())?;
         let _ = stream.set_nodelay(true);
         let _ = stream.set_read_timeout(Some(Duration::from_millis(50)));
@@ -830,18 +933,38 @@ impl Wireless {
         }
         let challenge = hub.line(&["CHALLENGE:"], patience).ok_or_else(silent)?;
         hub.challenge = challenge.trim_start_matches("CHALLENGE:").to_owned();
+        Ok(hub)
+    }
+
+    /// Connects, and has both sides prove the key.
+    fn open(id: &str, address: &str) -> Result<Self, String> {
+        let silent = || format!("The hub at {address} did not answer");
+        let key = key().ok_or("LightUsher has no key for its hubs")?;
+        let (place, patience) = (place_of(address)?, Duration::from_secs(5));
+        let mut hub = Self::call(id, address)?;
         let prove = |text: String| crate::panel::hmac_hex(key.as_bytes(), text.as_bytes());
-        let mut own = [0u8; 16];
-        std::fs::File::open("/dev/urandom").and_then(|mut random| random.read_exact(&mut own)).map_err(|e| e.to_string())?;
-        let own: String = own.iter().map(|b| format!("{b:02x}")).collect();
+        let own = own_digits()?;
         let said = format!("KEY:{}:{own}\n", prove(format!("hub:{}:{}", hub.challenge, place.ip())));
         hub.write_all(said.as_bytes()).map_err(|_| silent())?;
         let answer = hub.line(&["OK:key:", "ERR:"], patience).ok_or_else(silent)?;
         if answer.strip_prefix("OK:key:") != Some(&prove(format!("house:{own}"))) {
-            return Err("The hub has another key: plug it into this Mac once and set up its Wi-Fi again".into());
+            return Err(OTHER_KEY.into());
         }
         Ok(hub)
     }
+}
+
+const OTHER_KEY: &str = "The hub has another key: add it again with the code on its screen, or plug it into this Mac and set up its Wi-Fi";
+
+fn place_of(address: &str) -> Result<SocketAddr, String> {
+    (address.parse()).or_else(|_| address.parse().map(|ip| SocketAddr::new(ip, WIFI_PORT))).map_err(|_| "The hub's address is not known yet".to_owned())
+}
+
+/// 32 hex digits that nobody knows.
+fn own_digits() -> Result<String, String> {
+    let mut own = [0u8; 16];
+    std::fs::File::open("/dev/urandom").and_then(|mut random| random.read_exact(&mut own)).map_err(|e| e.to_string())?;
+    Ok(own.iter().map(|b| format!("{b:02x}")).collect())
 }
 
 /// Puts the programs LightUsher carries on the hub `id`, over Wi-Fi: on each of its boards that has an older one. A board restarts
@@ -954,6 +1077,7 @@ fn hear_call(calls: &UdpSocket) {
     let line = String::from_utf8_lossy(&buffer[..count]);
     let Some(hub) = read_hello(line.trim()) else { return };
     let mut state = state();
+    join::heard(&mut state, &hub, from.ip().to_string());
     if state.kept.hubs.contains_key(&hub.id) {
         state.calling.insert(hub.id, from.ip().to_string());
     }
@@ -976,8 +1100,14 @@ fn dial_missing() {
         now.dialled.insert(id.clone(), None);
         let own = id.clone();
         let spawned = std::thread::Builder::new().name(format!("hub {id}")).spawn(move || {
-            if let Some((address, mut hub)) = places.into_iter().find_map(|a| Wireless::open(&own, &a).ok().map(|hub| (a, hub))) {
+            let mut refused = false;
+            let reached = places.into_iter().find_map(|a| Wireless::open(&own, &a).map_err(|e| refused |= e == OTHER_KEY).ok().map(|hub| (a, hub)));
+            if refused && reached.is_none() {
+                state().refused.insert(own.clone());
+            }
+            if let Some((address, mut hub)) = reached {
                 let mut now = state();
+                now.refused.remove(&own);
                 let main = read_hello(&hub.hello).is_some_and(|hello| hello.main && !now.kept.replaced.contains(&own));
                 if let Some(known) = now.kept.hubs.get_mut(&own).filter(|known| known.address != address || known.main != main) {
                     (known.address, known.main) = (address, main);
@@ -1072,6 +1202,7 @@ fn hear(state: &mut State, device: &str, line: &str) -> bool {
             hub.can_update = can_update(hub);
         }
         want_copy(state, device);
+        join::tell_names(state, device);
         return replaced;
     }
     if let Some(part) = line.strip_prefix("COPY:") {
@@ -1124,6 +1255,9 @@ fn hear(state: &mut State, device: &str, line: &str) -> bool {
         }
         return false;
     }
+    if let Some(said) = line.strip_prefix("CALLED:") {
+        return join::hear_name(state, device, said);
+    }
     if let Some(said) = line.strip_prefix("TIMES:") {
         times::hear(state, device, said);
         return false;
@@ -1162,6 +1296,9 @@ fn hear(state: &mut State, device: &str, line: &str) -> bool {
         "off" => Some(false),
         _ => None,
     };
+    if let Some(connected) = state.hubs.iter_mut().find(|c| c.device == device) {
+        connected.answered |= on.is_some();
+    }
     // A repeater asks no light how it is while the main hub is there, so what it lists may be long past. Its word counts for what it was asked to do.
     let main = state.hubs.iter().any(|c| c.hub.main);
     let past = main && state.hubs.iter().any(|c| c.device == device && !c.hub.main);
@@ -1594,6 +1731,135 @@ mod tests {
             assert_eq!(said.contains("PAIR:90\n"), wanted, "{said}");
             state().hubs.clear();
         }
+        test_over();
+    }
+
+    /// The old main hub hangs up the moment it is told to step down, before its answer is through.
+    #[test]
+    fn a_hub_takes_the_place_though_the_old_one_is_gone_at_once() {
+        use std::io::BufRead;
+        use std::os::unix::net::UnixStream;
+        let _turn = test_turn();
+        let plug = |id: &'static str, role: &'static str| {
+            let (mut here, there) = UnixStream::pair().unwrap();
+            here.set_read_timeout(Some(Duration::from_millis(20))).unwrap();
+            let end = Instant::now() + Duration::from_secs(4);
+            let hello = format!("HELLO:houselights-hub:{HUB_PROGRAM}:{id}:{role}:{id}");
+            (std::thread::spawn(move || talk(&mut here, id, &hello, || Instant::now() < end)), there)
+        };
+        let ((old, old_end), (new, new_end)) = (plug("OLD", "main"), plug("NEW", "extra"));
+        let answers = std::thread::spawn(move || {
+            let mut said = vec![];
+            let mut back = new_end.try_clone().unwrap();
+            for line in std::io::BufReader::new(new_end).lines().map_while(Result::ok) {
+                let answer = if line == "TAKE:now" { "OK:restarting\n" } else { "OK:ready\n" };
+                if line.starts_with("TAKE:") {
+                    said.push(line);
+                    back.write_all(answer.as_bytes()).unwrap();
+                }
+            }
+            said
+        });
+        let steps_down = std::thread::spawn(move || {
+            let mut back = old_end.try_clone().unwrap();
+            for line in std::io::BufReader::new(old_end).lines().map_while(Result::ok) {
+                match line.as_str() {
+                    "COPY" => back.write_all(b"COPY:1/1:aa\n").unwrap(),
+                    "RETIRE" => return back.shutdown(std::net::Shutdown::Both).unwrap(),
+                    _ => {}
+                }
+            }
+        });
+        let started = Instant::now();
+        while state().hubs.len() < 2 {
+            assert!(started.elapsed() < Duration::from_secs(2));
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        state().copy = Some(PlaceCopy { hub: "OLD".into(), parts: vec!["1/1:aa".into()], ..PlaceCopy::default() });
+        take_place("NEW").unwrap();
+        assert!(state().kept.replaced.contains("OLD"), "told again should it come back as a main hub");
+        steps_down.join().unwrap();
+        old.join().unwrap();
+        new.join().unwrap();
+        assert_eq!(answers.join().unwrap(), ["TAKE:1/1:aa", "TAKE:now"]);
+        test_over();
+    }
+
+    /// 1 Jan 2027: two main hubs that both knew the lights. Neither could be picked in the window, and a third that took the place sent only one away.
+    #[test]
+    fn of_two_main_hubs_only_one_stays() {
+        use std::io::BufRead;
+        use std::os::unix::net::UnixStream;
+        let _turn = test_turn();
+        // A hub that answers, and says at the end what it was told of that.
+        let plug = |id: &'static str, role: &'static str| {
+            let (mut here, there) = UnixStream::pair().unwrap();
+            here.set_read_timeout(Some(Duration::from_millis(20))).unwrap();
+            let end = Instant::now() + Duration::from_secs(3);
+            let hello = format!("HELLO:houselights-hub:{HUB_PROGRAM}:{id}:{role}:{id}");
+            std::thread::spawn(move || talk(&mut here, id, &hello, || Instant::now() < end));
+            std::thread::spawn(move || {
+                let (mut back, mut said) = (there.try_clone().unwrap(), vec![]);
+                back.write_all(if role == "main" { &b"LIGHT:FFFFB40E060C0033:1:on\nLIGHTS:4\n"[..] } else { &b"LIGHTS:0\n"[..] }).unwrap();
+                for line in std::io::BufReader::new(there).lines().map_while(Result::ok) {
+                    let answer = match line.as_str() {
+                        "COPY" => "COPY:1/1:aa\n",
+                        "RETIRE" | "TAKE:now" => "OK:restarting\n",
+                        line if line.starts_with("TAKE:") => "OK:ready\n",
+                        _ => continue,
+                    };
+                    if line != "COPY" {
+                        said.push(line);
+                    }
+                    let _ = back.write_all(answer.as_bytes());
+                }
+                said
+            })
+        };
+        let here = |count: usize| {
+            let started = Instant::now();
+            while state().hubs.iter().filter(|c| c.hub.lights.is_some()).count() < count {
+                assert!(started.elapsed() < Duration::from_secs(2));
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        };
+        let known = |main| KnownHub { name: "Hall".into(), address: String::new(), main };
+        // One of the two is picked: it keeps its lights, the other one steps down, and so does one that is away.
+        let (a, b) = (plug("AAAA", "main"), plug("BBBB", "main"));
+        here(2);
+        state().kept.hubs = [("AAAA", true), ("BBBB", true), ("AWAY", true), ("FAR", false)].map(|(id, main)| (id.into(), known(main))).into();
+        assert!(building().hubs.iter().all(|h| h.can_take_place && !h.unanswered), "either may stay");
+        // Not one that no light answers.
+        state().hubs.iter_mut().for_each(|c| c.answered = false);
+        assert!(take_place("AAAA").unwrap_err().contains("No light answers"));
+        assert!(state().kept.replaced.is_empty() && building().hubs.iter().all(|h| h.unanswered));
+        state().hubs.iter_mut().for_each(|c| c.answered = true);
+        take_place("AAAA").unwrap();
+        assert_eq!(state().kept.replaced.iter().collect::<Vec<_>>(), ["AWAY", "BBBB"]);
+        assert_eq!(state().kept.hubs.iter().filter(|(_, hub)| hub.main).map(|(id, _)| id.as_str()).collect::<Vec<_>>(), ["AAAA"]);
+        assert!(!building().hubs.iter().any(|h| h.id == "AAAA" && h.can_take_place), "nothing left to choose");
+        assert_eq!((a.join().unwrap(), b.join().unwrap()), (vec![], vec!["RETIRE".to_owned()]));
+        // A third one takes the place, with a copy that is from neither: both step down, and it gets the newest from one that is there.
+        state().hubs.clear();
+        state().kept.replaced.clear();
+        state().kept.hubs.clear();
+        let (a, b, c) = (plug("AAAA", "main"), plug("BBBB", "main"), plug("CCCC", "extra"));
+        here(3);
+        state().copy = Some(PlaceCopy { hub: "GONE".into(), parts: vec!["1/1:bb".into()], ..PlaceCopy::default() });
+        take_place("CCCC").unwrap();
+        assert_eq!((a.join().unwrap(), b.join().unwrap()), (vec!["RETIRE".to_owned()], vec!["RETIRE".to_owned()]));
+        assert_eq!(c.join().unwrap(), ["TAKE:1/1:aa", "TAKE:now"]);
+        assert!(["AAAA", "BBBB"].iter().all(|id| state().kept.replaced.contains(*id)));
+        // Taken off the list while another one is the main hub: it steps down if it ever comes back. The only main hub does not.
+        state().hubs.clear();
+        state().kept.replaced.clear();
+        state().kept.hubs = [("AAAA", true), ("BBBB", true)].map(|(id, main)| (id.into(), known(main))).into();
+        forget_hub("AAAA").unwrap();
+        forget_hub("BBBB").unwrap();
+        assert_eq!(state().kept.replaced.iter().collect::<Vec<_>>(), ["AAAA"]);
+        state().kept.replaced.clear();
+        state().kept.lights.remove("FFFFB40E060C0033:1");
+        state().copy = None;
         test_over();
     }
 

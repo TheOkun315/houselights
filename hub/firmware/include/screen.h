@@ -46,6 +46,12 @@ struct State {
   bool houselights;      // LightUsher has spoken in the last few seconds
   int pairing;           // seconds left to let a new switch in, 0 when closed
   const char *problem;   // shown instead of the lines below the name, or nullptr
+  const char *code = nullptr, *at = "";  // for the hub's own page, and where it is: an address, or (own) the name of the hub's own network
+  bool own = false;
+  int erase = 0;         // seconds left to say yes to erasing everything
+  int holding = 0;       // the button is being held: so many seconds more, and it asks about erasing, or with `erase` does it; -1: let go now
+  int home = 0;          // Home Assistant: 0 never heard of, 1 gone, 2 there
+  bool fresh = false;    // on no Wi-Fi, and nobody has asked for that yet
 };
 
 static void line(int y, bool on, const char *text) {
@@ -57,6 +63,34 @@ static void draw(const State &s) {
   memset(dots, 0, sizeof dots);
   char text[32];
   write(0, 0, s.name, width(s.name, 2) <= W ? 2 : 1);
+  if (s.erase > 0 && s.holding > 0) {
+    write(0, 20, "Erasing everything");
+    write(0, 30, "Let go to stop");
+    snprintf(text, sizeof text, "%d", s.holding);
+    return write((W - width(text, 2)) / 2, 46, text, 2);
+  }
+  if (s.holding < 0) {
+    write(0, 20, "Now let go");
+    return write(0, 34, "Then it asks you");
+  }
+  if (s.erase > 0) {
+    write(0, 20, "Hold the button 3 s");
+    write(0, 30, "to erase EVERYTHING");
+    snprintf(text, sizeof text, "No? Wait %d s", s.erase);
+    return write(0, 50, text);
+  }
+  if (s.holding > 0) {
+    write(0, 20, "Keep holding to");
+    write(0, 30, "erase this hub");
+    snprintf(text, sizeof text, "%d", s.holding);
+    return write((W - width(text, 2)) / 2, 46, text, 2);
+  }
+  if (s.code) {
+    snprintf(text, sizeof text, s.own ? "Wi-Fi %s" : "Open %s", s.at);
+    write(0, 19, text);
+    write((W - width(s.code, 2)) / 2, 33, s.code, 2);
+    return write(0, 54, s.own ? "is the password" : "is the code");
+  }
   if (s.pairing > 0) {
     write(0, 20, "Hold the switch's");
     write(0, 30, "button to add it");
@@ -74,9 +108,22 @@ static void draw(const State &s) {
   if (!s.linked) snprintf(text, sizeof text, "Starting Zigbee");
   else if (s.hubs == 0) snprintf(text, sizeof text, "Zigbee is on");
   else snprintf(text, sizeof text, s.hubs == 1 ? "%d hub linked" : "%d hubs linked", s.hubs);
+  int step = s.home ? 11 : 14;  // a fourth line once Home Assistant has been there
   line(20, s.linked, text);
   snprintf(text, sizeof text, s.lights == 1 ? "%d light" : "%d lights", s.lights);
-  line(34, s.lights > 0, text);
-  line(48, s.houselights, s.houselights ? "LightUsher" : "LightUsher closed");
+  line(20 + step, s.lights > 0, text);
+  if (s.fresh) return write(0, 20 + 2 * step, "Press button: Wi-Fi");
+  line(20 + 2 * step, s.houselights, s.houselights ? "LightUsher" : "LightUsher closed");
+  if (s.home) line(20 + 3 * step, s.home > 1, s.home > 1 ? "Home Assistant" : "Home Assist. gone");
+}
+
+/** Moves the whole picture right and down by 0 to 2 dots, a place further each time: it stands there all year, and would burn in. Nothing is cut: no
+ * picture uses the last two columns or lines (test_screen.cpp). */
+static const int PLACES = 9;
+static void drift(unsigned place) {
+  place %= PLACES;
+  int down = place / 3, right = down % 2 ? 2 - place % 3 : place % 3;  // there and back, one dot at a time
+  for (int y = H - 1; y >= 0; y--)
+    for (int x = W - 1; x >= 0; x--) dot(x, y, x >= right && y >= down && (dots[x - right + (y - down) / 8 * W] >> ((y - down) % 8) & 1));
 }
 }  // namespace screen

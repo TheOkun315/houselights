@@ -1,6 +1,6 @@
 [package]
 name = "houselights-engine"
-version = "0.99.2"
+version = "0.100.0"
 license = "GPL-3.0-or-later"
 description = "Headless lighting engine: owns the universe, renders at 40 Hz, drives the USB interface"
 edition = "2024"
@@ -18,6 +18,8 @@ coremidi = "0.8"
 core-foundation = "0.9.4"
 core-foundation-sys = "0.8.7"
 sha2 = "0.11"
+# A key for one visit to a hub (Apache-2.0 and ISC; rustls brings it along anyway).
+ring = "0.17"
 espflash = { version = "4.7.0", default-features = false, features = ["serialport"] }
 
 quick-xml = "0.42"

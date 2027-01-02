@@ -51,6 +51,22 @@
 //   FRONT:<bytes>:<SHA-256>:<of "front:<challenge>:<SHA-256>">, then the program for the board that does the Wi-Fi
 //                      -> OK:updated and a restart. A new program nobody can reach within three minutes, or
 //                         one that cannot start Zigbee, is given up again
+//
+// The hub's own page (http://<its address>), for who has no LightUsher, and for what LightUsher does not know: hub/link/web.h hands it out. A short press
+// of the hub's button shows a code of eight letters on its screen, which is good for ten minutes and for five tries:
+//   PAGE:<64 hex digits>  -> DOOR:<64 hex digits>, the two halves of a key for this visit; then
+//   OPEN:<proof>       -> OK:page:<proof>, both made with the code; see openSession()
+//                      From then on every line, both ways, is SEAL:<what it says, hidden>:<seal>, so that nobody on the network reads or changes any of it.
+//   The page may say HELLO, LIGHTS, SET, PAIR, FORGET, NAME and what follows here. Nobody else may say that, but for NAMES and CALL, which LightUsher says too:
+//   WIFI:<network>\t<password>   tries that network, and keeps the one before when it does not work
+//   SCAN               -> SEEN:<network>\t<signal>\t<1 when it has a password>, one each, then SEEN:
+//   APPS               -> APPS:<LightUsher may come>:<and is there>:<Home Assistant may come>:<and is there>, 1 or 0
+//   APP:<lightusher|home>:<on|off>   off: its key is worth nothing from then on
+//   HOUSE              -> HOUSE:<the key for Home Assistant>:<chip>:<address>
+//   CALL:<address>:<endpoint>\t<name>\t<room>   what somebody calls a light; NAMES -> CALLED:, the same way, one each, then CALLED:
+//   CODE:<the code>    said over USB only, when the button shows it; PAGE there is a short press of the button
+//   KEYS:<32 hex digits>  LightUsher itself, with the code somebody typed there: its key, in place of the one before
+//   RESET:apps         forgets the Wi-Fi and every key, and keeps the lights; RESET:all  asks for the button (eraseAll())
 // Every five seconds it says HELLO on UDP 7703 to the whole network, so that a new address is found.
 #include <Arduino.h>
 #include <Preferences.h>
@@ -77,6 +93,8 @@
 #include <vector>
 
 #include "screen.h"
+#include "web.h"
+#include "x25519.h"
 
 #ifndef SCREEN_SDA_PIN  // the XIAO's are in platformio.ini: D4 and D5, where Seeed's expansion base has its screen too
 #define SCREEN_SDA_PIN 9
@@ -87,7 +105,7 @@
 #define HUB_BOARD "c5"
 #endif
 
-static const char *VERSION = "22";
+static const char *VERSION = "24";
 static const uint16_t WIFI_PORT = 7703;
 static const uint32_t PROVE_MS = 5000, CALLER_MS = 30000, REJOIN_MS = 30000, SEARCH_MS = 300000, SHOUT_MS = 5000, TRUST_MS = 180000, SAVE_AGAIN_MS = 30000, MAIN_ASK_MS = 15000, MAIN_GONE_MS = 50000, DEAF_MS = 60000, TAKING_MS = 60000, FRONT_GONE_MS = 60000, JOINED_BY_MS = 20000;
 static const int SCREEN_SDA = SCREEN_SDA_PIN, SCREEN_SCL = SCREEN_SCL_PIN, SCREEN_ADDRESS = 0x3C;
@@ -130,6 +148,9 @@ struct Caller {
                                                                                                                  // wired: through the board that does the Wi-Fi
   uint8_t number = 0;                                                                     // there, new for every caller
   uint32_t since = 0, heardAt = 0, helloAt = 0;
+  bool web = false, page = false;  // web: a browser on this board's own Wi-Fi; page: has shown the code from the screen, and is spoken to under seal
+  std::string session, raw;
+  uint32_t said = 0, heard = 0;
 };
 
 static Preferences memory;
@@ -151,6 +172,11 @@ static uint32_t hostAt, pairUntil;
 static Caller callers[8];  // LightUsher, and the room panels when LightUsher is not there
 static Caller *asking;  // whose line is being answered; null for USB
 static std::string network, password, key;
+static std::string house;                            // Home Assistant's key when it does not come from LightUsher's, see houseKey()
+static bool knowsLightUsher, allowsHome;             // who may come; without LightUsher the key is one that nobody has
+static std::string pageCode;                         // on the screen, for the hub's own page; empty when the page is closed
+static uint32_t pageUntil, eraseUntil, heldFor;      // heldFor: how long the button is being held, in ms
+static bool ownWifi;                                 // the hub's own little network is open
 static NetworkServer server(WIFI_PORT);
 static const char *notice;  // on the screen in place of the rest
 
@@ -172,6 +198,24 @@ struct Wires : Link::Port {
 };
 static Wires wires;
 static Link *front;  // null on a board without the wires
+#ifdef FRONT_TX_PIN
+/** Opens the wires to the other board. Where a board has two pairs of pins for them, the next call tries the other pair: in the printed base they are not
+ *  where the first hubs had them. */
+static void openWires() {
+  static bool other;
+#ifdef FRONT_TX_PIN_2
+  const int tx = other ? FRONT_TX_PIN_2 : FRONT_TX_PIN, rx = other ? FRONT_RX_PIN_2 : FRONT_RX_PIN;
+  other = !other;
+#else
+  const int tx = FRONT_TX_PIN, rx = FRONT_RX_PIN;
+  if (other) return;
+  other = true;
+#endif
+  Serial1.end();
+  Serial1.setRxBufferSize(8192), Serial1.setTxBufferSize(4096);
+  Serial1.begin(460800, SERIAL_8N1, rx, tx);
+}
+#endif
 static bool hasFront;
 static uint32_t frontGone;  // since when it has been silent, 0 while it speaks
 static std::string frontVersion, frontBoard, frontState, frontAddress, frontSignal;
@@ -184,6 +228,7 @@ static std::string whoIs(const Caller &c);
 static std::string fourBytes(uint32_t v) { return {char(v), char(v >> 8), char(v >> 16), char(v >> 24)}; }
 
 static bool onWifi() { return hasFront ? frontState == "on" : WiFi.isConnected(); }
+static std::string sealed(Caller &c, const std::string &text);
 static std::string wifiAddress() { return hasFront ? frontAddress : std::string(WiFi.localIP().toString().c_str()); }
 
 static std::string whoIs(const Caller &c) { return {char('0' + (&c - callers)), char(c.number)}; }
@@ -197,11 +242,20 @@ static void drop(Caller &c) {
   if (c.wired && c.there) tellFront("X" + whoIs(c));
   c.net.stop();
   c.line.clear(), c.challenge.clear();
-  c.there = c.proven = c.tooLong = c.panel = c.home = c.wired = false, c.number = 0;
+  c.there = c.proven = c.tooLong = c.panel = c.home = c.wired = c.web = c.page = false, c.number = 0;
+  c.session.clear(), c.raw.clear(), c.said = c.heard = 0;
 }
 
 /** Never waits: somebody who does not listen is dropped, so that one closed laptop cannot hold up the lights. */
-static void sendTo(Caller &c, const std::string &line) {
+static void sendTo(Caller &c, const std::string &text) {
+  const std::string line = c.there && c.page ? sealed(c, text) : text;
+  if (c.there && c.web) {
+    for (size_t at = 0; c.there && at < line.size(); at += 1400) {
+      std::string part = web::frame(line.substr(at, 1400));
+      if (send(c.net.fd(), part.data(), part.size(), MSG_DONTWAIT) != (ssize_t)part.size()) drop(c);
+    }
+    return;
+  }
   if (c.there && c.wired) {
     for (size_t at = 0; at < line.size(); at += 1400)
       if (!tellFront("S" + whoIs(c) + line.substr(at, 1400))) return drop(c);
@@ -528,9 +582,10 @@ static bool tell(std::initializer_list<uint8_t> commands) {
 static void startScreen() {
   Wire.begin(SCREEN_SDA, SCREEN_SCL, 400000);
   Wire.setTimeOut(20);
-  // SSD1306, 128x64: its own charge pump on, picture memory left to right, right way up, dimmed (it is on all year).
-  screenThere = tell({0xAE, 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0x00, 0x40, 0x8D, 0x14, 0x20, 0x00, 0xA1, 0xC8, 0xDA, 0x12, 0x81, 0x20,
-                      0xD9, 0xF1, 0xDB, 0x40, 0xA4, 0xA6, 0xAF});
+  // SSD1306, 128x64: its own charge pump on, picture memory left to right, right way up, and dim, as it is on all year:
+  // 0x81 is the current (16 of 255) and 0xD9 how long each dot is charged before it. Both halved in program 24.
+  screenThere = tell({0xAE, 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0x00, 0x40, 0x8D, 0x14, 0x20, 0x00, 0xA1, 0xC8, 0xDA, 0x12, 0x81, 0x10,
+                      0xD9, 0x81, 0xDB, 0x40, 0xA4, 0xA6, 0xAF});
 }
 
 /** Lets new switches in for so long, or with 0 stops that. Only the main hub, with its network there. */
@@ -541,16 +596,48 @@ static void letIn(int seconds) {
   joinUntil = (millis() + seconds * 1000 + JOIN_GRACE_MS) | 1;
 }
 
-/** The board's own BOOT button, held for a second: lets new switches in without any Mac, held again it stops that. Not at a mere touch, so nobody
- * opens the network in passing. At power-up the chip itself asks this button whether to wait for a program: then it is not for us. */
+static void openPage();
+static bool updating() { return notice && !strcmp(notice, "Updating"); }
+static void armErase();
+static void eraseAll();
+static bool eraseFresh;  // the button has been let go since the question was asked: what comes now is an answer
+
+/** The board's own BOOT button. A short press: the code for the hub's own page, on the screen. Held for a second: lets new switches in without any Mac,
+ * held again it stops that. Held for ten: asks whether to erase everything, which takes letting go and holding it once more, so that a button that is stuck
+ * erases nothing. At power-up the chip itself asks this button whether to wait for a program: then it is not for us. */
 static void serviceButton() {
 #ifdef PAIR_BUTTON_PIN
   static uint32_t since, noticeAt;
-  static bool done = true;  // one still held from the start does nothing
+  static bool done = true, asked, erased, fromStart = true;  // one still held from the start does nothing
   if (noticeAt && int32_t(millis() - noticeAt) > 4000) notice = nullptr, noticeAt = 0;
-  if (digitalRead(PAIR_BUTTON_PIN)) return void((since = 0, done = false));
+  static uint32_t freeSince;
+  bool isFree = digitalRead(PAIR_BUTTON_PIN);
+  freeSince = !isFree ? 0 : freeSince ? freeSince : millis() | 1;
+  if (isFree && eraseUntil && int32_t(millis() - freeSince) > 150) eraseFresh = true;  // not at a bounce
+  if (isFree) {
+    bool pressed = since && !done && int32_t(millis() - since) > 40;
+    bool ask = asked;
+    since = heldFor = 0, done = asked = erased = fromStart = false;
+    if (ask) return armErase();
+    if (pressed && !eraseUntil && !updating()) openPage();
+    return;
+  }
+  if (fromStart) return;
   if (!since) since = millis() | 1;
-  if (done || int32_t(millis() - since) < 1000) return;  // since may be a moment ahead: 0 means not held
+  int32_t held = millis() - since;  // since may be a moment ahead: 0 means not held
+  if (eraseUntil) {  // asked for, and this is the answer
+    if (!eraseFresh) return void((since = 0, done = true));
+    done = true, heldFor = std::max<int32_t>(held, 1);
+    if (held >= 3000 && !erased) erased = true, eraseAll();
+    return;
+  }
+  if (done && !asked) {
+    if (updating()) return;
+    heldFor = held > 4000 ? held : 0;
+    if (held >= 10000) asked = true, letIn(0), sayAll("PAIRING:0\n");
+    return;
+  }
+  if (done || held < 1000) return;
   done = true;
   if (notice) return;  // an update, or no Zigbee: that says enough
   if (!isMain) return void((notice = "Main hub only", noticeAt = millis() | 1));
@@ -577,6 +664,19 @@ static void serviceStatusLight() {
 #endif
 }
 
+/** Home Assistant is there right now. Once it has been, the screen also says when it is not. */
+static bool homeSeen;
+static bool homeHere() { return std::any_of(std::begin(callers), std::end(callers), [](const Caller &c) { return c.proven && c.home; }); }
+
+/** What the hub's own little network is called. */
+static std::string ownName() {
+  uint8_t mac[8];
+  esp_read_mac(mac, ESP_MAC_WIFI_STA);
+  char text[24];
+  snprintf(text, sizeof text, "LightUsher-%02X%02X", mac[4], mac[5]);
+  return text;
+}
+
 static void serviceScreen() {
   static uint32_t at;
   static uint8_t shown[sizeof screen::dots];
@@ -589,7 +689,16 @@ static void serviceScreen() {
   }
   int pairing = pairUntil ? (int32_t)(pairUntil - millis()) / 1000 : 0;
   // Other hubs are not counted yet: they will say so themselves once hubs talk to each other.
-  screen::draw({name.c_str(), isMain, Zigbee.connected(), 0, known, hostAt && millis() - hostAt < HOST_MS, pairing, notice});
+  screen::State now = {name.c_str(), isMain, Zigbee.connected(), 0, known, hostAt && millis() - hostAt < HOST_MS, pairing, notice};
+  std::string where = ownWifi ? ownName() : wifiAddress();
+  bool inside = std::any_of(std::begin(callers), std::end(callers), [](const Caller &c) { return c.page; });
+  if (!pageCode.empty() && !inside) now.code = pageCode.c_str(), now.at = where.c_str(), now.own = ownWifi;
+  now.erase = eraseUntil ? std::max(1, int(int32_t(eraseUntil - millis()) / 1000)) : 0;
+  now.holding = eraseUntil ? heldFor ? std::max(1, 3 - int(heldFor / 1000)) : 0 : heldFor >= 10000 ? -1 : heldFor ? 10 - int(heldFor / 1000) : 0;
+  now.home = homeSeen ? homeHere() ? 2 : 1 : 0;
+  now.fresh = network.empty() && !now.houselights;
+  screen::draw(now);
+  screen::drift(millis() / 300000);  // every five minutes, so that it does not burn in
   if (!memcmp(shown, screen::dots, sizeof shown)) return;
   memcpy(shown, screen::dots, sizeof shown);
   if (!tell({0x21, 0, 127, 0x22, 0, 7})) return;
@@ -615,6 +724,9 @@ static std::string helloLine() {
 static std::string frontLine() { return "FRONT:" + frontVersion + "\t" + frontBoard + "\n"; }
 static void sayHello() { sayAll(helloLine()); }
 
+static void endTrial(bool worked);
+static bool keepWifi();
+static void seen(const std::string &line);
 static int placeChannel;              // where the network was last; 0 is not known
 static volatile uint8_t joinFailure;  // why it could not join: written by the Wi-Fi task
 
@@ -755,12 +867,19 @@ static void serviceTimes();
 static void doJobs();
 static void tellNews();
 
+/** Before a restart: what was said last still has to get through the wires, the other board and the network. Without this a main hub that was told to step
+ *  down over Wi-Fi did, and LightUsher never heard it (third hub, 31 Dec 2026). */
+static void lastWords() {
+  Serial.flush();
+  for (uint32_t from = millis(); millis() - from < 400; delay(5)) serviceFront();
+}
+
 /** Becomes the hub that the copy is from. That one must be off, or told to be a repeater, before this. */
 static void takePlace() {
   const esp_partition_t *to = zigbeeMemory();
   if (placeComing.empty() || !to) return answer("ERR:TAKE first");
   answer("OK:restarting");
-  for (uint32_t from = millis(); millis() - from < 300; delay(5)) serviceFront();
+  lastWords();
   ZigbeeStill still;  // for good: what Zigbee would write now is of the network it leaves
   bool whole = esp_partition_erase_range(to, 0, to->size) == ESP_OK;
   for (size_t at = 25; whole && at < placeComing.size(); at += 1 + BLOCK) {
@@ -1165,12 +1284,18 @@ static void takeTimes() {
   answer(kept ? "OK:times" : "ERR:no room for those times, so the old ones stay");
 }
 
+static bool onPageLine(const std::string &kind, const std::string &rest);
+static bool callLight(const std::string &id, const std::string &what, const std::string &room);
+static std::string names;  // "<address>:<endpoint>\t<name>\t<room>\n" for each light that somebody has given a name here
+
 static void onLine(const std::string &line) {
   size_t colon = line.find(':');
   std::string kind = line.substr(0, colon), rest = colon == std::string::npos ? "" : line.substr(colon + 1);
   bool panel = asking && asking->panel;
   if (panel && kind != "HELLO" && kind != "LIGHTS" && kind != "SET") return answer("ERR:only for LightUsher");
-  if (!panel) hostAt = millis() | 1;  // the screen's dot for LightUsher
+  if (asking && asking->page) { if (onPageLine(kind, rest)) return; }
+  else if (!panel && (kind == "NAMES" || kind == "CALL")) return hostAt = millis() | 1, void(onPageLine(kind, rest));
+  else if (!panel) hostAt = millis() | 1;  // the screen's dot for LightUsher
   if (kind == "ZIGBEE") {
     if (!zigbeeRuns) return answer("ERR:no Zigbee network");
     ZigbeeStill still;
@@ -1194,7 +1319,7 @@ static void onLine(const std::string &line) {
     return;
   }
   if (kind == "HELLO") {
-    trustProgram(!panel && (asking || network.empty()));  // a new program is good when LightUsher can bring the next one
+    trustProgram(!panel && (!asking || !asking->page) && (asking || network.empty()));  // a new program is good when LightUsher can bring the next one
     answer("%s", helloLine().substr(0, helloLine().size() - 1).c_str());
     std::string wifi = wifiLine();
     answer("%s", wifi.substr(0, wifi.size() - 1).c_str());
@@ -1249,17 +1374,19 @@ static void onLine(const std::string &line) {
     size_t a = rest.find('\t'), b = rest.find('\t', a + 1);
     std::string newKey = b == std::string::npos ? "" : rest.substr(b + 1);
     if (a == std::string::npos || (a && !isHex(newKey, 32))) return answer("ERR:network, password and key");
+    endTrial(false);
     network = rest.substr(0, a), password = a ? rest.substr(a + 1, b - a - 1) : "", key = a ? newKey : "";
-    memory.putString("network", network.c_str());
+    keepWifi();
     memory.putString("place", ""), placeChannel = 0;
-    memory.putString("password", password.c_str());
     memory.putString("key", key.c_str());
+    memory.putBool("lu", knowsLightUsher = a);
     for (auto &c : callers) drop(c);
     joinWifi();
     return answer("OK:wifi");
   }
   if (kind == "FRONT") return asking ? takeFrontProgram(*asking, rest) : answer("ERR:only over Wi-Fi");
   if (kind == "UPDATE") return asking ? takeProgram(*asking, rest) : answer("ERR:only over Wi-Fi");
+  if (kind == "PAGE" && !asking) return openPage();  // as a short press of the button
   if (kind == "NAME" && !rest.empty()) {
     name = rest.substr(0, 20);
     memory.putString("name", name.c_str());
@@ -1299,8 +1426,7 @@ static void onLine(const std::string &line) {
     for (auto *key : TIMES_KEYS) memory.remove(key);
     memory.remove("timesNow");
     answer("OK:restarting");
-    Serial.flush();
-    delay(200);
+    lastWords();
     return Zigbee.factoryReset(true);
   }
   if (kind == "PAIR") {
@@ -1351,6 +1477,11 @@ static void onLine(const std::string &line) {
       }
       jobs.erase(std::remove_if(jobs.begin(), jobs.end(), [&](Job &j) { return !memcmp(j.light.address, address, 8) && (!only || j.light.endpoint == only); }),
                  jobs.end());
+      for (size_t at = 0; (at = names.find(rest, at)) != std::string::npos;) {  // what it was called; without an endpoint, both halves
+        std::string id = names.substr(at, names.find('\t', at) - at);
+        if (id.size() > 32 || (at && names[at - 1] != '\n') || (only && id != rest) || !callLight(id, "", "")) at++;
+      }
+      for (auto &c : callers) if (c.page) sendTo(c, "FORGOT:" + rest + "\n");
       return answer("OK:forgotten");
     }
     int endpoint = 0;
@@ -1396,7 +1527,8 @@ static void serviceUsb() {
 static uint8_t placeOf[6];
 static int joinTry;          // 0: just lost, or nothing tried yet
 static uint32_t joinAt, searchedAt;  // the second one: everywhere, and 0 for never
-static bool looking, searching;
+static bool looking, searching, scanning;
+static uint32_t onSince;  // since when it is on the network it was told to join, 0 when it is not
 
 static void searchWifi() {
   searching = true, searchedAt = millis() | 1;
@@ -1443,13 +1575,14 @@ static void readPlace() {
 
 static void joinWifi() {
   joinFailure = 0, joinTry = 0, searchedAt = 0, looking = false;
-  if (hasFront) return (void)tellFront("J" + network + "\t" + password);  // an empty one too: then it leaves the network
+  onSince = 0;
+  if (hasFront) return frontState = "joining", frontAddress.clear(), (void)tellFront("J" + network + "\t" + password);  // an empty one too: then it leaves the network
   server.end();
   WiFi.disconnect(true);
-  if (network.empty()) return (void)WiFi.mode(WIFI_OFF);
+  if (network.empty()) return (void)WiFi.mode(ownWifi ? WIFI_AP : WIFI_OFF);
   WiFi.persistent(false);
   WiFi.setHostname("houselights-hub");
-  WiFi.mode(WIFI_STA);
+  WiFi.mode(ownWifi ? WIFI_AP_STA : WIFI_STA);
   // Wi-Fi and Zigbee take turns on one radio: Wi-Fi has to rest in between, and the driver has to know of both.
   WiFi.setSleep(WIFI_PS_MIN_MODEM);
   esp_coex_wifi_i154_enable();
@@ -1457,17 +1590,336 @@ static void joinWifi() {
   seekWifi();
 }
 
+// ---- The hub's own page: see the top of this file
+
+static const uint32_t PAGE_MS = 600000, ERASE_MS = 60000, TRIAL_MS = 45000;
+static const int PAGE_TRIES = 5, PAGE_VISITS = 60;
+static const size_t NAMES_MOST = 3900;
+static int pageTries, pageVisits;  // wrong codes; and everybody who began, for each costs some work
+static std::string beforeNetwork, beforePassword;  // what the hub goes back to when the network the page named does not work
+static uint32_t trialUntil, restartAt;
+
+static std::string hmacOf(const std::string &key, const std::string &text) {
+  uint8_t out[32];
+  mbedtls_md_hmac(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), (const uint8_t *)key.data(), key.size(), (const uint8_t *)text.data(), text.size(), out);
+  return std::string((const char *)out, sizeof out);
+}
+static std::string hexOf(const std::string &bytes) { return hexOf((const uint8_t *)bytes.data(), bytes.size()); }
+/** Nothing for what is not hex digits in pairs. */
+static std::string unhex(const std::string &hex) {
+  std::string bytes;
+  if (hex.size() % 2 || !isHex(hex, hex.size())) return "";
+  for (size_t i = 0; i < hex.size(); i += 2) bytes += (char)strtoul(hex.substr(i, 2).c_str(), nullptr, 16);
+  return bytes;
+}
+static std::string randomHex(size_t bytes) {
+  uint8_t some[32];
+  esp_fill_random(some, sizeof some);
+  return hexOf(some, std::min(bytes, sizeof some));
+}
+
+/** What is said, hidden under a stream of its own for every line, and sealed. `to`: h from the hub, p from the page. */
+static std::string hide(const std::string &session, char to, uint32_t number, std::string text) {
+  std::string tag = std::string(1, to) + ":" + std::to_string(number) + ":", stream;
+  for (size_t i = 0; i < text.size(); i++) {
+    if (i % 32 == 0) stream = hmacOf(session, tag + std::to_string(i / 32));
+    text[i] ^= stream[i % 32];
+  }
+  return text;
+}
+static std::string sealOf(const std::string &session, char to, uint32_t number, const std::string &hidden) {
+  return hexOf(hmacOf(session, std::string("seal:") + to + ":" + std::to_string(number) + ":" + hidden)).substr(0, 32);
+}
+static std::string sealed(Caller &c, const std::string &text) {
+  std::string all;
+  for (size_t at = 0; at < text.size(); at += 600) {
+    std::string hidden = hexOf(hide(c.session, 'h', c.said, text.substr(at, 600)));
+    all += "SEAL:" + hidden + ":" + sealOf(c.session, 'h', c.said++, hidden) + "\n";
+  }
+  return all;
+}
+/** The line under the seal, or nothing when it is not theirs or not the next one. */
+static std::string unsealed(Caller &c, const std::string &line) {
+  size_t colon = line.rfind(':');
+  if (line.compare(0, 5, "SEAL:") || colon < 7 || colon == std::string::npos) return "";
+  std::string hidden = line.substr(5, colon - 5);
+  if (!same(line.substr(colon + 1), sealOf(c.session, 'p', c.heard, hidden))) return "";
+  return hide(c.session, 'p', c.heard++, unhex(hidden));
+}
+
+static bool ownTold;  // the board that does the Wi-Fi has heard whether our own network is to be open
+
+static void setOwnWifi(bool open) {
+  if (ownWifi == open) return;
+  ownWifi = open;
+  ownTold = false;
+  if (hasFront) return;  // serviceFront() tells it, until it has got through
+  if (open) WiFi.mode(network.empty() ? WIFI_AP : WIFI_AP_STA), WiFi.softAP(ownName().c_str(), pageCode.c_str()), WiFi.setTxPower(WIFI_POWER_8_5dBm);
+  else WiFi.softAPdisconnect(true);
+}
+
+static void closePage() {
+  setOwnWifi(false);
+  pageCode.clear(), pageUntil = 0;
+  for (auto &c : callers) if (c.page) drop(c);
+}
+
+/** A short press: shows a code, and hides it again. Without a network to be found on, the hub opens one of its own. */
+static void openPage() {
+  if (!pageCode.empty()) return closePage();
+  if (hasFront && atoi(frontVersion.c_str()) < 4) return;  // the board that does the Wi-Fi knows no page yet
+  static const char LETTERS[] = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";  // none that looks like another one
+  while (pageCode.size() < 8) {
+    uint8_t any;
+    esp_fill_random(&any, 1);
+    if (any < 248) pageCode += LETTERS[any % 31];
+  }
+  pageTries = pageVisits = 0, pageUntil = (millis() + PAGE_MS) | 1;
+  if (!onWifi()) setOwnWifi(true);
+  Serial.print(("CODE:" + pageCode + "\n").c_str());  // for a hub without a screen: whoever holds the cable may do anything anyway
+}
+
+/**
+ * Two steps. PAGE:<their half of a key that is made for this one visit> -> DOOR:<ours>. Then OPEN:<proof> shows that they know the code, and our answer that we do.
+ * What is said afterwards hangs on that key, which neither half gives away: somebody who wrote all of it down and works out the code later has nothing. The code
+ * itself is made slow to guess, a thousand turns for each try, for one who stands in the middle and has to be quick.
+ */
+static void openSession(Caller &c, const std::string &line) {
+  auto no = [&](const char *why) { answer("ERR:%s", why), drop(c); };
+  if (pageCode.empty()) return no("closed");
+  if (!line.compare(0, 5, "PAGE:")) {
+    std::string theirs = unhex(line.substr(5));
+    if (theirs.size() != 32 || !c.session.empty() || ++pageVisits > PAGE_VISITS) return no("wrong code");
+    uint8_t secret[32], ours[32], both[32];
+    esp_fill_random(secret, sizeof secret);
+    bool good = x25519::times(both, secret, (const uint8_t *)theirs.data()) && x25519::times(ours, secret);
+    memset(secret, 0, sizeof secret);
+    if (!good) return no("wrong code");
+    std::string k = hmacOf(pageCode, c.challenge);
+    for (int i = 0; i < 1000; i++) k = hmacOf(pageCode, k);
+    std::string halves = hexOf((const uint8_t *)theirs.data(), 32) + ":" + hexOf(ours, 32);
+    // Kept until OPEN: what they have to say, what we say then, and the key.
+    c.session = hmacOf(k, "page:" + halves) + hmacOf(k, "house:" + halves) + hmacOf(k, "session:" + hexOf(both, 32));
+    return answer("DOOR:%s", hexOf(ours, 32).c_str());
+  }
+  std::string kept;
+  std::swap(kept, c.session);
+  if (kept.size() != 96 || !same(line.substr(5), hexOf(kept.substr(0, 32)))) {
+    if (kept.size() == 96 && ++pageTries >= PAGE_TRIES) closePage();  // another code, for who stands at the hub
+    return no("wrong code");
+  }
+  c.proven = true;
+  if (c.wired) tellFront("K" + whoIs(c));
+  answer("OK:page:%s", hexOf(kept.substr(32, 32)).c_str());
+  c.session = kept.substr(64), c.said = c.heard = 0, c.page = true;
+}
+
+/** Home Assistant's key: worked out from LightUsher's, so that the code LightUsher copies is the same one; or one of its own. */
+static std::string houseKey() { return house.empty() ? proof("home-assistant") : house; }
+
+static void loadPage() {
+  std::vector<char> both(memory.getBytesLength("wifi"));
+  if (!both.empty()) memory.getBytes("wifi", both.data(), both.size());
+  auto tab = std::find(both.begin(), both.end(), '\t');
+  if (tab != both.end()) network.assign(both.begin(), tab), password.assign(tab + 1, both.end());
+  house = memory.getString("house", "").c_str();
+  knowsLightUsher = memory.getBool("lu", !key.empty()), allowsHome = memory.getBool("ha", true);
+  std::vector<char> text(memory.getBytesLength("names"));
+  if (!text.empty()) memory.getBytes("names", text.data(), text.size()), names.assign(text.begin(), text.end());
+}
+
+/** Without LightUsher the hub still needs a key: one that nobody has. */
+static void ownKey() {
+  key = randomHex(16);
+  memory.putString("key", key.c_str());
+  memory.putBool("lu", knowsLightUsher = false);
+}
+
+/** Name and password in one piece, so that a power cut leaves the old pair or the new one. Beside it as programs before 23 had them: one may come back. */
+static bool keepWifi() {
+  std::string both = network + "\t" + password;
+  if (memory.putBytes("wifi", both.data(), both.size()) != both.size()) return false;
+  memory.putString("network", network.c_str());
+  memory.putString("password", password.c_str());
+  return true;
+}
+
+static void endTrial(bool worked) {
+  if (!trialUntil) return;
+  trialUntil = 0;
+  if (worked && keepWifi()) {
+    if (key.empty()) ownKey();
+  } else {
+    network = beforeNetwork, password = beforePassword;
+  }
+  beforeNetwork.clear(), beforePassword.clear();
+}
+
+static std::string appsLine() {
+  bool host = std::any_of(std::begin(callers), std::end(callers), [](const Caller &c) { return c.proven && !c.panel && !c.page; });
+  auto flag = [](bool yes) { return yes ? std::string("1") : std::string("0"); };
+  return "APPS:" + flag(knowsLightUsher) + ":" + flag(host || (hostAt && millis() - hostAt < HOST_MS)) + ":" + flag(allowsHome && (knowsLightUsher || !house.empty())) + ":" + flag(homeHere()) + "\n";
+}
+
+/** Takes what a light is called, or with two empty names forgets it. False when there is no room. */
+static bool callLight(const std::string &id, const std::string &what, const std::string &room) {
+  std::string rest, line = id + "\t" + what + "\t" + room + "\n";
+  size_t same = names.find(line);
+  if (same != std::string::npos && (!same || names[same - 1] == '\n')) return true;  // nothing new: that would only wear the memory
+  for (size_t at = 0, end; at < names.size(); at = end + 1) {
+    end = std::min(names.find('\n', at), names.size());
+    if (names.compare(at, id.size() + 1, id + "\t")) rest += names.substr(at, end - at) + "\n";
+  }
+  if (!what.empty() || !room.empty()) rest += line;
+  if (rest.size() > NAMES_MOST || !keep("names", rest)) return false;
+  return names = rest, true;
+}
+
+static void armErase() { closePage(), eraseFresh = false, heldFor = 0, eraseUntil = (millis() + ERASE_MS) | 1; }
+
+/** Everything this hub knows, its lights too: as new. Every switch and plug has to be added again. */
+static void eraseAll() {
+  sayAll("ERR:everything is being erased\n");
+  lastWords();
+  memory.clear();
+  Zigbee.factoryReset(true);
+}
+
+/** The Wi-Fi, and who may come. The lights, their names and the Zigbee network stay. */
+static void forgetApps() {
+  trialUntil = 0;
+  for (auto *what : {"wifi", "network", "password", "key", "house", "lu", "ha", "place"}) memory.remove(what);
+  answer("OK:restarting");
+  restartAt = (millis() + 500) | 1;  // a second board still has to pass that on
+}
+
+static void scanWifi() {
+  if (hasFront) return tellFront("Q") ? void() : answer("SEEN:");
+  if (looking || searching) looking = searching = false, joinAt = millis(), WiFi.scanDelete(), WiFi.disconnect();  // it tries that network again later
+  WiFi.scanNetworks(true);
+  scanning = true;
+}
+
+/** What only the page may ask. False: it may ask this too, and it is answered as for anybody. */
+static bool onPageLine(const std::string &kind, const std::string &rest) {
+  if (restartAt) return true;
+  if (asking && asking->page) pageUntil = (millis() + PAGE_MS) | 1;
+  if (kind == "HELLO") return sendTo(*asking, appsLine()), false;
+  if (kind == "LIGHTS" || kind == "SET") return false;
+  if (kind == "NAME") return std::any_of(rest.begin(), rest.end(), [](char c) { return uint8_t(c) < ' '; }) ? answer("ERR:what name?"), true : false;
+  if (kind == "FORGET") return false;
+  if (kind == "PAIR") {
+    if (isMain && zigbeeRuns) sayAll("PAIRING:" + std::to_string(constrain(atoi(rest.c_str()), 0, PAIR_MOST)) + "\n");  // LightUsher shows it too
+    return false;
+  }
+  if (kind == "KEYS") {  // LightUsher, which has shown the code: from now on its key is this hub's
+    if (!isHex(rest, 32)) return answer("ERR:what key?"), true;
+    for (auto &c : callers) if (c.proven && !c.home && !c.page) drop(c);
+    key = rest;
+    memory.putString("key", key.c_str());
+    memory.putBool("lu", knowsLightUsher = true);
+    return answer("OK:key"), true;
+  }
+  if (kind == "APPS") return sendTo(*asking, appsLine()), true;
+  if (kind == "NAMES") {
+    std::string all;
+    for (size_t at = 0, end; at < names.size(); at = end + 1) end = std::min(names.find('\n', at), names.size()), all += "CALLED:" + names.substr(at, end - at) + "\n";
+    all += "CALLED:\n";
+    return asking ? sendTo(*asking, all) : (void)Serial.print(all.c_str()), true;
+  }
+  if (kind == "CALL") {
+    size_t a = rest.find('\t'), b = rest.find('\t', a + 1);
+    std::vector<Light> which;
+    bool odd = std::any_of(rest.begin(), rest.end(), [](char c) { return uint8_t(c) < ' ' && c != '\t'; });
+    if (a == std::string::npos || b == std::string::npos || odd || rest.find('\t', b + 1) != std::string::npos || b - a > 81 || rest.size() - b > 81 ||
+        !readLights(rest.substr(0, a), which) || which.size() != 1)
+      return answer("ERR:what name?"), true;
+    {
+      std::lock_guard<std::mutex> hold(listLock);
+      if (std::none_of(list.begin(), list.end(), [&](Light &l) { return sameLight(l, which[0]); })) return answer("ERR:which light?"), true;
+    }
+    if (!callLight(rest.substr(0, a), rest.substr(a + 1, b - a - 1), rest.substr(b + 1))) return answer("ERR:no room for that name"), true;
+    return sayAll("CALLED:" + rest + "\n"), true;
+  }
+  if (kind == "SCAN") return scanWifi(), true;
+  if (kind == "WIFI") {
+    size_t a = rest.find('\t');
+    std::string word = a == std::string::npos ? "" : rest.substr(a + 1);
+    if (!a || a > 32 || word.size() > 63 || (!word.empty() && word.size() < 8) || rest.find('\n') != std::string::npos) return answer("ERR:network and password"), true;
+    if (!trialUntil) beforeNetwork = network, beforePassword = password;
+    network = rest.substr(0, a), password = word, trialUntil = (millis() + TRIAL_MS) | 1;
+    memory.putString("place", ""), placeChannel = 0;
+    answer("OK:wifi");
+    return joinWifi(), true;
+  }
+  if (kind == "HOUSE") {
+    if (!allowsHome || (!knowsLightUsher && house.empty())) return answer("ERR:Home Assistant is off"), true;
+    std::string hello = helloLine();
+    return answer("HOUSE:%s:%s:%s", houseKey().c_str(), hello.substr(hello.find(':', 22) + 1, 12).c_str(), onWifi() ? wifiAddress().c_str() : ""), true;
+  }
+  if (kind == "APP") {
+    bool on = rest.size() > 3 && !rest.compare(rest.size() - 3, 3, ":on");
+    if (rest == "home:on" || rest == "home:off") {
+      if (!on) house.clear();
+      else if (!knowsLightUsher && house.empty()) house = randomHex(32);
+      memory.putString("house", house.c_str());
+      memory.putBool("ha", allowsHome = on);
+      if (!on) for (auto &c : callers) if (c.home) drop(c);
+    } else if (rest == "lightusher:off") {
+      if (allowsHome && knowsLightUsher && house.empty()) house = proof("home-assistant"), memory.putString("house", house.c_str());  // its code goes on working
+      ownKey();
+      for (auto &c : callers) if (c.proven && !c.home && !c.page) drop(c);
+      hostAt = 0;
+    } else {
+      return answer("ERR:which app?"), true;
+    }
+    return sayAll(appsLine()), true;
+  }
+  if (kind == "RESET" && rest == "apps") return forgetApps(), true;
+  if (kind == "RESET" && rest == "all") return answer("OK:hold"), armErase(), true;
+  return answer("ERR:not from here"), true;
+}
+
+static void servicePage() {
+  uint32_t now = millis();
+  if (restartAt && (int32_t)(now - restartAt) >= 0) Serial.flush(), ESP.restart();
+  if (pageUntil && (int32_t)(now - pageUntil) >= 0) closePage();
+  if (eraseUntil && !heldFor && (int32_t)(now - eraseUntil) >= 0) eraseUntil = 0;
+  if (restartAt) return;
+  bool there = onWifi() && (hasFront || network == WiFi.SSID().c_str());
+  onSince = !there ? 0 : onSince ? onSince : now | 1;
+  int32_t on = onSince ? now - onSince : -1;  // onSince may be a moment ahead
+  // It counts once it has held for a moment. The hub's own network goes a little later, so that the page there still hears how it went.
+  if (trialUntil && on > 1500) endTrial(true), sayAll(wifiLine());
+  else if (trialUntil && (int32_t)(now - trialUntil) >= 0) sayAll(wifiLine()), endTrial(false), joinWifi();
+  if (ownWifi && !trialUntil && on > 60000) setOwnWifi(false);
+  if (scanning && !hasFront) {
+    int found = WiFi.scanComplete();
+    if (found == WIFI_SCAN_RUNNING) return;
+    scanning = false;
+    for (int i = 0; i < std::min(found, 20); i++) seen(WiFi.SSID(i).c_str() + std::string("\t") + std::to_string(WiFi.RSSI(i)) + "\t" + (WiFi.encryptionType(i) == WIFI_AUTH_OPEN ? "0" : "1"));
+    seen(""), WiFi.scanDelete();
+  }
+}
+
 static void onWifiLine(Caller &c, const std::string &line) {
   asking = &c;
-  if (c.proven) {
+  if (c.page) {
+    std::string said = unsealed(c, line);
+    if (said.empty()) drop(c);
+    else onLine(said);
+  } else if (c.proven) {
     onLine(line);
+  } else if (!line.compare(0, 5, "PAGE:") || !line.compare(0, 5, "OPEN:")) {
+    openSession(c, line);
   } else {
     // KEY:<64 hex>:<32 hex>
     std::string proven = line.size() == 101 ? line.substr(4, 64) : "", theirs = line.size() == 101 ? line.substr(69) : "";
     std::string rest = c.challenge + ":" + wifiAddress();
     bool host = same(proven, proof("hub:" + rest));
-    std::string house = proof("home-assistant");
-    c.home = !host && same(proven, proof("ha:" + rest, house));
+    std::string home = proof("home-assistant");
+    if (!host && !house.empty() && same(proven, proof("ha:" + rest, house))) home = house;
+    c.home = !host && allowsHome && same(proven, proof("ha:" + rest, home));
     c.panel = c.home || (!host && same(proven, proof("room:" + rest)));
     if (line.compare(0, 4, "KEY:") || !isHex(theirs, 32) || (!host && !c.panel)) {
       answer("ERR:wrong key");
@@ -1475,7 +1927,8 @@ static void onWifiLine(Caller &c, const std::string &line) {
     } else {
       c.proven = true;
       if (c.wired) tellFront("K" + whoIs(c));
-      answer("OK:key:%s", proof("house:" + theirs, c.home ? house : key).c_str());
+      homeSeen |= c.home;
+      answer("OK:key:%s", proof("house:" + theirs, c.home ? home : key).c_str());
     }
   }
   asking = nullptr;
@@ -1491,15 +1944,21 @@ static void welcome(Caller &c) {
   sendTo(c, helloLine() + "CHALLENGE:" + c.challenge + "\n");
 }
 
+static void seen(const std::string &line) {
+  for (auto &c : callers) if (c.page) sendTo(c, "SEEN:" + line + "\n");
+}
+
 static void onFront(const std::string &m) {
   char what = m[0];
   if (what == 'F') {
-    std::string part[5];
-    for (size_t at = 1, i = 0, end; i < 5; i++, at = end + 1) {
+    std::string part[6];
+    for (size_t at = 1, i = 0, end; i < 6; i++, at = end + 1) {
       end = m.find('\t', at);
       part[i] = m.substr(at, end == std::string::npos ? end : end - at);
       if (end == std::string::npos) break;
     }
+    // Word of the network before this one, still on its way when it was told of another.
+    if (atoi(part[0].c_str()) >= 4 && part[5] != network) part[2] = "joining", part[3].clear(), part[4].clear();
     bool news = part[0] != frontVersion || part[1] != frontBoard, moved = part[2] != frontState || part[3] != frontAddress;
     frontVersion = part[0], frontBoard = part[1], frontState = part[2], frontAddress = part[3], frontSignal = part[4];
     if (news) sayAll(frontLine());
@@ -1511,6 +1970,7 @@ static void onFront(const std::string &m) {
     if (now.tv_sec > 1700000000 && now.tv_sec < 4100000000) settimeofday(&now, nullptr), netClockAt = millis() | 1, clockKnown = true;
     return;
   }
+  if (what == 'W') return seen(m.substr(1));
   size_t n = m.size() > 2 ? m[1] - '0' : 99;
   if (n >= std::size(callers)) return;
   Caller &c = callers[n];
@@ -1536,6 +1996,11 @@ static void serviceFront() {
   static uint32_t sessions, shoutAt;
   if (!front) return;
   front->service(millis());
+#ifdef FRONT_TX_PIN
+  // Nobody there yet: perhaps on the other pins. Never once somebody has spoken, and not for good on either pair.
+  static uint32_t openedAt;
+  if (!hasFront && !front->up() && !front->sessions() && millis() - openedAt > 1100) openedAt = millis(), openWires();
+#endif
   if (front->sessions() != sessions) {  // a new board, or it has started again: it knows nothing any more
     sessions = front->sessions();
     for (auto &c : callers) { if (c.wired) c.there = false; drop(c); }
@@ -1547,10 +2012,13 @@ static void serviceFront() {
     }
     frontState = "joining", frontAddress.clear(), frontVersion.clear();
     tellFront("J" + network + "\t" + password);
+    ownTold = false;  // either board may have started again while it was open
+    sayAll(wifiLine());
   }
   if (!hasFront) return;
   if (front->up()) {
     frontGone = 0;
+    if (!ownTold) ownTold = tellFront(ownWifi ? "P" + ownName() + "\t" + pageCode : "P");
   } else {
     if (!frontGone) {
       frontGone = millis() | 1, frontState = "joining", frontAddress.clear(), programLost = true;
@@ -1574,15 +2042,38 @@ static void serviceFront() {
   }
   if (programHere) return;
   for (auto &c : callers)
-    if (c.there && c.wired && (!on || millis() - c.heardAt > CALLER_MS || (!c.proven && millis() - c.since > PROVE_MS))) drop(c);
+    if (c.there && c.wired && ((!on && !ownWifi) || millis() - c.heardAt > CALLER_MS || (!c.proven && millis() - c.since > PROVE_MS))) drop(c);
+}
+
+/** A free place. When it is full, the one who has gone longest without proving the key makes room: strangers cannot keep LightUsher out. */
+static Caller *roomFor() {
+  Caller *room = nullptr;
+  for (auto &c : callers)
+    if (!c.there) room = &c;
+  if (!room)
+    for (auto &c : callers)
+      if (!c.proven && (!room || (int32_t)(c.since - room->since) < 0)) room = &c;
+  if (room) drop(*room);
+  return room;
 }
 
 static void serviceWifi() {
   static bool wasOn;
   static uint32_t shoutAt, listenAt;
   static NetworkUDP udp;
-  if (network.empty() || hasFront) return;
+  static web::Door door;
+  if (hasFront || (network.empty() && !ownWifi)) return door.close();
   bool on = WiFi.isConnected();
+  door.service(on || ownWifi, ownWifi ? pageCode : "");
+  if (NetworkClient talker; door.next(talker)) {
+    if (Caller *room = roomFor()) room->net = talker, room->web = true, welcome(*room);
+    else talker.stop();
+  }
+  for (auto &c : callers) {
+    if (!c.there || !c.web) continue;
+    bool stays = web::hear(c.net, c.raw, [&](const std::string &line) { c.heardAt = millis(); if (c.there && line.size() <= (c.proven ? LINE_MOST : STRANGER_MOST)) onWifiLine(c, line); });
+    if (c.there && (!stays || millis() - c.heardAt > CALLER_MS || (!c.proven && millis() - c.since > PROVE_MS))) drop(c);
+  }
   if (on != wasOn) {
     wasOn = on, joinAt = millis(), joinTry = 0, looking = searching = false, sayAll(wifiLine());
     if (on) rememberPlace();
@@ -1594,8 +2085,9 @@ static void serviceWifi() {
     configTzTime(memory.getString("zone", "UTC0").c_str(), "pool.ntp.org");
   }
   if (!on) {
-    for (auto &c : callers) drop(c);
+    for (auto &c : callers) if (!c.web || !ownWifi) drop(c);
     if (server) server.end();  // a new one for the new connection
+    if (network.empty() || scanning) return;
     if (looking) return afterLook();
     bool busy = !jobs.empty() || pairUntil;
     if (busy && searching && placeChannel) searching = false, WiFi.disconnect();  // it can look again later
@@ -1615,23 +2107,11 @@ static void serviceWifi() {
     if (udp.beginPacket(WiFi.broadcastIP(), WIFI_PORT)) udp.write((const uint8_t *)hello.data(), hello.size()), udp.endPacket();
   }
   if (NetworkClient visitor = server.accept()) {
-    // When it is full, the one who has gone longest without proving the key makes room: strangers cannot keep LightUsher out.
-    Caller *room = nullptr;
-    for (auto &c : callers)
-      if (!c.there) room = &c;
-    if (!room)
-      for (auto &c : callers)
-        if (!c.proven && (!room || (int32_t)(c.since - room->since) < 0)) room = &c;
-    if (!room) {
-      visitor.stop();
-    } else {
-      drop(*room);
-      room->net = visitor;
-      welcome(*room);
-    }
+    if (Caller *room = roomFor()) room->net = visitor, welcome(*room);
+    else visitor.stop();
   }
   for (auto &c : callers) {
-    if (!c.there) continue;
+    if (!c.there || c.web) continue;
     // One line at a time: what follows UPDATE is the program, and belongs to takeProgram().
     char b;
     int n = 0;
@@ -1676,8 +2156,7 @@ void setup() {
   Serial.setRxBufferSize(2 * LINE_MOST);  // it comes with 256, and what is longer than that lost its end (real board, 31 Dec 2026)
   Serial.begin(115200);
 #ifdef FRONT_TX_PIN
-  Serial1.setRxBufferSize(8192), Serial1.setTxBufferSize(4096);
-  Serial1.begin(460800, SERIAL_8N1, FRONT_RX_PIN, FRONT_TX_PIN);
+  openWires();
   front = new Link(wires, esp_random());
 #endif
   memory.begin("hub");
@@ -1687,6 +2166,7 @@ void setup() {
   password = memory.getString("password", "").c_str();
   readPlace();
   key = memory.getString("key", "").c_str();
+  loadPage();
   loadList("lights", list);
   loadList("gone", gone);
   loadTimes();
@@ -1762,6 +2242,7 @@ void loop() {
   doJobs();
   askOne();
   serviceDeaf();
+  servicePage();
   serviceButton();
   serviceScreen(), serviceStatusLight();
   delay(5);

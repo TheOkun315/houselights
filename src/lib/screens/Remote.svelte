@@ -173,7 +173,7 @@
   let groupsLoaded = $state(false);
   const groupKey = "houselights.remote.groups";
   // A hub whose USB is stuck shows under Zigbee hubs.
-  const blankBoards = $derived((app.status.blankBoards ?? []).filter((b) => b.hub == null));
+  const blankBoards = $derived((app.status.blankBoards ?? []).filter((b) => b.hub == null && !/^esp32c/.test(b.chip ?? "")));
   const installs = $derived(app.status.installs ?? {});
   const installingOn = (device?: string) => (device ? installs[device] && !installs[device].done : false);
   /** The new board whose install waits for a second click. */

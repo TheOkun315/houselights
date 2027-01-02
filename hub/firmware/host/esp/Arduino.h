@@ -90,16 +90,18 @@ struct FakeWires {
   int at = getenv("WIRES") ? atoi(getenv("WIRES")) : -1, bad = getenv("WIRES_BAD") ? atoi(getenv("WIRES_BAD")) : 0;
   void setRxBufferSize(size_t) {}
   void setTxBufferSize(size_t) {}
-  void begin(int, int, int, int) { if (at >= 0) fcntl(at, F_SETFL, O_NONBLOCK); }
+  // HUB_WIRED_AT=<tx>: the other board is at these pins, and on others there is nobody.
+  bool wired = true;
+  void begin(int, int, int, int tx) { wired = !getenv("HUB_WIRED_AT") || atoi(getenv("HUB_WIRED_AT")) == tx; if (at >= 0) fcntl(at, F_SETFL, O_NONBLOCK); }
   void end() {}
   int read() {
     unsigned char c;
-    if (at < 0 || ::read(at, &c, 1) != 1) return -1;
+    if (at < 0 || !wired || ::read(at, &c, 1) != 1) return -1;
     if (bad && !arc4random_uniform(bad)) return arc4random_uniform(2) ? read() : int(arc4random_uniform(256));
     return c;
   }
   size_t availableForWrite() { return at < 0 ? 0 : 4096; }
-  size_t write(const uint8_t *d, size_t n) { return ::write(at, d, n) > 0 ? n : 0; }
+  size_t write(const uint8_t *d, size_t n) { return !wired ? n : ::write(at, d, n) > 0 ? n : 0; }
 };
 inline FakeWires Serial1;
 enum { SERIAL_8N1, INPUT_PULLDOWN, INPUT_PULLUP };

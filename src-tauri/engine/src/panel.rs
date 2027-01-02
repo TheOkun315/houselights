@@ -47,6 +47,10 @@ const HELLO_TIMEOUT: Duration = Duration::from_secs(6);
 /// A panel says hello every second.
 const PANEL_LOST: Duration = Duration::from_secs(10);
 const NOT_A_PANEL_PAUSE: Duration = Duration::from_secs(60);
+/// A chip without a program starts over every second or two, and a board with its own USB drops off it each time
+/// (ESP32-C3, 1 Jan 2027: it never stayed for the 6 s of silence above, so it was never offered a program).
+const EMPTY_LOST: Duration = Duration::from_secs(5);
+const EMPTY_PAUSE: Duration = Duration::from_secs(15);
 /// After a failed open, for example while the panel helper holds the panel.
 const BUSY_PAUSE: Duration = Duration::from_secs(5);
 const RESEND_LAYOUT: Duration = Duration::from_secs(3);
@@ -115,6 +119,8 @@ struct Shared {
     outbox: HashMap<String, String>,
     /// Plugged-in boards with a panel's USB chip that did not say hello: new boards without the panel program.
     blank: HashMap<String, &'static str>,
+    /// Those of them whose chip says that it has no program.
+    empty: HashMap<String, EmptyBoard>,
     /// Boards that do a hub's Wi-Fi (hub/front), plugged in here by themselves or with their hub.
     wifi_boards: BTreeMap<String, WifiBoard>,
     /// Program installs over USB, by device: running, or how they ended.
@@ -137,6 +143,8 @@ pub struct BlankBoard {
     pub known: Option<String>,
     /// Set when this is a building hub that was set up from here: its name.
     pub hub: Option<String>,
+    /// Its chip, as in "esp32c3", when it has no program and said so.
+    pub chip: Option<String>,
 }
 
 /// A board on USB that does a hub's Wi-Fi, by what it says of itself.
@@ -204,10 +212,11 @@ impl Panels {
             .blank
             .iter()
             .map(|(device, kind)| {
-                let id = ids.get(device).cloned().unwrap_or_default();
+                let empty = state.empty.get(device);
+                let id = ids.get(device).cloned().or_else(|| empty.map(|e| e.id.clone())).unwrap_or_default();
                 let known = (!id.is_empty()).then(|| state.known.get(&id).cloned()).flatten();
                 let hub = (!id.is_empty()).then(|| crate::hubs::known_board(&id)).flatten();
-                BlankBoard { device: device.clone(), kind: (*kind).into(), id, known, hub }
+                BlankBoard { device: device.clone(), kind: (*kind).into(), id, known, hub, chip: empty.map(|e| e.chip.clone()) }
             })
             .collect();
         list.sort_by(|a, b| a.device.cmp(&b.device));
@@ -226,7 +235,7 @@ impl Panels {
     /// Puts the panel program on the board at `device` over USB, in the background: a whole new program on a board
     /// without one, or an update that keeps a panel's settings. Not during a service: the panel is off meanwhile.
     pub fn install(&self, device: &str, program: crate::install::Program) -> Result<(), String> {
-        if !plugged_in().iter().any(|(d, _)| d == device) {
+        if !plugged_in().iter().any(|(d, _)| d == device) && !lock(&self.shared).empty.contains_key(device) {
             return Err("That board is not plugged in, or is not a panel".into());
         }
         if installing(&self.shared, device) {
@@ -254,6 +263,7 @@ impl Panels {
                     (install.done, install.error) = (true, result.err());
                 }
                 state.blank.remove(&device);
+                state.empty.remove(&device);
                 // Look again once it has restarted.
                 state.slots.insert(device, Slot::RetryAt(Instant::now() + Duration::from_secs(2)));
             })
@@ -418,9 +428,16 @@ fn scan(engine: &Weak<Engine>, shared: &Arc<Mutex<Shared>>, recorder: &Recorder)
         let found = if enabled { plugged_in() } else { vec![] };
         let now = Instant::now();
         let mut state = lock(shared);
-        // Unplugged: start fresh next time.
-        state.slots.retain(|device, slot| matches!(slot, Slot::Busy) || found.iter().any(|(d, _)| d == device));
-        state.blank.retain(|device, _| found.iter().any(|(d, _)| d == device));
+        for (device, board) in state.empty.iter_mut() {
+            if found.iter().any(|(d, _)| d == device) {
+                board.seen = now;
+            }
+        }
+        state.empty.retain(|_, board| enabled && now - board.seen < EMPTY_LOST);
+        // Unplugged: start fresh next time. An empty board is only between two starts.
+        let Shared { slots, blank, empty, .. } = &mut *state;
+        slots.retain(|device, slot| matches!(slot, Slot::Busy) || empty.contains_key(device) || found.iter().any(|(d, _)| d == device));
+        blank.retain(|device, _| empty.contains_key(device) || found.iter().any(|(d, _)| d == device));
         state.wifi_boards.retain(|device, _| found.iter().any(|(d, _)| d == device));
         for (device, kind) in found {
             if output.as_deref() == Some(device.as_str()) || state.installs.get(&device).is_some_and(|i| !i.done) {
@@ -452,6 +469,13 @@ fn scan(engine: &Weak<Engine>, shared: &Arc<Mutex<Shared>>, recorder: &Recorder)
                                 }
                             }
                             NOT_A_PANEL_PAUSE
+                        }
+                        Ended::Empty(chip) => {
+                            let id = usb_ids().remove(&device).unwrap_or_default();
+                            let mut state = lock(&shared);
+                            state.blank.insert(device.clone(), kind);
+                            state.empty.insert(device.clone(), EmptyBoard { chip, id, seen: Instant::now() });
+                            EMPTY_PAUSE
                         }
                         Ended::Hub(hello) => {
                             // Never a blank panel, so no panel program is offered for it.
@@ -495,9 +519,41 @@ fn open(device: &str) -> serialport::Result<Box<dyn serialport::SerialPort>> {
     Ok(port)
 }
 
+/// What a chip's own loader says while it starts: which chip it is, and that it found no program.
+#[derive(Default)]
+struct Loader {
+    chip: String,
+    empty: bool,
+}
+
+impl Loader {
+    /// The lines run into each other where the board started over, so this looks inside them.
+    fn hear(&mut self, line: &str) {
+        if let Some((_, rest)) = line.rsplit_once("ESP-ROM:") {
+            let chip: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric()).collect();
+            // Cut short where the connection dropped: not a name yet.
+            if rest.len() > chip.len() {
+                self.chip = chip;
+            }
+        } else if line.starts_with("ets ") {
+            self.chip = "esp32".into();
+        }
+        self.empty |= line.contains("invalid header");
+    }
+}
+
+/// A board whose chip has no program, for as long as it keeps coming back.
+struct EmptyBoard {
+    chip: String,
+    id: String,
+    seen: Instant,
+}
+
 #[derive(Debug, PartialEq)]
 enum Ended {
     NotAPanel,
+    /// Its chip has no program and says so: the chip's name, as in "esp32c3".
+    Empty(String),
     /// A building hub (`hub/`), with its first line: an ESP32-C5 has the same USB id as the 4" panel.
     Hub(String),
     /// The board that does a hub's Wi-Fi, with its first line.
@@ -571,6 +627,7 @@ fn talk<P: Read + Write>(
     // and the 4" with an ESP32-32E share a chip).
     let mut kind = kind.to_owned();
     let mut from = format!("Panel ({kind})");
+    let mut loader = Loader::default();
     let ended = 'talk: loop {
         match port.read(&mut buffer) {
             Ok(0) => {}
@@ -588,6 +645,12 @@ fn talk<P: Read + Write>(
         while let Some(at) = pending.iter().position(|&b| b == b'\n') {
             let line: Vec<u8> = pending.drain(..=at).collect();
             let line = String::from_utf8_lossy(&line).trim().to_owned();
+            if heard.is_none() {
+                loader.hear(&line);
+                if loader.empty && !loader.chip.is_empty() {
+                    break 'talk Ended::Empty(loader.chip);
+                }
+            }
             if heard.is_none() && line.starts_with(crate::hubs::HUB_HELLO) {
                 break 'talk Ended::Hub(line);
             }
@@ -1470,6 +1533,32 @@ mod tests {
         assert!(change_wifi_over_wifi("192.0.2.1", "4826", "", "password1").unwrap_err().contains("1 to 32"));
         assert!(change_wifi_over_wifi("192.0.2.1", "4826", &"n".repeat(33), "password1").unwrap_err().contains("1 to 32"));
         assert!(change_wifi_over_wifi("192.0.2.1", "4826", "Church", "short").unwrap_err().contains("8 to 63"));
+    }
+
+    #[test]
+    fn an_empty_chip_is_known_by_what_its_loader_says() {
+        // As an empty ESP32-C3 says it, cut and run together where it started over (1 Jan 2027).
+        let mut loader = Loader::default();
+        for line in ["invalid heaESP-ROM:esp32c3-api1-20210207", "Build:Feb  7 2021", "rst:0x7 (TG0WDT_SYS_RST),boot:0xd (SPI_FAST_FLASH_BOOT)"] {
+            loader.hear(line);
+            assert!(!loader.empty, "{line}");
+        }
+        loader.hear("invalid header: 0xffffffff");
+        assert_eq!((loader.chip.as_str(), loader.empty), ("esp32c3", true));
+        // An ordinary ESP32; and a board that does start.
+        let mut loader = Loader::default();
+        loader.hear("ets Jul 29 2019 12:21:46");
+        loader.hear("invalid header: 0xffffffff");
+        assert_eq!((loader.chip.as_str(), loader.empty), ("esp32", true));
+        let mut loader = Loader::default();
+        for line in ["ESP-ROM:esp32c6-20220919", "SPIWP:0xee", "entry 0x403cbf10", "HELLO:houselights-hub-wifi:3:c3:off"] {
+            loader.hear(line);
+        }
+        assert_eq!((loader.chip.as_str(), loader.empty), ("esp32c6", false));
+        // A name cut short is no name.
+        let mut loader = Loader::default();
+        loader.hear("ESP-ROM:esp32");
+        assert_eq!(loader.chip, "");
     }
 
     #[test]
