@@ -2104,6 +2104,7 @@
     "clock.once": "仅一次",
     "clock.time": "时间",
     "clock.date": "日期",
+    "clock.everyDay": "每天",
     "clock.noDay": "请至少选择一天，否则不会启动。",
     "clock.past": "这个日期已过。",
     "clock.add": "添加时间",

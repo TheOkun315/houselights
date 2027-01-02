@@ -2172,6 +2172,7 @@
     "clock.once": "Isang beses sa",
     "clock.time": "Oras",
     "clock.date": "Petsa",
+    "clock.everyDay": "araw-araw",
     "clock.noDay": "Pumili ng kahit isang araw. Hanggang doon, hindi ito magsisimula.",
     "clock.past": "Tapos na ang petsang ito.",
     "clock.add": "Magdagdag ng oras",

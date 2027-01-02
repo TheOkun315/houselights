@@ -2172,6 +2172,7 @@
     "clock.once": "Une fois le",
     "clock.time": "Heure",
     "clock.date": "Date",
+    "clock.everyDay": "tous les jours",
     "clock.noDay": "Choisissez au moins un jour. D'ici là, rien ne se lance.",
     "clock.past": "Cette date est passée.",
     "clock.add": "Ajouter une heure",

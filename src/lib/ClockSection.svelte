@@ -35,7 +35,7 @@
 <details class="group" data-section="clock" bind:open>
   <summary class="row">
     <h2>{t("clock.title")}</h2>
-    <span class={["state", { on: settings.enabled && next }]}>{!settings.enabled ? t("live.off") : next ? t("clock.next", { when: moment(next.at) }) : t("clock.nothing")}</span>
+    <span class={["state", { on: settings.enabled && next }]}>{!settings.enabled ? t("remote.off") : next ? t("clock.next", { when: moment(next.at) }) : t("clock.nothing")}</span>
     <span class="muted small">{tn("clock.count", settings.times.length)}</span>
   </summary>
   <p class="muted small">{t("clock.intro")}</p>

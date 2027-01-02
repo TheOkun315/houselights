@@ -2104,6 +2104,7 @@
     "clock.once": "한 번만",
     "clock.time": "시각",
     "clock.date": "날짜",
+    "clock.everyDay": "매일",
     "clock.noDay": "요일을 하나 이상 선택하세요. 그때까지는 시작하지 않습니다.",
     "clock.past": "이미 지난 날짜입니다.",
     "clock.add": "시각 추가",

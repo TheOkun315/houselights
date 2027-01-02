@@ -29,7 +29,7 @@
   }
 
   const says = (r: Room) =>
-    r.silent ? t("rooms.silent") : !r.known ? t("rooms.unknown") : r.on === 0 ? t("live.off") : r.on === r.count ? t("live.on") : t("rooms.someOn", { on: r.on, count: r.count });
+    r.silent ? t("rooms.silent") : !r.known ? t("rooms.unknown") : r.on === 0 ? t("remote.off") : r.on === r.count ? t("live.on") : t("rooms.someOn", { on: r.on, count: r.count });
 </script>
 
 {#if building && (reached || lights.length || building.away.length)}

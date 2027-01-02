@@ -18,7 +18,7 @@ A scene starts at a time, such as the walk-in look at 9:00. The Mac must be on, 
 The main building hub turns rooms on or off itself, so the Mac may be off.
 
 1. Set up a [building hub](#building-hub).
-2. On **Building**, under **Set times**, press **Add a time**.
+2. On **Building**, open **Set times** and press **Add a time**. Each time is one line: press it to change it.
 3. Choose the time, sunrise or sunset, the room or **Whole building**, what happens, and the days.
 
 The hub takes the time from LightUsher, or from the internet. A wall switch works as always.

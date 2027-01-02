@@ -68,6 +68,8 @@ impl Fake {
             while !server_stop.load(Ordering::Relaxed) {
                 match listener.accept() {
                     Ok((mut socket, _)) => {
+                        // On macOS it takes over the listener's "do not wait", and hung up when the question came a moment later.
+                        socket.set_nonblocking(false).unwrap();
                         socket
                             .set_read_timeout(Some(Duration::from_secs(1)))
                             .unwrap();
@@ -205,6 +207,7 @@ fn serve(socket: &mut TcpStream, shared: &Mutex<FakeState>, stop: &AtomicBool) {
     );
 }
 
+#[track_caller]
 fn wait(mut condition: impl FnMut() -> bool) {
     let start = Instant::now();
     while !condition() {

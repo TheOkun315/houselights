@@ -18,7 +18,7 @@ Una escena empieza a una hora, como el ambiente de entrada a las 9:00. La Mac de
 El hub principal enciende o apaga las salas solo, así que la Mac puede estar apagada.
 
 1. Configura un [hub del edificio](#building-hub).
-2. En **Edificio**, en **Horas fijas**, presiona **Añadir una hora**.
+2. En **Edificio**, abre **Horas fijas** y presiona **Añadir una hora**. Cada hora es una línea: presiónala para cambiarla.
 3. Elige la hora, el amanecer o el atardecer, la sala o **Todo el edificio**, qué pasa y los días.
 
 El hub toma la hora de LightUsher o de internet. El interruptor de pared funciona como siempre.

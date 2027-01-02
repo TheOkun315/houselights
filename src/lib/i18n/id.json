@@ -2104,6 +2104,7 @@
     "clock.once": "Sekali pada",
     "clock.time": "Jam",
     "clock.date": "Tanggal",
+    "clock.everyDay": "setiap hari",
     "clock.noDay": "Pilih setidaknya satu hari. Sebelum itu, ini tidak dimulai.",
     "clock.past": "Tanggal ini sudah lewat.",
     "clock.add": "Tambah waktu",

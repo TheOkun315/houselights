@@ -6,6 +6,16 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.101.0
+
+**The Building screen folds, like Remote.** The rooms' buttons stay on top; the parts that are set up once are one line each.
+
+- **Lights and switches, Set times, Hubs and Home Assistant** open with a press on their name. Folded, they still say how many there are, what comes next and what does not answer. What is
+  open is remembered on this Mac.
+- **Each set time is one line,** such as "at sunset · Lobby · turns on, every day". Press it to change it. The line says what is kept, so a mistake is easy to see.
+- A part opens by itself when it has something to ask: a board plugged in, a hub found on the network, a light being added.
+- Spanish and Korean: a room that is off says so ("Apagado"), not "turn off".
+
 ## 0.100.1
 
 **Set times for the building's lights keep what you choose.** Changes made quickly one after another could undo each other: the window went on showing "At sunset" and "Turn on" while

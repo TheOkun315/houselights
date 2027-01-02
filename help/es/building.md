@@ -19,6 +19,8 @@ Presiona el botón de una sala. La enciende, o la apaga si alguna de sus luces e
 4. Ponle un **Nombre** y una **Sala**.
 
 ## Las otras partes
+Cada parte se pliega en una línea con un estado breve. Presiona su nombre para abrirla o plegarla; LightUsher lo recuerda en esta Mac.
+
 - **Horas fijas** enciende o apaga una sala o todo el edificio en los días elegidos. Lo hace el hub principal, también con la Mac apagada. Mira [Horas fijas](#set-times).
 - **Hubs** muestra los hubs y sus actualizaciones.
 - Las luces de **Home Assistant** pueden estar en las mismas salas. Mira [Home Assistant](#home-assistant).

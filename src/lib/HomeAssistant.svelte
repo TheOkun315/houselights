@@ -2,12 +2,15 @@
   // Lights that Home Assistant already switches, in the same rooms as the hubs' own. The access token goes to the engine and never comes back.
   import * as api from "./api";
   import { app } from "./app.svelte";
+  import Fold from "./Fold.svelte";
   import { t } from "./i18n.svelte";
 
   const building = $derived(app.status.building);
   const ha = $derived(building?.homeAssistant);
   const status = $derived(ha?.status ?? "notConfigured");
   const SAYS = { connecting: "ha.connecting", connected: "ha.connected", notReached: "ha.notReached", signInRefused: "ha.refused", invalidReply: "ha.unreadable", privateFileError: "ha.notSaved" } as const;
+
+  let { open: unfolded = $bindable(false), onchoose }: { open?: boolean; onchoose?: (open: boolean) => void } = $props();
 
   let open = $state<"no" | "connect" | "choose" | "disconnect">("no");
   let address = $state("");
@@ -54,7 +57,10 @@
     });
 </script>
 
-<h2>Home Assistant</h2>
+<Fold title="Home Assistant" bind:open={unfolded} {onchoose}>
+{#snippet beside()}
+  {#if status !== "notConfigured"}<span class={{ small: true, muted: status === "connected" || status === "connecting", warn: status !== "connected" && status !== "connecting" }}>{t(SAYS[status])}</span>{/if}
+{/snippet}
 {#if status === "notConfigured" && open !== "connect"}
   <div class="row">
     <p class="muted small grow">{t("ha.intro")}</p>
@@ -106,9 +112,9 @@
     <p class="muted small">{t("ha.first", { where: "github.com/TheOkun315/lightusher/tree/main/hub/home-assistant" })}</p>
   {/if}
 {/if}
+</Fold>
 
 <style>
-  h2 { margin: 0; font-size: 16px; }
   p { margin: 0; }
   .warn { color: var(--accent); }
   .there { display: grid; gap: 6px; max-height: 260px; overflow: auto; }

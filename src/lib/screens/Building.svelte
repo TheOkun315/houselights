@@ -6,7 +6,8 @@
   import { moment, weekdays } from "../clock";
   import HomeAssistant from "../HomeAssistant.svelte";
   import DraftInput from "../DraftInput.svelte";
-  import { locale, message, t } from "../i18n.svelte";
+  import Fold from "../Fold.svelte";
+  import { locale, message, t, tn } from "../i18n.svelte";
   import { Latest } from "../latest";
   import { readPlace } from "../place";
   import Rooms from "../Rooms.svelte";
@@ -28,6 +29,17 @@
   }
   const mains = $derived(hubs.filter((h) => h.main).length);
 
+  // What is unfolded, as it was left on this Mac. At first only what there is nothing of yet, because that is set up next.
+  const KEY = "houselights.building.open";
+  type Part = "lights" | "times" | "hubs" | "ha";
+  const left: Partial<Record<Part, boolean>> = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+  const nothingYet = !app.status.building?.lights.length;
+  const open = $state<Record<Part, boolean>>({ lights: nothingYet, times: false, hubs: nothingYet, ha: false, ...left });
+  const keep = (part: Part) => (is: boolean) => {
+    left[part] = is;
+    localStorage.setItem(KEY, JSON.stringify(left));
+  };
+
   // Set times. The hub does them by itself, so what is shown of them is what it said.
   // A change shows at once, and the next one builds on it: LightUsher says only up to a quarter of a second later what it has now.
   let mine = $state.raw<api.RoomTime[]>();
@@ -45,6 +57,16 @@
   };
   const toggle = (i: number, day: number) =>
     change((all) => (all[i].days = all[i].days.includes(day) ? all[i].days.filter((d) => d !== day) : [...all[i].days, day].sort()));
+  /** The one that is being changed; the others are one line each. */
+  let changing = $state<number | null>(null);
+  const inWords = (time: api.RoomTime) => {
+    const at = new Date();
+    at.setHours(+time.at.slice(0, 2), +time.at.slice(3, 5));
+    const from = time.from ? `, ${t(time.from < 0 ? "rooms.before" : "rooms.after", { minutes: Math.abs(time.from) })}` : "";
+    const when = time.sun ? t(time.sun === "set" ? "rooms.sunset" : "rooms.sunrise") + from : hour(at.getTime() / 1000);
+    const room = time.room === null ? t("rooms.whole") : time.room || t("rooms.other");
+    return { what: `${when} · ${room} · ${t(time.on ? "rooms.turnOn" : "rooms.turnOff")}`, days: time.days.length === 7 ? t("clock.everyDay") : days.filter((d) => time.days.includes(d.day)).map((d) => d.short).join(" ") };
+  };
   // At a time of day, or by the sun there.
   const FROM = [-120, -90, -60, -45, -30, -15, 0, 15, 30, 45, 60, 90, 120];
   const by = $derived(times.some((time) => time.sun));
@@ -131,6 +153,11 @@
   /** The part of the screen that sets things up. The switches stay in use while editing is locked; in practice nothing real may move. */
   const setUp = $derived(!app.locked);
 
+  // Something on USB or on the network waits for an answer: it must not wait behind a folded line. Folded again, it stays so.
+  const hubAsks = $derived(!!(strangers.length || boards.length || begun.length || fresh || taking || hubs.some(rival) || wifiBoards.some((b) => b.canUpdate || !b.hasHub)));
+  $effect(() => { if (hubAsks) open.hubs = true; });
+  $effect(() => { if (building?.pairing) open.lights = true; });
+
   // Another hub in a building that has a main one can only be a repeater: a new one from here becomes it without being asked.
   const madeHelper = new Set<string>();
   $effect(() => {
@@ -155,13 +182,17 @@
       </ol>
     {/if}
     {#if setUp && (lights.length || hubs.length)}
-      <h3>{t("building.lights")}</h3>
+      <Fold title={t("building.lights")} bind:open={open.lights} onchoose={keep("lights")}>
+      {#snippet beside()}
+        <span class="muted small">{tn("inspector.lights", lights.length)}</span>
+        {#if lights.some((l) => l.silent)}<span class="warn small">{t("remote.notAnsweringCount", { count: lights.filter((l) => l.silent).length })}</span>{/if}
+      {/snippet}
       {#each lights as l (l.id)}
         <div class="light">
           <DraftInput owner={l.id} value={l.name} maxlength={40} aria-label={t("rooms.name")} placeholder={t("rooms.name")} save={(id, name) => app.attempt(() => api.roomsDescribe(id, { name }))} />
           <DraftInput owner={l.id} value={l.room} maxlength={40} aria-label={t("rooms.room")} placeholder={t("rooms.room")} list="building-rooms" save={(id, room) => app.attempt(() => api.roomsDescribe(id, { room }))} />
           <button type="button" class={{ on: l.on }} aria-pressed={!!l.on} disabled={!l.reached} onclick={() => app.attempt(() => api.roomsSet([l.id], !l.on))}>
-            {l.silent ? t("rooms.silent") : l.on == null ? t("rooms.unknown") : l.on ? t("live.on") : t("live.off")}
+            {l.silent ? t("rooms.silent") : l.on == null ? t("rooms.unknown") : l.on ? t("live.on") : t("remote.off")}
           </button>
           <button type="button" class="quiet" onclick={() => app.attempt(() => api.roomsForget(l.id))}>{t("messages.remove")}</button>
         </div>
@@ -176,14 +207,25 @@
           {#if !hubs.length}<span class="muted small">{t("rooms.noHub")}</span>{/if}
         {/if}
       </div>
+      </Fold>
     {/if}
   </section>
   {#if setUp}
     <section class="panel">
       {#if lights.length || times.length}
-        <h2>{t("clock.title")}</h2>
+        <Fold title={t("clock.title")} bind:open={open.times} onchoose={keep("times")}>
+        {#snippet beside()}
+          <span class="muted small">{tn("clock.count", times.length)}</span>
+          {#if times.length}<span class={{ small: true, muted: !hubSays.bad, warn: hubSays.bad }} role="status">{hubSays.text}</span>{/if}
+        {/snippet}
         <p class="muted small">{t("rooms.timesHint")}</p>
         {#each times as time, i (i)}
+          {const words = $derived(inWords(time))}
+          <details class="one" open={changing === i}>
+            <summary onclick={(e) => { e.preventDefault(); changing = changing === i ? null : i; }}>
+              <span>{words.what}</span>
+              {#if words.days}<span class="muted small">{words.days}</span>{:else}<span class="warn small">{t("clock.noDay")}</span>{/if}
+            </summary>
           <div class="time">
             <select aria-label={t("clock.time")} value={time.sun ?? "clock"} onchange={(e) => { const sun = e.currentTarget.value; void change((all) => (all[i].sun = sun === "clock" ? null : (sun as "rise" | "set"))); }}>
               <option value="clock">{t("rooms.byClock")}</option>
@@ -203,14 +245,14 @@
               <option value="off">{t("rooms.turnOff")}</option>
               <option value="on">{t("rooms.turnOn")}</option>
             </select>
-            <button type="button" class="quiet" onclick={() => change((all) => all.splice(i, 1))}>{t("clock.delete")}</button>
+            <button type="button" class="quiet" onclick={() => { changing = null; void change((all) => all.splice(i, 1)); }}>{t("clock.delete")}</button>
             <div class="days">
               {#each days as d (d.day)}
                 <button type="button" class={{ on: time.days.includes(d.day) }} aria-pressed={time.days.includes(d.day)} aria-label={d.long} title={d.long} onclick={() => toggle(i, d.day)}>{d.short}</button>
               {/each}
             </div>
-            {#if !time.days.length}<p class="small warn">{t("clock.noDay")}</p>{/if}
           </div>
+          </details>
         {/each}
         {#if times.length && lights.some((l) => l.id.startsWith("ha:"))}<p class="muted small">{t("ha.times")}</p>{/if}
         {#if by}
@@ -223,11 +265,17 @@
           {:else if building?.placeGuessed && place}<p class="muted small">{t("rooms.placeGuessed")}</p>{/if}
         {/if}
         <div class="row">
-          <button type="button" disabled={times.length >= 20} onclick={() => change((all) => all.push({ at: "22:00", sun: null, from: 0, days: [], room: null, on: false }))}>{t("clock.add")}</button>
-          {#if times.length}<span class={{ small: true, muted: !hubSays.bad, warn: hubSays.bad }} role="status">{hubSays.text}</span>{/if}
+          <button type="button" disabled={times.length >= 20} onclick={() => { changing = times.length; void change((all) => all.push({ at: "22:00", sun: null, from: 0, days: [], room: null, on: false })); }}>{t("clock.add")}</button>
         </div>
+        </Fold>
       {/if}
-      <h2>{t("rooms.hubsTitle")}</h2>
+      <Fold title={t("rooms.hubsTitle")} bind:open={open.hubs} onchoose={keep("hubs")}>
+      {#snippet beside()}
+        <span class="muted small">{hubs.length ? t("remote.connectedCount", { count: hubs.length }) : t("rooms.noHub")}</span>
+        {#if away.length}<span class="warn small">{t("remote.notAnsweringCount", { count: away.length })}</span>{/if}
+        {#if hubs.some((h) => h.canUpdate)}<span class="warn small">{t("remote.needUpdate", { count: hubs.filter((h) => h.canUpdate).length })}</span>{/if}
+        {#each hubs.filter((h) => h.notJoined || troubled(h)) as h (h.id)}<span class="warn small">{h.name}: {h.notJoined ? t("rooms.silent") : where(h)}</span>{/each}
+      {/snippet}
       {#if hubs.some(rival) && !taking?.busy}<p class="small warn" role="alert">{t("hubs.twoMain")}</p>{/if}
       {#each hubs as h (h.id)}
         <div class="hub">
@@ -321,7 +369,8 @@
         </p>
       {/each}
       <p class="muted small">{hubs.length || away.length ? t("rooms.hubHint") : t("hubs.intro")}</p>
-      <HomeAssistant />
+      </Fold>
+      <HomeAssistant bind:open={open.ha} onchoose={keep("ha")} />
     </section>
   {/if}
 </div>
@@ -333,19 +382,23 @@
   section { display: flex; flex-direction: column; gap: 14px; }
   ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
   h2 { margin: 0; font-size: 16px; }
+  .one { border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--raised) 45%, transparent); }
+  .one > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 40px; padding: 6px 12px; cursor: pointer; list-style: none; }
+  .one > summary::-webkit-details-marker { display: none; }
+  .one > summary::before { content: "▸"; color: var(--muted); width: 12px; display: inline-block; transition: transform 0.15s; }
+  .one[open] > summary::before { transform: rotate(90deg); }
+  .one > summary:hover { background: #ffffff04; border-radius: 8px; }
   .board { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .board p { flex: 1; min-width: 220px; }
   progress { width: 160px; vertical-align: middle; }
   .light { display: grid; grid-template-columns: 1fr 1fr 130px auto; gap: 8px; align-items: center; }
-  .time { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 8px; border-top: 1px solid var(--line); }
+  .time { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 2px 12px 12px 32px; }
   .time select { max-width: 160px; }
   .time > button { margin-left: auto; }
-  .time > p { flex-basis: 100%; }
   .days { display: flex; flex-wrap: wrap; gap: 4px; flex-basis: 100%; }
   .days button { min-width: 44px; padding-inline: 6px; }
   .hub { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .hub span { flex: 1; min-width: 180px; }
   .warn { color: var(--accent); }
-  p, h3 { margin: 0; }
-  h3 { font-size: 15px; }
+  p { margin: 0; }
 </style>

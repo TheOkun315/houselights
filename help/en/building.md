@@ -19,6 +19,8 @@ Press the button of a room. It turns the room on, or off if any of its lights is
 4. Give it a **Name** and a **Room**.
 
 ## The other parts
+Each part folds to one line with a short status. Press its name to open or fold it; LightUsher remembers that on this Mac.
+
 - **Set times** turns a room or the whole building on or off on chosen days. The main hub does it, also with the Mac off. See [Set times](#set-times).
 - **Hubs** lists the hubs and their updates.
 - **Home Assistant** lights can stand in the same rooms. See [Home Assistant](#home-assistant).

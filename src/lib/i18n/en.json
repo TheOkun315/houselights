@@ -2172,6 +2172,7 @@
     "clock.once": "Once on",
     "clock.time": "Time",
     "clock.date": "Date",
+    "clock.everyDay": "every day",
     "clock.noDay": "Choose at least one day. Until then this does not start.",
     "clock.past": "This date is over.",
     "clock.add": "Add a time",

@@ -2104,6 +2104,7 @@
     "clock.once": "Một lần vào",
     "clock.time": "Giờ",
     "clock.date": "Ngày",
+    "clock.everyDay": "mỗi ngày",
     "clock.noDay": "Chọn ít nhất một ngày. Trước đó, mục này không bắt đầu.",
     "clock.past": "Ngày này đã qua.",
     "clock.add": "Thêm giờ",
