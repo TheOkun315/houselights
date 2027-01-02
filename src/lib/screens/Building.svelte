@@ -7,6 +7,7 @@
   import HomeAssistant from "../HomeAssistant.svelte";
   import DraftInput from "../DraftInput.svelte";
   import { locale, message, t } from "../i18n.svelte";
+  import { Latest } from "../latest";
   import { readPlace } from "../place";
   import Rooms from "../Rooms.svelte";
   import RoomsNext from "../RoomsNext.svelte";
@@ -28,15 +29,19 @@
   const mains = $derived(hubs.filter((h) => h.main).length);
 
   // Set times. The hub does them by itself, so what is shown of them is what it said.
-  const times = $derived(building?.times ?? []);
+  // A change shows at once, and the next one builds on it: LightUsher says only up to a quarter of a second later what it has now.
+  let mine = $state.raw<api.RoomTime[]>();
+  const latest = new Latest<api.RoomTime[]>(async (all) => (await app.attempt(async () => (await api.roomsTimes(all), true))) ?? false, (all) => (mine = all));
+  const times = $derived(mine ?? building?.times ?? []);
+  $effect(() => latest.heard(building?.times ?? []));
   const clock = $derived(building?.clock);
   const main = $derived(hubs.find((h) => h.main));
   const days = $derived(weekdays());
   const roomsToSet = $derived([...new Set([...rooms, ...(lights.some((l) => !l.room) ? [""] : []), ...times.map((time) => time.room).filter((r) => r !== null)])]);
   const change = (with_: (times: api.RoomTime[]) => void) => {
-    const next = $state.snapshot(times) as api.RoomTime[];
+    const next = structuredClone($state.snapshot(times)) as api.RoomTime[];
     with_(next);
-    return app.attempt(() => api.roomsTimes(next));
+    return latest.set(next);
   };
   const toggle = (i: number, day: number) =>
     change((all) => (all[i].days = all[i].days.includes(day) ? all[i].days.filter((d) => d !== day) : [...all[i].days, day].sort()));

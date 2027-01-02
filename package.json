@@ -1,6 +1,6 @@
 {
   "name": "houselights",
-  "version": "0.100.0",
+  "version": "0.100.1",
   "description": "DMX lighting control for macOS",
   "type": "module",
   "scripts": {
@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "prepare": "svelte-kit sync || echo ''",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && node scripts/playlist-cues-check.ts && node scripts/faders-check.ts && node scripts/dark-cues-check.ts && node scripts/again-check.ts && node scripts/merge-check.ts && node scripts/arrange-check.ts && node scripts/landing-check.ts && node scripts/views-check.ts && node scripts/i18n-check.ts",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && node scripts/playlist-cues-check.ts && node scripts/faders-check.ts && node scripts/dark-cues-check.ts && node scripts/again-check.ts && node scripts/merge-check.ts && node scripts/arrange-check.ts && node scripts/landing-check.ts && node scripts/views-check.ts && node scripts/latest-check.ts && node scripts/i18n-check.ts",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "tauri": "PATH=\"/opt/homebrew/opt/rustup/bin:$PATH\" tauri",
     "app": "npm run tauri dev",

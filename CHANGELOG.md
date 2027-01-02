@@ -6,6 +6,14 @@ Version numbers: **1.0.1, 1.0.2** fix things and add nothing new to learn. **1.1
 files ever had to be converted. Before 1.0 the app is in beta. The touch panels have their own program number, given with
 each release.
 
+## 0.100.1
+
+**Set times for the building's lights keep what you choose.** Changes made quickly one after another could undo each other: the window went on showing "At sunset" and "Turn on" while
+"22:00" and "Turn off" were kept, or a day was missing. Found at home with four real lamps.
+
+- **Please look at your set times on Building once after this update.** What you see there now is what is kept; anything that was lost has to be chosen again.
+- A change that could not be kept no longer stays on the screen as if it were.
+
 ## 0.100.0
 
 **A building hub can stand on its own.** It now has a web page, so it can be set up with a phone and used without LightUsher, for example with Home Assistant alone.
